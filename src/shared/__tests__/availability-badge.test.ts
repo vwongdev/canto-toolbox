@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { createAvailabilityBadge, languageAvailability } from '../availability-badge.js';
+import { createAvailabilityBadge, createMandarinEquivalent, languageAvailability } from '../availability-badge.js';
 import { createDefinitionSections } from '../definition-section.js';
 import type { DefinitionResult, DictionaryEntry } from '../types.js';
 
@@ -25,6 +25,26 @@ const BOTH = define('靚仔', [
 ], [
   { traditional: '靚仔', simplified: '靓仔', romanisation: 'leng3 zai2', definitions: ['(noun) junior'] },
 ]);
+
+// 喺 is in CC-CEDICT alone, marked Cantonese with its Mandarin equivalent.
+const HAI: DefinitionResult = {
+  ...define('喺', [
+    { traditional: '喺', simplified: '喺', romanisation: 'xi3', definitions: ['to be at, in or on (Cantonese)'] },
+  ], []),
+  mandarinEquivalents: [{ traditional: '在', simplified: '在' }],
+};
+
+const MOU: DefinitionResult = {
+  ...define('冇', [], [
+    { traditional: '冇', simplified: '冇', romanisation: 'mou5', definitions: ['(adverb) 1. no; 2. nothing'] },
+  ]),
+  mandarinEquivalents: [{ traditional: '沒有', simplified: '没有' }],
+};
+
+const MGOI_WITH_EQUIVALENT: DefinitionResult = {
+  ...MGOI,
+  mandarinEquivalents: [{ traditional: '謝謝', simplified: '谢谢' }],
+};
 
 describe('languageAvailability', () => {
   it('names the one dictionary a word turned up in', () => {
@@ -55,6 +75,25 @@ describe('languageAvailability', () => {
     ]);
 
     expect(languageAvailability(reading)).toBeNull();
+  });
+
+  it('calls a word with a Mandarin equivalent Cantonese even when only CC-CEDICT holds it', () => {
+    expect(languageAvailability(HAI)).toBe('cantonese');
+  });
+});
+
+describe('createMandarinEquivalent', () => {
+  it('names the equivalent in the script the headword is drawn in', () => {
+    const form = (definition: DefinitionResult, headword: string) =>
+      createMandarinEquivalent(definition, headword)?.querySelector('.mandarin-equivalent-form')?.textContent;
+
+    expect(form(MOU, '冇')).toBe('沒有');
+    expect(form(MGOI_WITH_EQUIVALENT, '唔該')).toBe('謝謝');
+    expect(form(MGOI_WITH_EQUIVALENT, '唔该')).toBe('谢谢');
+  });
+
+  it('renders nothing for a word without one', () => {
+    expect(createMandarinEquivalent(BOTH, '靚仔')).toBeNull();
   });
 });
 

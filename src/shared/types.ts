@@ -222,7 +222,11 @@ export interface DefinitionResult {
    * a single-character word has none.
    */
   charactersWithEntries?: string[];
+  /** The Mandarin words a colloquial Cantonese word stands for (冇 → 沒有), added at lookup time. */
+  mandarinEquivalents?: ScriptForms[];
 }
+
+export type ScriptForms = Pick<DictionaryEntry, 'traditional' | 'simplified'>;
 
 /**
  * The run of Chinese text under the cursor and the hovered index within it.

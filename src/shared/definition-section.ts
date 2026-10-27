@@ -4,7 +4,7 @@ import { createPronunciationSection } from './pronunciation-section.js';
 import { createEtymologySection } from './etymology-section.js';
 import { createContextList } from './context-sentence.js';
 import { createFrequencyBadge } from './frequency-badge.js';
-import { createAvailabilityBadge } from './availability-badge.js';
+import { createAvailabilityBadge, createMandarinEquivalent } from './availability-badge.js';
 import { DEFAULT_SETTINGS, type DisplaySettings, type ScriptPreference } from './settings.js';
 
 export function createMandarinSection(
@@ -129,6 +129,7 @@ export function createDefinitionSections(
   // the word is worth learning, and for which half of the reader's study.
   const variant = findScriptVariant(definition, headword);
   const availability = createAvailabilityBadge(definition);
+  const equivalent = createMandarinEquivalent(definition, headword);
 
   return createElement({
     className: 'definition-body',
@@ -138,6 +139,7 @@ export function createDefinitionSections(
         children: [
           createFrequencyBadge(definition.frequency),
           ...(availability ? [availability] : []),
+          ...(equivalent ? [equivalent] : []),
         ],
       }),
       ...(variant ? [createScriptVariantElement(variant)] : []),

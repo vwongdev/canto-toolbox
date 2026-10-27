@@ -8,6 +8,7 @@ import type {
   CharacterEtymology,
   Lookalike,
   SearchHit,
+  ScriptForms,
   SegmentedWord,
   WordFrequency,
 } from '../shared/types.js';
@@ -83,12 +84,26 @@ function lookupInDict(dict: CompactDictionary, word: string): DictionaryEntry[] 
   return rows.map(id => decodeEntry(dict.rows[id]!));
 }
 
-function filterOutCantoneseDefinitions(mandarinEntries: DictionaryEntry[]): DictionaryEntry[] {
+/**
+ * A sense that names the Mandarin word a Cantonese one stands for: CC-CEDICT's
+ * "Mandarin equivalent: 在[zai4]", CC-Canto's "Mandarin equivalent: 他tā [他]",
+ * and the particle notes "Cantonese particle equivalent to 了[le5]".
+ */
+const EQUIVALENT_MARKER = /Mandarin equivalent:|Cantonese (?:particle )?equivalent (?:to|of)/i;
+
+/** A word in the equivalent's tail, followed by its reading: 沒有|没有[mei2 you3] or 没有méiyǒu [没有]. */
+const EQUIVALENT_FORM = /([㐀-鿿]+)(?:\|[㐀-鿿]+)?[^\s[㐀-鿿]*\s*\[[^\]]*\]/g;
+
+function isCantoneseSense(def: string): boolean {
+  return def.toLowerCase().includes(CANTONESE_MARKER) || EQUIVALENT_MARKER.test(def);
+}
+
+function filterDefinitions(entries: DictionaryEntry[], keep: (def: string) => boolean): DictionaryEntry[] {
   const filteredEntries: DictionaryEntry[] = [];
 
-  for (const entry of mandarinEntries) {
+  for (const entry of entries) {
     const filteredDefs = (entry.definitions || []).filter(
-      def => def && def.trim().length > 0 && !def.toLowerCase().includes(CANTONESE_MARKER.toLowerCase())
+      def => def && def.trim().length > 0 && keep(def)
     );
 
     if (filteredDefs.length > 0) {
@@ -108,7 +123,35 @@ function processDictionaryLookup(
   filterCantonese: boolean
 ): DictionaryEntry[] {
   const entries = lookupInDict(dict, word);
-  return filterCantonese ? filterOutCantoneseDefinitions(entries) : entries;
+  return filterCantonese ? filterDefinitions(entries, def => !isCantoneseSense(def)) : entries;
+}
+
+/**
+ * The Mandarin words the dictionaries say a Cantonese word stands for, each
+ * resolved through CC-CEDICT to both its script forms, since CC-Canto names
+ * only the simplified one.
+ */
+function mandarinEquivalentsOf(word: string): ScriptForms[] {
+  const found = new Map<string, ScriptForms>();
+  const senses = [...lookupInDict(mandarinDict, word), ...lookupInDict(cantoneseDict, word)]
+    .flatMap(entry => entry.definitions);
+
+  for (const sense of senses) {
+    const marker = EQUIVALENT_MARKER.exec(sense);
+    if (!marker) continue;
+
+    for (const [, form] of sense.slice(marker.index + marker[0].length).matchAll(EQUIVALENT_FORM)) {
+      // 家 is also the simplified form of 傢, so its own traditional entry wins.
+      const entries = lookupInDict(mandarinDict, form!);
+      const entry = entries.find(e => e.traditional === form) ?? entries.find(e => e.simplified === form);
+      const forms = entry
+        ? { traditional: entry.traditional, simplified: entry.simplified }
+        : { traditional: form!, simplified: form! };
+      if (forms.traditional !== word && forms.simplified !== word) found.set(forms.traditional, forms);
+    }
+  }
+
+  return [...found.values()];
 }
 
 /**
@@ -314,11 +357,17 @@ export function lookupEtymology(word: string): CharacterEtymology[] {
  * left to {@link enrich}, which the winner alone goes through.
  */
 function lookupEntries(word: string): DefinitionResult {
-  return {
-    word,
-    mandarin: { entries: processDictionaryLookup(mandarinDict, word, true) },
-    cantonese: { entries: processDictionaryLookup(cantoneseDict, word, false) },
-  };
+  const cantonese = processDictionaryLookup(cantoneseDict, word, false);
+  let mandarin = processDictionaryLookup(mandarinDict, word, true);
+
+  // CC-Canto gives no senses for some words CC-CEDICT marks Cantonese (喺,
+  // 屋企), so theirs stay in the Mandarin column rather than leave the word
+  // undefined. Only a sense that is nothing but the equivalent note goes.
+  if (!isDefinitionValid(mandarin) && !isDefinitionValid(cantonese)) {
+    mandarin = filterDefinitions(lookupInDict(mandarinDict, word), def => def.search(EQUIVALENT_MARKER) !== 0);
+  }
+
+  return { word, mandarin: { entries: mandarin }, cantonese: { entries: cantonese } };
 }
 
 /**
@@ -351,6 +400,11 @@ function enrich(result: DefinitionResult): DefinitionResult {
   const characters = charactersWithEntries(result.word);
   if (characters.length > 0) {
     result.charactersWithEntries = characters;
+  }
+
+  const equivalents = mandarinEquivalentsOf(result.word);
+  if (equivalents.length > 0) {
+    result.mandarinEquivalents = equivalents;
   }
 
   return result;

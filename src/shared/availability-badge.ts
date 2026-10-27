@@ -11,8 +11,8 @@ const LABELS: Record<LanguageAvailability, string> = {
 
 const DESCRIPTIONS: Record<LanguageAvailability, string> = {
   mandarin: 'Only CC-CEDICT has an entry for this word; CC-Canto gives no Cantonese reading for it.',
-  cantonese: 'Only CC-Canto has an entry for this word, and it is not in the Mandarin subtitle ' +
-    'corpus either, so it is most likely colloquial Cantonese.',
+  cantonese: 'The dictionaries give a Mandarin word to use in its place, or only CC-Canto has an ' +
+    'entry for it and the Mandarin subtitle corpus never uses it: it is colloquial Cantonese.',
 };
 
 /**
@@ -21,12 +21,15 @@ const DESCRIPTIONS: Record<LanguageAvailability, string> = {
  * that the word is Cantonese — so it is not enough to call a word Cantonese
  * only. Nor is CC-CEDICT's silence: it leaves out compounds that mean no more
  * than their characters (很多, 試試), so a word with a SUBTLEX-CH rank is in
- * everyday Mandarin whatever CC-CEDICT says.
+ * everyday Mandarin whatever CC-CEDICT says. A word the dictionaries give a
+ * Mandarin equivalent for is Cantonese whichever of them holds it (喺 is in
+ * CC-CEDICT alone).
  */
 export function languageAvailability(definition: DefinitionResult): LanguageAvailability | null {
   const mandarin = definition.mandarin?.entries ?? [];
   const cantonese = definition.cantonese?.entries ?? [];
 
+  if (definition.mandarinEquivalents?.length) return 'cantonese';
   if (mandarin.length > 0 && cantonese.length === 0) return 'mandarin';
   if (
     mandarin.length === 0 &&
@@ -53,4 +56,36 @@ export function createAvailabilityBadge(definition: DefinitionResult): HTMLEleme
     textContent: LABELS[availability],
     attributes: { title: DESCRIPTIONS[availability] },
   });
+}
+
+/**
+ * What to say instead in Mandarin, beside the Cantonese-only chip: knowing 冇
+ * is Cantonese is half the lesson, and 沒有 is the other half. Each word is
+ * drawn in the script the headword is.
+ */
+export function createMandarinEquivalent(definition: DefinitionResult, headword: string | undefined): HTMLElement | null {
+  const equivalents = definition.mandarinEquivalents ?? [];
+  if (equivalents.length === 0) return null;
+
+  const script = isSimplified(definition, headword) ? 'simplified' : 'traditional';
+
+  return createElement({
+    tag: 'span',
+    className: 'mandarin-equivalent',
+    children: [
+      createElement({ tag: 'span', className: 'mandarin-equivalent-label', textContent: 'In Mandarin' }),
+      createElement({
+        tag: 'span',
+        className: 'mandarin-equivalent-form',
+        attributes: { lang: 'zh' },
+        textContent: equivalents.map(forms => forms[script]).join(' / '),
+      }),
+    ],
+  });
+}
+
+function isSimplified(definition: DefinitionResult, headword: string | undefined): boolean {
+  return [...definition.mandarin.entries, ...definition.cantonese.entries].some(
+    entry => entry.simplified === headword && entry.traditional !== headword,
+  );
 }

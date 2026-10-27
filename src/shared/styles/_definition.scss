@@ -51,6 +51,25 @@
   cursor: default;
 }
 
+// The Mandarin word to use in place of a Cantonese one, read as a gloss on
+// the Cantonese-only chip it follows.
+.mandarin-equivalent {
+  display: inline-flex;
+  align-items: baseline;
+  gap: t.$space-1;
+}
+
+.mandarin-equivalent-label {
+  font-size: t.$text-xs;
+  font-weight: 600;
+  color: t.$color-text-subtle;
+}
+
+.mandarin-equivalent-form {
+  font-size: t.$text-sm;
+  color: t.$color-text-muted;
+}
+
 // How common the word is, so the reader can tell what is worth learning.
 .frequency-badge {
   display: inline-flex;

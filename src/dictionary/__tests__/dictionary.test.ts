@@ -23,6 +23,9 @@ const mockMandarin: CompactDictionary = {
     ['子', '子', 'zi3', ['son', 'child', 'seed', 'egg']],
     ['東', '东', 'dong1', ['east', 'host']],
     ['仔', '仔', 'zai3', ['variant of 崽[zai3]', '(dialect) (bound form) young man']],
+    ['喺', '喺', 'xi3', ['to be at, in or on (Cantonese)', 'Mandarin equivalent: 在[zai4]']],
+    ['在', '在', 'zai4', ['to exist', 'to be at']],
+    ['他', '他', 'ta1', ['he or him']],
   ],
   index: {
     '好': [0, 1],
@@ -35,6 +38,9 @@ const mockMandarin: CompactDictionary = {
     '東': 7,
     '东': 7,
     '仔': 8,
+    '喺': 9,
+    '在': 10,
+    '他': 11,
   },
 };
 
@@ -42,10 +48,12 @@ const mockCantonese: CompactDictionary = {
   rows: [
     ['好', '好', 'hou2', ['good', 'well']],
     ['字', '字', 'zi6', ['character', 'letter']],
+    ['佢', '佢', 'keoi5', ['he ', ' she ', ' it (Cantonese)', 'Mandarin equivalent: 他tā [他]']],
   ],
   index: {
     '好': 0,
     '字': 1,
+    '佢': 2,
   },
 };
 
@@ -149,6 +157,17 @@ describe('lookupWordInDictionaries', () => {
     const result = lookupWordInDictionaries('廣東話');
     const defs = result.mandarin.entries.flatMap(e => e.definitions);
     expect(defs.every(d => !d.toLowerCase().includes('(cantonese)'))).toBe(true);
+  });
+
+  it('names the Mandarin equivalent of a Cantonese word from either dictionary', () => {
+    expect(lookupWordInDictionaries('喺').mandarinEquivalents).toEqual([{ traditional: '在', simplified: '在' }]);
+    expect(lookupWordInDictionaries('佢').mandarinEquivalents).toEqual([{ traditional: '他', simplified: '他' }]);
+    expect(lookupWordInDictionaries('好').mandarinEquivalents).toBeUndefined();
+  });
+
+  it('keeps the senses of a Cantonese word CC-Canto does not define, without the equivalent note', () => {
+    const defs = lookupWordInDictionaries('喺').mandarin.entries.flatMap(e => e.definitions);
+    expect(defs).toEqual(['to be at, in or on (Cantonese)']);
   });
 
   it('does not filter cantonese entries', () => {
