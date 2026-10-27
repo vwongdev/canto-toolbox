@@ -97,7 +97,10 @@
   and stats surfaces, where a learner decides what to drill. CC-CEDICT omits
   compounds that mean no more than their characters (很多, 還要), so a word
   with a SUBTLEX-CH rank is never called Cantonese only — the corpus is
-  Mandarin.
+  Mandarin. A word with `mandarinEquivalents` is Cantonese only whichever
+  dictionary holds it (喺 is in CC-CEDICT alone), and
+  `createMandarinEquivalent` draws "In Mandarin 沒有" after the chip, in the
+  headword's script.
 - **`parseComponents`** (`src/shared/decomposition.ts`) — the component glyphs
   of a makemeahanzi decomposition, Ideographic Description Characters dropped.
 - **`pronunciation-section.ts` / `etymology-section.ts` /

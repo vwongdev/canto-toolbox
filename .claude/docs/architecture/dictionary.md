@@ -18,6 +18,12 @@
   the longest word covering the given offset (0 by default), over up to
   `MAX_WORD_LENGTH`, Cantonese-marker filtering, and
   `lookupEtymology` for character breakdown.
+- **Cantonese senses in CC-CEDICT**: the Mandarin column drops senses marked
+  `(Cantonese)` and the dictionaries' equivalent notes ("Mandarin equivalent:
+  在[zai4]", "Cantonese particle equivalent to 了[le5]"). When that leaves the
+  word with no senses in either column — CC-Canto gives none for 喺 or 屋企 —
+  the Mandarin senses stay, less any sense that is only the equivalent note,
+  so the word can still be looked up.
 - **Enrichment**: the longest-match scan tries a candidate per length and start
   offset and throws away all but one, so the parts not needed to judge a
   candidate — the character breakdown and the corpus rank — are added by
@@ -26,7 +32,10 @@
   carries `componentsWithEntries` — the parts that are words in their own right —
   because only the document holding the maps can say which components are
   worth following. `charactersWithEntries` says the same of a compound's own
-  characters, for the same reason.
+  characters, for the same reason. `mandarinEquivalents` is the Mandarin word
+  either dictionary names for a colloquial Cantonese one (冇 → 沒有), read
+  from the raw senses before filtering and resolved through CC-CEDICT to both
+  script forms, since CC-Canto names only the simplified.
 - **Lookalikes** (`lookalikes.ts`): the breakdown also carries `lookalikes` —
   common characters laid out the same way that differ in exactly one part,
   each with the two parts that tell them apart. The index is built on first
