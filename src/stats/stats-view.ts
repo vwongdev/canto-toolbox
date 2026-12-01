@@ -36,6 +36,7 @@ export const ELEMENT_IDS = {
   loading: 'loading',
   emptyState: 'empty-state',
   statsList: 'stats-list',
+  statsPager: 'stats-pager',
   wordCount: 'word-count',
   clearBtn: 'clear-btn',
   flashcardBtn: 'flashcard-btn',
@@ -60,6 +61,12 @@ const OVERVIEW_IDS = {
 /** Gives each row's panel an id its header can point `aria-controls` at. */
 let panelCount = 0;
 
+/**
+ * Rows drawn at once. Each row is a full card, and a record nearing its cap
+ * drew thousands of them into the action popup at every filter press.
+ */
+export const PAGE_SIZE = 50;
+
 const STAGE_LABELS: Record<FlashcardStage, string> = {
   candidate: 'Candidate',
   new: 'New',
@@ -72,6 +79,7 @@ export interface StatsElements {
   loadingEl: HTMLElement;
   emptyStateEl: HTMLElement;
   statsListEl: HTMLElement;
+  statsPagerEl: HTMLElement;
   wordCountEl: HTMLElement;
   filterTabsEl: HTMLElement;
   bandTabsEl: HTMLElement;
@@ -93,6 +101,8 @@ export interface ListView {
    */
   showRetired: boolean;
   sort: SortKey;
+  /** Zero-based. Anything that changes which words match starts it over. */
+  page: number;
   /**
    * The reader's enrolment threshold. It decides which words are Candidates,
    * so the pills and badges have to count with the value the deck uses.
@@ -117,6 +127,7 @@ export function getRequiredElements(document: Document): StatsElements | null {
   const loadingEl = document.getElementById(ELEMENT_IDS.loading);
   const emptyStateEl = document.getElementById(ELEMENT_IDS.emptyState);
   const statsListEl = document.getElementById(ELEMENT_IDS.statsList);
+  const statsPagerEl = document.getElementById(ELEMENT_IDS.statsPager);
   const wordCountEl = document.getElementById(ELEMENT_IDS.wordCount);
   const filterTabsEl = document.getElementById(ELEMENT_IDS.filterTabs);
   const bandTabsEl = document.getElementById(ELEMENT_IDS.bandTabs);
@@ -130,6 +141,7 @@ export function getRequiredElements(document: Document): StatsElements | null {
     !loadingEl ||
     !emptyStateEl ||
     !statsListEl ||
+    !statsPagerEl ||
     !wordCountEl ||
     !filterTabsEl ||
     !bandTabsEl ||
@@ -147,6 +159,7 @@ export function getRequiredElements(document: Document): StatsElements | null {
     loadingEl,
     emptyStateEl,
     statsListEl,
+    statsPagerEl,
     wordCountEl,
     filterTabsEl,
     bandTabsEl,
@@ -340,6 +353,7 @@ function setEmptyMessage(emptyStateEl: HTMLElement, message: string): void {
 /** The sort control orders the list, so it is shown only with one. */
 function showList(elements: StatsElements, shown: boolean): void {
   elements.statsListEl.style.display = shown ? 'flex' : 'none';
+  if (!shown) elements.statsPagerEl.hidden = true;
   const sortControl = elements.sortSelectEl.closest<HTMLElement>('.sort-control');
   if (sortControl) sortControl.style.display = shown ? '' : 'none';
 }
@@ -351,6 +365,7 @@ export function renderStatistics(
   view: ListView,
   setStatus: SetWordStatus,
   clearFilters: () => void,
+  goToPage: (page: number) => void,
 ): void {
   const { loadingEl, emptyStateEl, statsListEl, wordCountEl } = elements;
   const allWords = Object.keys(statistics);
@@ -387,11 +402,56 @@ export function renderStatistics(
 
   statsListEl.replaceChildren();
 
-  sortWords(filtered, statistics, view.sort).forEach(word => {
+  // A retire can shrink the list under the reader, so the page is held to the
+  // last one there is.
+  const pageCount = Math.ceil(filtered.length / PAGE_SIZE);
+  const page = Math.min(view.page, pageCount - 1);
+  renderPager(elements.statsPagerEl, page, pageCount, filtered.length, goToPage);
+
+  const start = page * PAGE_SIZE;
+  sortWords(filtered, statistics, view.sort).slice(start, start + PAGE_SIZE).forEach(word => {
     const stat = statistics[word];
     if (!stat) return;
     statsListEl.appendChild(createStatItem(word, stat, stageOf(stat, view), loadDefinition, setStatus));
   });
+}
+
+function renderPager(
+  pagerEl: HTMLElement,
+  page: number,
+  pageCount: number,
+  total: number,
+  goToPage: (page: number) => void,
+): void {
+  pagerEl.hidden = pageCount <= 1;
+  if (pagerEl.hidden) {
+    pagerEl.replaceChildren();
+    return;
+  }
+
+  const step = (label: string, target: number, disabled: boolean): HTMLButtonElement => {
+    const button = createElement<HTMLButtonElement>({
+      tag: 'button',
+      className: 'pager-step',
+      textContent: label,
+      attributes: { type: 'button' },
+      listeners: { click: () => goToPage(target) },
+    });
+    button.disabled = disabled;
+    return button;
+  };
+
+  const first = page * PAGE_SIZE + 1;
+  const last = Math.min(total, (page + 1) * PAGE_SIZE);
+
+  pagerEl.replaceChildren(
+    step('‹ Prev', page - 1, page === 0),
+    createElement({
+      className: 'pager-status',
+      textContent: `${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()}`,
+    }),
+    step('Next ›', page + 1, page === pageCount - 1),
+  );
 }
 
 /** The words this one was mistaken for in review, most often first, with how often. */

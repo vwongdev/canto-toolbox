@@ -7,6 +7,7 @@ import type { StatsStorage } from '../stats-storage.js';
 import { SORT_LABELS } from '../ordering.js';
 import type { DefinitionResult, SearchHit, Statistics } from '../../shared/types.js';
 import { DEFAULT_SETTINGS } from '../../shared/settings.js';
+import { PAGE_SIZE } from '../stats-view.js';
 
 /** Let the client's promises settle and the page draw what they returned. */
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
@@ -770,5 +771,51 @@ describe('StatsManager insights', () => {
       .dispatchEvent(new Event('click', { bubbles: true }));
 
     expect(page.getElementById('coverage-headline')!.textContent).toBe('3 words known');
+  });
+});
+
+describe('StatsManager pages', () => {
+  const TOTAL = PAGE_SIZE * 2 + 5;
+  let document: Document;
+
+  // Counts fall with the index, so the default sort lists w0 first.
+  const many: Statistics = Object.fromEntries(
+    Array.from({ length: TOTAL }, (_, i) => [`w${i}`, { count: TOTAL - i, firstSeen: 1, lastSeen: 1 }]),
+  );
+
+  function rows(): string[] {
+    return Array.from(document.querySelectorAll('#stats-list .stat-item'), el => (el as HTMLElement).dataset.word ?? '');
+  }
+
+  function pagerButton(label: string): HTMLButtonElement {
+    return Array.from(document.querySelectorAll<HTMLButtonElement>('#stats-pager .pager-step'))
+      .find(button => button.textContent?.includes(label))!;
+  }
+
+  beforeEach(async () => {
+    document = new DOMParser().parseFromString(HTML, 'text/html');
+    const client = { ...createClient(), getStatistics: vi.fn(async () => many) };
+    new StatsManager(document, client, storage).init();
+    await settle();
+  });
+
+  it('draws one page of rows and steps through the rest', () => {
+    expect(rows()).toHaveLength(PAGE_SIZE);
+    expect(pagerButton('Prev').disabled).toBe(true);
+
+    pagerButton('Next').click();
+    pagerButton('Next').click();
+
+    expect(rows()).toEqual(['w100', 'w101', 'w102', 'w103', 'w104']);
+    expect(pagerButton('Next').disabled).toBe(true);
+    expect(document.querySelector('.pager-status')!.textContent).toBe(`101–${TOTAL} of ${TOTAL}`);
+  });
+
+  it('starts a narrowed list on its first page', () => {
+    pagerButton('Next').click();
+    document.querySelector('[data-stage="candidate"]')!.dispatchEvent(new Event('click', { bubbles: true }));
+
+    expect(rows()).toEqual(['w101', 'w102', 'w103', 'w104']);
+    expect(document.getElementById('stats-pager')!.hidden).toBe(true);
   });
 });

@@ -12,6 +12,9 @@
   due today, review accuracy and retired count — deliberately unaffected by the
   list's own filters. `ordering.ts` supplies the frequency-band filter and the
   sort (most studied, most common, due soonest, recently seen).
+- The list draws `PAGE_SIZE` rows at a time, with Prev/Next under it. A filter,
+  sort or clear starts it over at the first page. A status change keeps the
+  page, held to the last one when a retire shrinks the list.
 - Below the overview, four collapsible **insights** (`insights.ts` for the
   logic, `stats-view.ts` for the DOM), closed by default with a headline in
   each summary line so the popup stays compact. Like the overview they read

@@ -266,7 +266,8 @@ body.is-searching {
   .sort-control,
   .loading,
   .empty-state,
-  #stats-list {
+  #stats-list,
+  #stats-pager {
     display: none !important;
   }
 
@@ -612,6 +613,42 @@ body.is-searching {
 
   &:hover {
     border-color: t.$color-primary;
+  }
+}
+
+.stats-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-2;
+  margin-top: t.$space-3;
+  color: t.$color-text-subtle;
+  font-size: t.$text-sm;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.pager-step {
+  padding: 5px t.$space-3;
+  border: 1px solid t.$color-border-muted;
+  border-radius: t.$radius-sm;
+  background: transparent;
+  color: t.$color-primary;
+  font: inherit;
+  cursor: pointer;
+
+  @include a.focus-ring;
+
+  &:hover:not(:disabled) {
+    border-color: t.$color-primary;
+  }
+
+  &:disabled {
+    color: t.$color-text-subtle;
+    cursor: default;
+    opacity: 0.5;
   }
 }
 

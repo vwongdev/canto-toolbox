@@ -47,7 +47,7 @@ export class StatsManager {
   private cachedStatistics: Statistics | null = null;
   private controlsReady = false;
   private view: ListView =
-    { stages: new Set(), bands: new Set(), showRetired: false, sort: DEFAULT_SORT };
+    { stages: new Set(), bands: new Set(), showRetired: false, sort: DEFAULT_SORT, page: 0 };
   private settings: Settings = DEFAULT_SETTINGS;
   private searchHits: SearchHit[] = [];
   /** Counts searches sent, so a slow reply to an older query cannot overwrite a newer one. */
@@ -126,7 +126,15 @@ export class StatsManager {
       this.view,
       (word, status) => this.setWordStatus(elements, word, status),
       () => this.clearFilters(elements),
+      page => this.goToPage(elements, page),
     );
+  }
+
+  /** A new page starts at its first row, wherever the last one was scrolled to. */
+  private goToPage(elements: StatsElements, page: number): void {
+    this.view.page = page;
+    if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
+    elements.statsListEl.scrollIntoView?.({ block: 'start' });
   }
 
   /** Like the overview, the insights read the whole record and ignore the list's filters. */
@@ -152,6 +160,7 @@ export class StatsManager {
     this.view.stages.clear();
     this.view.bands.clear();
     this.view.showRetired = true;
+    this.view.page = 0;
     if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
   }
 
@@ -270,6 +279,7 @@ export class StatsManager {
       if (!e.target.closest('[data-status="retired"]')) return;
 
       this.view.showRetired = !this.view.showRetired;
+      this.view.page = 0;
       if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
     });
 
@@ -277,7 +287,7 @@ export class StatsManager {
       const chosen = elements.sortSelectEl.value;
       if (!isSortKey(chosen)) return;
 
-      this.view = { ...this.view, sort: chosen };
+      this.view = { ...this.view, sort: chosen, page: 0 };
       if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
     });
   }
@@ -301,6 +311,7 @@ export class StatsManager {
       const active: Set<string> = key === 'stage' ? this.view.stages : this.view.bands;
       if (active.has(value)) active.delete(value);
       else active.add(value);
+      this.view.page = 0;
 
       if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
     });
@@ -324,6 +335,7 @@ export class StatsManager {
     this.view.bands.clear();
     this.view.showRetired = false;
     this.view.sort = DEFAULT_SORT;
+    this.view.page = 0;
     this.loadStatistics();
   }
 
