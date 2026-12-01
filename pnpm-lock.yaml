@@ -12,8 +12,8 @@ dependencies:
     specifier: ^1.31.1
     version: 1.31.1
   ppu-paddle-ocr:
-    specifier: ^6.5.1
-    version: 6.5.1(onnxruntime-web@1.31.1)
+    specifier: ^6.7.1
+    version: 6.7.1(onnxruntime-web@1.31.1)
   ts-fsrs:
     specifier: ^5.4.2
     version: 5.4.2
@@ -3266,8 +3266,8 @@ packages:
       source-map-js: 1.2.1
     dev: true
 
-  /ppu-ocv@4.0.0:
-    resolution: {integrity: sha512-ol+S9/KLZ0aTV0xbC8+ZB0iM+FYux8ujoULeQoYY2IDBZj4LAuujJUkzHzUA2O3KzHs17KuuIzV/w4/htPdn3w==}
+  /ppu-ocv@4.0.1:
+    resolution: {integrity: sha512-vULFg0CUALPxs+OYMQZl7GQwAY8cGuWUxeJ2Xvg5nYac2fnEvp1jJp5093MXQj3VFfDBCzpGHQkbyeHLvl+S6g==}
     peerDependencies:
       '@shopify/react-native-skia': '>=1.0.0'
     peerDependenciesMeta:
@@ -3278,8 +3278,8 @@ packages:
       '@techstark/opencv-js': 5.0.0-release.1
     dev: false
 
-  /ppu-paddle-ocr@6.5.1(onnxruntime-web@1.31.1):
-    resolution: {integrity: sha512-KXfAWJ4jixqzH7iXDiG13G+8F12J/5ZN7yjvWZz241hMLPwgEje3npCPfH+9py6QWkj201sQc7c1vevld4jpUQ==}
+  /ppu-paddle-ocr@6.7.1(onnxruntime-web@1.31.1):
+    resolution: {integrity: sha512-upmZzvKgNLShP3PcdqbC4/dgQZNI0gE/E7C3TY7T98thBJOQDCJaXh369sSVNJUOQabXaIXYCaRCwf/GO03Kuw==}
     hasBin: true
     peerDependencies:
       '@shopify/react-native-skia': '>=1.0.0'
@@ -3297,7 +3297,7 @@ packages:
         optional: true
     dependencies:
       onnxruntime-web: 1.31.1
-      ppu-ocv: 4.0.0
+      ppu-ocv: 4.0.1
     dev: false
 
   /prelude-ls@1.2.1:
