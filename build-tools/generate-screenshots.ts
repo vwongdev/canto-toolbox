@@ -51,7 +51,13 @@ async function waitForPopup(page: Page): Promise<void> {
 
 async function triggerChinesePopup(page: Page): Promise<void> {
   // Wait for the page title element containing 咩
-  await page.waitForSelector('h1#firstHeading', { timeout: 10000 });
+  try {
+    await page.waitForSelector('h1#firstHeading', { timeout: 10000 });
+  } catch (error) {
+    const body = await page.evaluate(() => document.body?.innerText.slice(0, 500) ?? '');
+    console.error(`[Screenshots] Wiktionary page did not render: ${page.url()} "${await page.title()}"\n${body}`);
+    throw error;
+  }
 
   // Use text selection to trigger the popup, which is more reliable than hover
   // The extension handles both hover and selection events
