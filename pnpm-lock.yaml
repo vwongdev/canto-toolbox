@@ -32,8 +32,8 @@ devDependencies:
     specifier: ^0.0.268
     version: 0.0.268
   '@types/node':
-    specifier: ^20.14.0
-    version: 20.19.30
+    specifier: ^24.19.4
+    version: 24.19.4
   '@vitest/coverage-v8':
     specifier: 2.1.9
     version: 2.1.9(vitest@2.1.9)
@@ -60,7 +60,7 @@ devDependencies:
     version: 1.108.2
   sharp:
     specifier: ^0.35.6
-    version: 0.35.6(@types/node@20.19.30)
+    version: 0.35.6(@types/node@24.19.4)
   typescript:
     specifier: ^5.5.0
     version: 5.9.3
@@ -69,10 +69,10 @@ devDependencies:
     version: 8.74.0(eslint@10.16.0)(typescript@5.9.3)
   vite:
     specifier: ^5.4.0
-    version: 5.4.21(@types/node@20.19.30)(sass@1.108.2)
+    version: 5.4.21(@types/node@24.19.4)(sass@1.108.2)
   vitest:
     specifier: ^2.1.9
-    version: 2.1.9(@types/node@20.19.30)(happy-dom@15.11.7)(sass@1.108.2)
+    version: 2.1.9(@types/node@24.19.4)(happy-dom@15.11.7)(sass@1.108.2)
 
 packages:
 
@@ -173,14 +173,6 @@ packages:
 
   /@emnapi/runtime@1.11.3:
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
-    requiresBuild: true
-    dependencies:
-      tslib: 2.8.1
-    dev: true
-    optional: true
-
-  /@emnapi/runtime@1.8.1:
-    resolution: {integrity: sha512-mehfKSMWjjNol8659Z8KxEMrdSJDDot5SXMq00dM8BN4o+CLNXQ0xH2V7EchNHV4RmbZLmmPdEaXZc5H2FXmDg==}
     requiresBuild: true
     dependencies:
       tslib: 2.8.1
@@ -929,7 +921,7 @@ packages:
     requiresBuild: true
     dependencies:
       '@emnapi/core': 1.10.0
-      '@emnapi/runtime': 1.8.1
+      '@emnapi/runtime': 1.11.3
       '@tybys/wasm-util': 0.10.2
     dev: true
     optional: true
@@ -1432,6 +1424,12 @@ packages:
     dependencies:
       undici-types: 6.21.0
 
+  /@types/node@24.19.4:
+    resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
+    dependencies:
+      undici-types: 7.24.6
+    dev: true
+
   /@types/yauzl@2.10.3:
     resolution: {integrity: sha512-oJoftv0LSuaDZE3Le4DbKX+KS9G36NzOeSap90UIK0yMA/NhKJhqlSGtNDORNRaIbQfzjXDrQa0ytJ6mNRGz/Q==}
     requiresBuild: true
@@ -1763,7 +1761,7 @@ packages:
       std-env: 3.10.0
       test-exclude: 7.0.2
       tinyrainbow: 1.2.0
-      vitest: 2.1.9(@types/node@20.19.30)(happy-dom@15.11.7)(sass@1.108.2)
+      vitest: 2.1.9(@types/node@24.19.4)(happy-dom@15.11.7)(sass@1.108.2)
     transitivePeerDependencies:
       - supports-color
     dev: true
@@ -1791,7 +1789,7 @@ packages:
       '@vitest/spy': 2.1.9
       estree-walker: 3.0.3
       magic-string: 0.30.21
-      vite: 5.4.21(@types/node@20.19.30)(sass@1.108.2)
+      vite: 5.4.21(@types/node@24.19.4)(sass@1.108.2)
     dev: true
 
   /@vitest/pretty-format@2.1.9:
@@ -3552,7 +3550,7 @@ packages:
     hasBin: true
     dev: true
 
-  /sharp@0.35.6(@types/node@20.19.30):
+  /sharp@0.35.6(@types/node@24.19.4):
     resolution: {integrity: sha512-6MTx2/BiKtKIqmYG49Rovjaw9pSk/CM8w4Dy6gMCPFKw+ZpK/icwIJQnEGlkIzCR+HS4arUBzxNM6sE9CgNyeA==}
     engines: {node: '>=20.9.0'}
     peerDependencies:
@@ -3562,7 +3560,7 @@ packages:
         optional: true
     dependencies:
       '@img/colour': 1.1.0
-      '@types/node': 20.19.30
+      '@types/node': 24.19.4
       detect-libc: 2.1.2
       semver: 7.8.6
     optionalDependencies:
@@ -3861,6 +3859,10 @@ packages:
   /undici-types@6.21.0:
     resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
 
+  /undici-types@7.24.6:
+    resolution: {integrity: sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==}
+    dev: true
+
   /undici@7.19.0:
     resolution: {integrity: sha512-Heho1hJD81YChi+uS2RkSjcVO+EQLmLSyUlHyp7Y/wFbxQaGb4WXVKD073JytrjXJVkSZVzoE2MCSOKugFGtOQ==}
     engines: {node: '>=20.18.1'}
@@ -3904,7 +3906,7 @@ packages:
       punycode: 2.3.1
     dev: true
 
-  /vite-node@2.1.9(@types/node@20.19.30)(sass@1.108.2):
+  /vite-node@2.1.9(@types/node@24.19.4)(sass@1.108.2):
     resolution: {integrity: sha512-AM9aQ/IPrW/6ENLQg3AGY4K1N2TGZdR5e4gu/MmmR2xR3Ll1+dib+nook92g4TV3PXVyeyxdWwtaCAiUL0hMxA==}
     engines: {node: ^18.0.0 || >=20.0.0}
     hasBin: true
@@ -3913,7 +3915,7 @@ packages:
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 1.1.2
-      vite: 5.4.21(@types/node@20.19.30)(sass@1.108.2)
+      vite: 5.4.21(@types/node@24.19.4)(sass@1.108.2)
     transitivePeerDependencies:
       - '@types/node'
       - less
@@ -3926,7 +3928,7 @@ packages:
       - terser
     dev: true
 
-  /vite@5.4.21(@types/node@20.19.30)(sass@1.108.2):
+  /vite@5.4.21(@types/node@24.19.4)(sass@1.108.2):
     resolution: {integrity: sha512-o5a9xKjbtuhY6Bi5S3+HvbRERmouabWbyUcpXXUA1u+GNUKoROi9byOJ8M0nHbHYHkYICiMlqxkg1KkYmm25Sw==}
     engines: {node: ^18.0.0 || >=20.0.0}
     hasBin: true
@@ -3957,7 +3959,7 @@ packages:
       terser:
         optional: true
     dependencies:
-      '@types/node': 20.19.30
+      '@types/node': 24.19.4
       esbuild: 0.21.5
       postcss: 8.5.6
       rollup: 4.56.0
@@ -3966,7 +3968,7 @@ packages:
       fsevents: 2.3.3
     dev: true
 
-  /vitest@2.1.9(@types/node@20.19.30)(happy-dom@15.11.7)(sass@1.108.2):
+  /vitest@2.1.9(@types/node@24.19.4)(happy-dom@15.11.7)(sass@1.108.2):
     resolution: {integrity: sha512-MSmPM9REYqDGBI8439mA4mWhV5sKmDlBKWIYbA3lRb2PTHACE0mgKwA8yQ2xq9vxDTuk4iPrECBAEW2aoFXY0Q==}
     engines: {node: ^18.0.0 || >=20.0.0}
     hasBin: true
@@ -3991,7 +3993,7 @@ packages:
       jsdom:
         optional: true
     dependencies:
-      '@types/node': 20.19.30
+      '@types/node': 24.19.4
       '@vitest/expect': 2.1.9
       '@vitest/mocker': 2.1.9(vite@5.4.21)
       '@vitest/pretty-format': 2.1.9
@@ -4010,8 +4012,8 @@ packages:
       tinyexec: 0.3.2
       tinypool: 1.1.1
       tinyrainbow: 1.2.0
-      vite: 5.4.21(@types/node@20.19.30)(sass@1.108.2)
-      vite-node: 2.1.9(@types/node@20.19.30)(sass@1.108.2)
+      vite: 5.4.21(@types/node@24.19.4)(sass@1.108.2)
+      vite-node: 2.1.9(@types/node@24.19.4)(sass@1.108.2)
       why-is-node-running: 2.3.0
     transitivePeerDependencies:
       - less

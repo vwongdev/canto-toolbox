@@ -35,7 +35,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/chrome": "^0.0.268",
-    "@types/node": "^20.14.0",
+    "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "2.1.9",
     "chinese-lexicon": "^1.0.43",
     "eslint": "^10.16.0",
