@@ -87,6 +87,20 @@ export class ChineseHoverPopupManager {
    * describes moves off under it.
    */
   private popupAnchor: { left: number; top: number } | null = null;
+  /** The cursor the popup was placed against, in page coordinates. */
+  private popupCursor: { x: number; y: number } | null = null;
+  /**
+   * Opening the character breakdown grows the popup after it is placed, which
+   * would push it past the edge of the screen unless it is placed again.
+   */
+  private readonly popupResizeObserver = new ResizeObserver(() => {
+    if (!this.currentPopup || !this.popupCursor) return;
+    this.placePopup(
+      this.currentPopup,
+      this.popupCursor.x - window.scrollX,
+      this.popupCursor.y - window.scrollY,
+    );
+  });
   private isHoveringChinese = false;
   private lastHoveredElement: Node | null = null;
   /**
@@ -545,6 +559,7 @@ export class ChineseHoverPopupManager {
     this.document.body.appendChild(popup);
     this.currentPopup = popup;
     this.placePopup(popup, x, y);
+    this.popupResizeObserver.observe(popup);
   }
 
   /**
@@ -574,6 +589,7 @@ export class ChineseHoverPopupManager {
   private placePopup(popup: HTMLElement, x: number, y: number): void {
     const { left, top } = positionPopup(popup, x, y);
     this.popupAnchor = { left: left + window.scrollX, top: top + window.scrollY };
+    this.popupCursor = { x: x + window.scrollX, y: y + window.scrollY };
   }
 
   /**
@@ -594,9 +610,11 @@ export class ChineseHoverPopupManager {
     this.lookupGeneration++;
 
     if (this.currentPopup) {
+      this.popupResizeObserver.unobserve(this.currentPopup);
       this.currentPopup.remove();
       this.currentPopup = null;
       this.popupAnchor = null;
+      this.popupCursor = null;
       this.lastHoveredWord = null;
       this.lastHoveredElement = null;
       this.lastHoveredOffset = -1;
@@ -848,8 +866,11 @@ function hasActiveSelection(): boolean {
 }
 
 function calculatePopupPosition(x: number, y: number, popupRect: DOMRect): { left: number; top: number } {
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
+  // innerWidth and innerHeight count the scrollbars, which the popup would sit
+  // under. A quirks-mode root reports the document's height, hence the min.
+  const root = document.documentElement;
+  const viewportWidth = Math.min(window.innerWidth, root.clientWidth || Infinity);
+  const viewportHeight = Math.min(window.innerHeight, root.clientHeight || Infinity);
 
   let left = x + POPUP_OFFSET_PX;
   if (left + popupRect.width > viewportWidth) {
