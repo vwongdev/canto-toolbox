@@ -11,12 +11,17 @@ function mockResponse(response: unknown): void {
   );
 }
 
+/** Chrome sets lastError itself, so its types make it read-only. */
+function setLastError(error: { message: string } | undefined): void {
+  (chrome.runtime as { lastError: { message: string } | undefined }).lastError = error;
+}
+
 describe('request', () => {
   beforeEach(() => {
-    chrome.runtime.lastError = undefined;
+    setLastError(undefined);
   });
   afterEach(() => {
-    chrome.runtime.lastError = undefined;
+    setLastError(undefined);
     vi.mocked(chrome.runtime.sendMessage).mockReset();
   });
 
@@ -34,7 +39,7 @@ describe('request', () => {
   });
 
   it('reports chrome.runtime.lastError when present', async () => {
-    chrome.runtime.lastError = { message: 'port closed' };
+    setLastError({ message: 'port closed' });
     mockResponse(undefined);
 
     await expect(request(MESSAGE)).rejects.toThrow('port closed');
