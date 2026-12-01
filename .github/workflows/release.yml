@@ -110,8 +110,10 @@ jobs:
       - name: Generate screenshots
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" pnpm screenshots
 
+      # Zipped from inside dist/: the Chrome Web Store rejects a package whose
+      # manifest.json is not at the archive root.
       - name: Create release zip
-        run: zip -r canto-toolbox-${{ env.NEW_VERSION }}.zip dist/
+        run: cd dist && zip -r "../canto-toolbox-${{ env.NEW_VERSION }}.zip" .
 
       - name: Commit version bump and screenshots
         run: |
