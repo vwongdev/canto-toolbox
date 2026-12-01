@@ -59,6 +59,6 @@
     "hanzi-writer": "^3.7.3",
     "onnxruntime-web": "^1.31.1",
     "ppu-paddle-ocr": "^6.7.1",
-    "ts-fsrs": "^5.4.2"
+    "ts-fsrs": "^6.0.1"
   }
 }

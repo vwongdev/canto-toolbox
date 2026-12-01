@@ -45,8 +45,6 @@ function toCard(progress: FlashcardProgress | undefined, now: Date): Card {
     due: new Date(srs.due),
     stability: srs.stability,
     difficulty: srs.difficulty,
-    // Deprecated in ts-fsrs and recomputed from `last_review`; never persisted.
-    elapsed_days: 0,
     scheduled_days: srs.scheduledDays,
     learning_steps: srs.learningSteps,
     reps: progress?.reviews ?? 0,
@@ -131,7 +129,7 @@ export function retrievability(
   now: Date = new Date(),
 ): number {
   if (!progress?.srs) return 0;
-  return scheduler.get_retrievability(toCard(progress, now), now, false);
+  return scheduler.retrievability(toCard(progress, now), now);
 }
 
 /**
