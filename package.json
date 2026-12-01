@@ -38,7 +38,7 @@
     "@types/node": "^20.14.0",
     "@vitest/coverage-v8": "2.1.9",
     "chinese-lexicon": "^1.0.43",
-    "eslint": "^10.2.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-import-x": "^4.16.2",
     "happy-dom": "^15.11.7",
     "husky": "^9.1.7",
