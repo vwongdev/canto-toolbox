@@ -89,7 +89,9 @@ describe('PageCoverageManager', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    Object.assign(globalThis, { Highlight: FakeHighlight, CSS: { highlights: new Map() } });
+    Object.assign(globalThis, { Highlight: FakeHighlight });
+    // happy-dom's CSS is a getter-only global, so it cannot be assigned over.
+    Object.defineProperty(globalThis, 'CSS', { value: { highlights: new Map() }, configurable: true });
     vi.mocked(chrome.storage.onChanged.addListener).mockClear();
     document.head.innerHTML = '';
     document.body.innerHTML = '';

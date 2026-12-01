@@ -85,7 +85,7 @@ describe('popup dismissal', () => {
 
   afterEach(() => {
     manager.destroy();
-    window.scrollY = 0;
+    window.scrollTo(0, 0);
   });
 
   it('opens the popup as soon as the cursor lands on a word', async () => {
@@ -153,7 +153,7 @@ describe('popup dismissal', () => {
     await openPopup();
     const before = popup()!.style.top;
 
-    window.scrollY = 120;
+    window.scrollTo(0, 120);
     document.dispatchEvent(new Event('scroll'));
 
     expect(parseFloat(popup()!.style.top)).toBe(parseFloat(before) - 120);

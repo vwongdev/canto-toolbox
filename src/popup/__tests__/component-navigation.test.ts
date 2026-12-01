@@ -138,14 +138,11 @@ describe('following a component from the popup', () => {
   it('starts a fresh trail when the cursor moves to another word', async () => {
     componentChip()!.click();
     await vi.advanceTimersByTimeAsync(0);
-    // Moves are coalesced onto the animation frame, which no fake timer drives,
-    // so the hover that opened the popup has to clear before another is seen.
-    vi.useRealTimers();
-    await new Promise<void>(resolve => {
-      requestAnimationFrame(() => resolve());
-    });
+    // Moves are coalesced onto the animation frame, so the hover that opened
+    // the popup has to clear before another is seen.
+    vi.advanceTimersToNextFrame();
     hoverAt(0);
-    await new Promise<void>(resolve => setTimeout(resolve, 300));
+    await vi.advanceTimersByTimeAsync(300);
 
     expect(popupWord()).toBe('好字');
     expect(backButton()).toBeNull();

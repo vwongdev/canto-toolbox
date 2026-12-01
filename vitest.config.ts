@@ -5,10 +5,6 @@ import { defineConfig } from 'vitest/config';
 const agentRun = Boolean(process.env.CLAUDECODE);
 
 export default defineConfig({
-  css: {
-    // Tests compile imported SCSS without vite.config.ts, so repeat its opt-in.
-    preprocessorOptions: { scss: { api: 'modern-compiler' } },
-  },
   test: {
     environment: 'node',
     silent: agentRun,
@@ -18,7 +14,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['src/**', 'build-tools/**'],
+      include: ['src/**/*.ts', 'build-tools/**/*.ts'],
       exclude: ['**/__tests__/**', '**/*.d.ts', 'src/__tests__/setup.ts'],
     },
   },
