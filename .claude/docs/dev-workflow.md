@@ -201,6 +201,18 @@ pnpm screenshots
 Requires a full build first and uses Puppeteer to capture the extension UI. The
 release workflow runs it under `xvfb` when cutting a version.
 
+### Chrome Web Store publishing
+
+`release.yml` ends by calling `publish-chrome.yml`, which downloads the zip
+from the new GitHub release, checks that `manifest.json` sits at the archive
+root with the tag's version, and uploads and submits it with
+`chrome-webstore-upload-cli`. It needs five repository secrets:
+`CWS_EXTENSION_ID`, `CWS_PUBLISHER_ID`, `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`
+and `CWS_REFRESH_TOKEN` (OAuth keys created per
+<https://github.com/fregante/chrome-webstore-upload-keys>). Dispatch
+`publish-chrome.yml` with a `tag` to retry an upload for a release that
+already exists.
+
 ## Key Build Gotchas
 
 - **Dictionary submodules must be initialized** before `pnpm build:dict` will work. If `public/data/` holds only `radicals.json`, run `git submodule update --init --recursive`.

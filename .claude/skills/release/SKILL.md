@@ -64,11 +64,19 @@ Do **not** do any of this by hand:
 - regenerates `screenshots/` and commits them with the bump as
   `chore(global): Bump version to <version>`
 - tags `v<version>`, pushes both, and creates the GitHub release with the zip
+- uploads that zip to the Chrome Web Store and submits it for review, through
+  `publish-chrome.yml`. The store's review, not the workflow, decides when the
+  version goes live
 
 ## Failure notes
 
 - **A 429 from Hugging Face** on the OCR asset fetch is the runner's shared
   address being rate-limited, not a problem with the release. Re-dispatch.
+- **A failed `publish-chrome` job** happens after the tag and GitHub release
+  exist, so do not re-dispatch the release — that would bump again. Fix the
+  cause (usually an expired `CWS_REFRESH_TOKEN` or a missing `CWS_*` secret),
+  then retry the store upload alone:
+  `gh workflow run publish-chrome.yml --ref main -f tag=v<version>`
 - **A failed gate** (lint, typecheck, test, bench, e2e) is a real regression on
   main: fix it on main and dispatch again. The gates run before the build for
   exactly this reason.
