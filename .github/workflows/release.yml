@@ -19,6 +19,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -61,6 +63,7 @@ jobs:
           npm_config_allow_same_version: false
 
       - name: Sync version to manifest.json
+        id: version
         run: |
           NEW_VERSION=$(node -p "require('./package.json').version")
           node -e "
@@ -70,6 +73,7 @@ jobs:
             fs.writeFileSync('manifest.json', JSON.stringify(m, null, 2) + '\n');
           "
           echo "NEW_VERSION=$NEW_VERSION" >> $GITHUB_ENV
+          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
       # Same digest-keyed cache as CI: a release must not fail because Hugging
       # Face rate-limited the runner's shared address.
@@ -136,3 +140,15 @@ jobs:
             --title "v${{ env.NEW_VERSION }}" \
             --generate-notes \
             "canto-toolbox-${{ env.NEW_VERSION }}.zip"
+
+  publish-chrome:
+    needs: release
+    uses: ./.github/workflows/publish-chrome.yml
+    with:
+      tag: v${{ needs.release.outputs.version }}
+    secrets:
+      CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+      CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}

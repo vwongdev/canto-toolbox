@@ -1,0 +1,69 @@
+name: Publish to Chrome Web Store
+
+# Called by release.yml once the GitHub release exists, and dispatchable by hand
+# to retry a failed upload for a tag that is already released. It publishes the
+# zip attached to the release, so the store gets the exact bytes the release
+# shipped.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      CWS_EXTENSION_ID:
+        required: true
+      CWS_PUBLISHER_ID:
+        required: true
+      CWS_CLIENT_ID:
+        required: true
+      CWS_CLIENT_SECRET:
+        required: true
+      CWS_REFRESH_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Released tag to publish (e.g. v1.23.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'canto-toolbox-*.zip'
+          ls canto-toolbox-*.zip > /dev/null
+
+      - name: Check zip contents match the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          ZIP=$(ls canto-toolbox-*.zip)
+          VERSION=$(unzip -p "$ZIP" manifest.json | jq -r .version)
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "::error::manifest.json at the zip root has version '$VERSION', expected ${TAG#v}"
+            exit 1
+          fi
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      - name: Upload and publish
+        env:
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: npx --yes chrome-webstore-upload-cli@4 --source "$ZIP"
