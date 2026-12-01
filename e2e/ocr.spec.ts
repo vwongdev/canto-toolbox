@@ -8,6 +8,10 @@ import type { AddressInfo } from 'net';
 import { storedWord } from '../src/shared/stored-word.js';
 import type { Statistics } from '../src/shared/types.js';
 
+// Each test's first read loads the OCR model, which alone may take the 60s
+// read wait, so the test needs room beyond it.
+test.describe.configure({ timeout: 120_000 });
+
 const EXTENSION_PATH = path.resolve(process.cwd(), 'dist');
 
 const LINES = ['今天天气很好', '我想去图书馆看书', '谢谢你的帮助'];
