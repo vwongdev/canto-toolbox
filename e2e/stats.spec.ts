@@ -148,3 +148,11 @@ test('clear button empties the statistics', async () => {
   await expect(page.locator('#empty-state')).toBeVisible({ timeout: 15000 });
   await page.close();
 });
+
+test('settings button opens the options page', async () => {
+  const page = await openStatsPage();
+  const optionsPage = context.waitForEvent('page');
+  await page.click('#settings-btn');
+  await expect(await optionsPage).toHaveURL(/src\/settings\/settings\.html$/);
+  await page.close();
+});
