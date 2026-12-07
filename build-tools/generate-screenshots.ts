@@ -156,6 +156,9 @@ async function prepareHoverPopup(
     colorScheme === 'dark'
       ? `${WIKTIONARY_URL}${WIKTIONARY_URL.includes('?') ? '&' : '?'}vectornightmode=1`
       : WIKTIONARY_URL;
+  // Wikimedia answers unidentified automated browsers from CI runner addresses
+  // with 429s; its User-Agent policy asks such clients to name themselves.
+  await page.setUserAgent(`${await page.browser().userAgent()} ExtensionScreenshotBot/1.0`);
   console.log('[Screenshots] Navigating to Wiktionary...');
   await page.goto(url, { waitUntil: 'networkidle2' });
 
