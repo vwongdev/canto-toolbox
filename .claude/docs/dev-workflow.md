@@ -139,6 +139,13 @@ in `e2e/`. CI runs both. Manual verification in Chrome is an optional sanity
 check for UI-heavy changes (load the unpacked `dist/`, hover Chinese text, open
 the Stats page).
 
+Playwright's Chromium lives in `~/.cache/ms-playwright`. A `postinstall` script
+fetches the build matching the installed Playwright on every `pnpm install`
+(skipped when `CI` is set, since CI installs it with `--with-deps`), and the dev
+shell sets `PLAYWRIGHT_SKIP_BROWSER_GC=1` so worktrees on different Playwright
+versions keep their own builds. `.mcp.json` pins `@playwright/mcp`: bump it
+deliberately, as a new version can need a new browser build.
+
 ## Commit Hooks
 
 Husky installs two hooks (via the `prepare` script):
