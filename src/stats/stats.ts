@@ -16,6 +16,8 @@ import {
   refreshSearchRow,
   refreshStatRow,
   renderSearchResults,
+  renderSummary,
+  summaryOf,
   showSearch,
   updateFilterCounts,
   updateFilterTabStates,
@@ -126,6 +128,7 @@ export class StatsManager {
       (word, status) => this.setWordStatus(elements, word, status),
       () => this.clearFilters(elements),
       page => this.goToPage(elements, page),
+      (word, summary) => this.loadSummary(word, summary),
     );
   }
 
@@ -323,6 +326,14 @@ export class StatsManager {
     this.client.lookupWord(word).then(
       definition => renderDefinition(container, definition, word, contexts, this.settings, confusedWith),
       () => renderDefinition(container, undefined, word, contexts, this.settings, confusedWith),
+    );
+  }
+
+  /** A row whose lookup fails keeps an empty line: the word is still there to open. */
+  private loadSummary(word: string, summary: HTMLElement): void {
+    this.client.lookupWord(word).then(
+      definition => renderSummary(summary, summaryOf(definition), this.settings),
+      () => {},
     );
   }
 

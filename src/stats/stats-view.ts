@@ -1,6 +1,7 @@
 import type {
   ContextSighting,
   DefinitionResult,
+  DictionaryEntry,
   FlashcardStage,
   FrequencyBand,
   ReviewLog,
@@ -16,6 +17,7 @@ import { createDefinitionElement } from '../shared/definition-section.js';
 import { createContextList } from '../shared/context-sentence.js';
 import { BAND_LABELS, bandForRank } from '../shared/frequency.js';
 import { toSyllables } from '../shared/pinyin.js';
+import { primaryGloss } from '../shared/gloss.js';
 import { MAX_TRACKED_WORDS } from '../shared/statistics-store.js';
 import { DEFAULT_SETTINGS, type DisplaySettings, type ScriptPreference } from '../shared/settings.js';
 import { bandOf, sortWords, SORT_LABELS, type SortKey } from './ordering.js';
@@ -115,6 +117,9 @@ function stageOf(stat: WordStatistics, view: ListView): FlashcardStage {
 
 /** Lazily loads and renders a word's definition into its expanded container. */
 export type LoadDefinition = (word: string, container: HTMLElement) => void;
+
+/** Lazily fills the readings-and-gloss line under a word in the list. */
+export type LoadSummary = (word: string, summary: HTMLElement) => void;
 
 /** Records a decision the reader made about a word, then re-renders the list. */
 export type SetWordStatus = (word: string, status: WordStatus) => void;
@@ -345,6 +350,7 @@ export function renderStatistics(
   setStatus: SetWordStatus,
   clearFilters: () => void,
   goToPage: (page: number) => void,
+  loadSummary: LoadSummary,
 ): void {
   const { loadingEl, emptyStateEl, statsListEl, wordCountEl } = elements;
   const allWords = Object.keys(statistics);
@@ -391,7 +397,9 @@ export function renderStatistics(
   sortWords(filtered, statistics, view.sort).slice(start, start + PAGE_SIZE).forEach(word => {
     const stat = statistics[word];
     if (!stat) return;
-    statsListEl.appendChild(createStatItem(word, stat, stageOf(stat, view), loadDefinition, setStatus));
+    const summary = createElement({ className: 'search-summary' });
+    loadSummary(word, summary);
+    statsListEl.appendChild(createStatItem(word, stat, stageOf(stat, view), loadDefinition, setStatus, summary));
   });
 }
 
@@ -681,24 +689,39 @@ function createStatItem(
   }, loadDefinition);
 }
 
-/** Readings and a short gloss, so a list of matches says which one is meant. */
-function createHitSummary(hit: SearchHit, display: DisplaySettings): HTMLElement {
+type WordSummary = Pick<SearchHit, 'pinyin' | 'jyutping' | 'gloss'>;
+
+/** The readings and gloss of a looked-up word, in the shape a search hit carries them. */
+export function summaryOf(definition: DefinitionResult): WordSummary {
+  const readings = (entries: DictionaryEntry[]) => [...new Set(entries.map(entry => entry.romanisation))];
+  return {
+    pinyin: readings(definition.mandarin.entries),
+    jyutping: readings(definition.cantonese.entries),
+    gloss: primaryGloss(definition),
+  };
+}
+
+/** Readings and a short gloss, so a list of words says what each one is before it is opened. */
+export function renderSummary(summaryEl: HTMLElement, summary: WordSummary, display: DisplaySettings): void {
   const readings = display.hideRomanisation
     ? []
     : [
-        ...hit.pinyin.map(reading => toSyllables(reading, 'pinyin').map(s => s.text).join('')),
-        ...hit.jyutping,
+        ...summary.pinyin.map(reading => toSyllables(reading, 'pinyin').map(s => s.text).join('')),
+        ...summary.jyutping,
       ];
 
-  return createElement({
-    className: 'search-summary',
-    children: [
-      ...(readings.length > 0
-        ? [createElement({ tag: 'span', className: 'search-readings', textContent: readings.join(' · ') })]
-        : []),
-      createElement({ tag: 'span', className: 'search-gloss', textContent: hit.gloss }),
-    ],
-  });
+  summaryEl.replaceChildren(
+    ...(readings.length > 0
+      ? [createElement({ tag: 'span', className: 'search-readings', textContent: readings.join(' · ') })]
+      : []),
+    createElement({ tag: 'span', className: 'search-gloss', textContent: summary.gloss }),
+  );
+}
+
+function createHitSummary(hit: SearchHit, display: DisplaySettings): HTMLElement {
+  const summaryEl = createElement({ className: 'search-summary' });
+  renderSummary(summaryEl, hit, display);
+  return summaryEl;
 }
 
 /**

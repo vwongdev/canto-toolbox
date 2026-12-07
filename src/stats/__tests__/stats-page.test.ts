@@ -551,6 +551,27 @@ describe('StatsManager met-in sentences', () => {
   });
 });
 
+describe('StatsManager list summaries', () => {
+  it('shows each word’s readings and gloss before it is opened', async () => {
+    const client: StatsClient = {
+      ...createClient(),
+      getStatistics: vi.fn(async () => ({ 常見: STATISTICS['常見']! })),
+      lookupWord: vi.fn(async word => ({
+        word,
+        mandarin: { entries: [{ traditional: '常見', simplified: '常见', romanisation: 'chang2 jian4', definitions: ['common'] }] },
+        cantonese: { entries: [{ traditional: '常見', simplified: '常见', romanisation: 'soeng4 gin3', definitions: ['common'] }] },
+      })),
+    };
+    const page = new DOMParser().parseFromString(HTML, 'text/html');
+    new StatsManager(page, client, storage).init();
+    await settle();
+
+    const summary = page.querySelector('.stat-item[data-word="常見"] .search-summary')!;
+    expect(summary.querySelector('.search-readings')?.textContent).toBe('cháng jiàn · soeng4 gin3');
+    expect(summary.querySelector('.search-gloss')?.textContent).toBe('common');
+  });
+});
+
 describe('StatsManager mix-ups', () => {
   it('lists the words a word was mistaken for, most often first', async () => {
     const statistics: Statistics = {
