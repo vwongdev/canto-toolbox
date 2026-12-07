@@ -39,11 +39,13 @@ export const SCREEN_IDS = {
 
 export type ScreenId = (typeof SCREEN_IDS)[keyof typeof SCREEN_IDS];
 
+function setShown(document: Document, id: string, shown: boolean): void {
+  const el = document.getElementById(id);
+  if (el) el.style.display = shown ? '' : 'none';
+}
+
 export function setScreen(document: Document, id: ScreenId): void {
-  Object.values(SCREEN_IDS).forEach(screenId => {
-    const el = document.getElementById(screenId);
-    if (el) el.style.display = screenId === id ? '' : 'none';
-  });
+  for (const screenId of Object.values(SCREEN_IDS)) setShown(document, screenId, screenId === id);
 }
 
 /**
@@ -72,15 +74,13 @@ export function renderFinished(document: Document, correctCount: number, totalCo
  * with one press.
  */
 export function showRetiredNotice(document: Document, word: string): void {
-  const notice = document.getElementById(ELEMENT_IDS.retiredNotice);
   const message = document.getElementById(ELEMENT_IDS.retiredMessage);
   if (message) message.textContent = `Retired ${word}.`;
-  if (notice) notice.style.display = '';
+  setShown(document, ELEMENT_IDS.retiredNotice, true);
 }
 
 export function hideRetiredNotice(document: Document): void {
-  const notice = document.getElementById(ELEMENT_IDS.retiredNotice);
-  if (notice) notice.style.display = 'none';
+  setShown(document, ELEMENT_IDS.retiredNotice, false);
 }
 
 export function updateProgress(document: Document, done: number, total: number): void {
@@ -199,8 +199,6 @@ function showFront(
 ): void {
   const cardFront = document.getElementById(ELEMENT_IDS.cardFront);
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
-  const showAnswerContainer = document.getElementById(ELEMENT_IDS.showAnswerContainer);
-  const ratingBtns = document.getElementById(ELEMENT_IDS.ratingBtns);
 
   if (cardFront) {
     cardFront.replaceChildren(...content);
@@ -210,11 +208,9 @@ function showFront(
     cardBack.replaceChildren();
     cardBack.style.display = 'none';
   }
-  if (showAnswerContainer) showAnswerContainer.style.display = revealable ? '' : 'none';
-  if (ratingBtns) ratingBtns.style.display = 'none';
-
-  const writingNext = document.getElementById(ELEMENT_IDS.writingNext);
-  if (writingNext) writingNext.style.display = 'none';
+  setShown(document, ELEMENT_IDS.showAnswerContainer, revealable);
+  setShown(document, ELEMENT_IDS.ratingBtns, false);
+  setShown(document, ELEMENT_IDS.writingNext, false);
 
   const cardEl = document.getElementById(ELEMENT_IDS.card);
   if (cardEl) {
@@ -325,8 +321,7 @@ export function renderContrastBack(
     cardBack.style.display = '';
   }
 
-  const writingNext = document.getElementById(ELEMENT_IDS.writingNext);
-  if (writingNext) writingNext.style.display = '';
+  setShown(document, ELEMENT_IDS.writingNext, true);
 }
 
 /**
@@ -404,8 +399,7 @@ export function renderBackLoading(document: Document): void {
     cardBack.textContent = 'Loading…';
     cardBack.style.display = '';
   }
-  const showAnswerContainer = document.getElementById(ELEMENT_IDS.showAnswerContainer);
-  if (showAnswerContainer) showAnswerContainer.style.display = 'none';
+  setShown(document, ELEMENT_IDS.showAnswerContainer, false);
 }
 
 /** `word` names the answer for a card whose front never showed it. */
@@ -418,8 +412,7 @@ export function renderBackError(document: Document, word?: string): void {
       createElement({ className: 'flashcard-error', textContent: 'Definition not found' })
     );
   }
-  const ratingBtns = document.getElementById(ELEMENT_IDS.ratingBtns);
-  if (ratingBtns) ratingBtns.style.display = '';
+  setShown(document, ELEMENT_IDS.ratingBtns, true);
 }
 
 const MINUTE_MS = 60_000;
@@ -490,8 +483,6 @@ export function renderWritingBack(
   display: DisplaySettings = DEFAULT_SETTINGS,
 ): void {
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
-  const showAnswerContainer = document.getElementById(ELEMENT_IDS.showAnswerContainer);
-  const writingNext = document.getElementById(ELEMENT_IDS.writingNext);
 
   if (cardBack) {
     cardBack.replaceChildren(
@@ -514,8 +505,8 @@ export function renderWritingBack(
     cardBack.style.display = '';
   }
 
-  if (showAnswerContainer) showAnswerContainer.style.display = 'none';
-  if (writingNext) writingNext.style.display = '';
+  setShown(document, ELEMENT_IDS.showAnswerContainer, false);
+  setShown(document, ELEMENT_IDS.writingNext, true);
 }
 
 const READING_NAMES: Readonly<Record<Reading, string>> = {
@@ -539,8 +530,6 @@ export function renderBack(
   } = {},
 ): void {
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
-  const showAnswerContainer = document.getElementById(ELEMENT_IDS.showAnswerContainer);
-  const ratingBtns = document.getElementById(ELEMENT_IDS.ratingBtns);
 
   if (cardBack) {
     cardBack.replaceChildren();
@@ -570,6 +559,6 @@ export function renderBack(
     if (mixups && mixups.words.length > 0) cardBack.appendChild(createMixups(mixups));
     cardBack.style.display = '';
   }
-  if (showAnswerContainer) showAnswerContainer.style.display = 'none';
-  if (ratingBtns) ratingBtns.style.display = '';
+  setShown(document, ELEMENT_IDS.showAnswerContainer, false);
+  setShown(document, ELEMENT_IDS.ratingBtns, true);
 }
