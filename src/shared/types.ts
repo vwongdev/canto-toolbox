@@ -41,18 +41,6 @@ export interface Lookalike {
 
 export type EtymologyDictionary = Record<string, CharacterEtymology>;
 
-/**
- * One character's stroke graphics, as `build-tools/build-strokes.ts` writes
- * them. The shape is makemeahanzi's own and is what hanzi-writer expects, so
- * the data passes through untouched.
- */
-export interface CharacterStrokes {
-  /** SVG path data per stroke, in stroke order. */
-  strokes: string[];
-  /** The centre line of each stroke, used to grade what the reader drew. */
-  medians: number[][][];
-}
-
 export interface DictionaryEntry {
   traditional: string;
   simplified: string;

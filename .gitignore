@@ -8,7 +8,6 @@ public/data/cantonese.json
 public/data/etymology.json
 public/data/frequency.json
 public/ocr/
-public/strokes/
 build-tools/dist/
 coverage/
 test-results/
