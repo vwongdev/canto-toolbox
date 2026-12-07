@@ -204,7 +204,6 @@ export class FlashcardManager {
     if (session.length === 0) {
       renderEmptyState(this.document, emptyStateMessage(statistics, now, capabilities));
       this.onSessionDone();
-      this.onSessionDone();
       return;
     }
 
@@ -224,7 +223,6 @@ export class FlashcardManager {
     const card = this.reviewQueue.shift();
     if (card === undefined) {
       renderFinished(this.document, this.correctCount, this.totalCount);
-      this.onSessionDone();
       this.onSessionDone();
       return;
     }
