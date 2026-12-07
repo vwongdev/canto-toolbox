@@ -28,7 +28,7 @@ git submodule update --init --recursive
 
 ## Build
 
-The build is a four-phase pipeline:
+The build is a five-stage pipeline:
 
 ```
 build:scripts → build:dict → build:strokes → build:ocr → vite build
@@ -198,7 +198,8 @@ Used for release assets, not for testing:
 pnpm screenshots
 ```
 
-Requires a full build first and uses Puppeteer to capture the extension UI. The
+The script runs `pnpm build` itself before capturing the extension UI with
+Puppeteer, so it needs no build beforehand, but it pays for a full one. The
 release workflow runs it under `xvfb` when cutting a version.
 
 ### Chrome Web Store publishing

@@ -13,6 +13,10 @@
   otherwise repeat: the async response channel (`return true`), passing an
   unrecognised message through (`return false`) so another feature's listener
   can answer it, and turning a thrown error into an `ErrorResponse`.
+- A new message is one entry in `Protocol` (`src/shared/types.ts`): its
+  request fields and its success-response fields. `BackgroundMessage`,
+  `BackgroundResponse` and `ResponseFor` are derived from it, so `request()`
+  and `registerHandlers()` are typed for the new message with no other edit.
 - **popup**: handles `lookup_word`, `track_word` and `mark_known` (the paths
   that write new statistics). Lookups are forwarded as `dict_lookup` to the
   offscreen document that holds the parsed maps. A lookup sent `withStatus` —

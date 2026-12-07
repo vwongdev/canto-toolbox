@@ -27,7 +27,10 @@ src/dictionary/dictionary.ts (fetched at runtime via chrome.runtime.getURL,
 ```
 
 `public/data/radicals.json` is the one file in that directory that is checked
-in; `pnpm clean` deliberately leaves it alone.
+in; `pnpm clean` deliberately leaves it alone. Nothing currently reads it —
+there is no radical processor, and the radical a character displays comes from
+`etymology.json` — but it still ships, since `web_accessible_resources` matches
+`data/*.json`.
 
 Output is written with sorted top-level keys, so repeated builds are
 byte-identical.

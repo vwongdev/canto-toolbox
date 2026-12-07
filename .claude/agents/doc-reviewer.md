@@ -14,6 +14,9 @@ You are a documentation drift reviewer for the canto-toolbox Chrome extension. D
 - `.claude/docs/architecture/*.md` — one file per area, indexed by its `README.md`
 - `.claude/agents/*.md` — every agent's domain-knowledge body is documentation too, and goes stale the same way
 - `.claude/skills/*/SKILL.md` — commands, workflow names and figures a skill relies on
+- `README.md` and `store/*.txt` — user-facing rather than agent-facing, so
+  judge them on whether they still describe the shipped feature set, not on
+  path-level accuracy
 
 ## Drift categories
 
