@@ -304,13 +304,9 @@ body {
 .rating-btns .key-hint,
 .btn-primary .key-hint {
   background: rgb(255 255 255 / 22%);
+  opacity: 1;
 
   @include dark { background: rgb(255 255 255 / 20%); }
-}
-
-// The dark rating fills are light and carry dark labels, so the hint darkens.
-.rating-btns .key-hint {
-  @include dark { background: rgb(0 0 0 / 14%); }
 }
 
 @media (max-width: 520px) {
@@ -409,7 +405,23 @@ body {
   // surface does the same job better.
   .progress-bar-container {
     background: t.$color-surface-alt;
-  }}
+  }
+
+  // The palette keeps its dark rating hues light, since they are also read as
+  // text there; as button fills they glared, so the buttons take deeper shades
+  // that carry a white label at 4.5:1 or more.
+  .rating-btns {
+    --ct-on-rating: #fff;
+    --ct-rating-again: #c43c34;
+    --ct-rating-again-hover: #b8322b;
+    --ct-rating-hard: #a85d12;
+    --ct-rating-hard-hover: #9a5410;
+    --ct-rating-good: #358544;
+    --ct-rating-good-hover: #2c7a3a;
+    --ct-rating-easy: #2a6fd6;
+    --ct-rating-easy-hover: #1f63c7;
+  }
+}
 
 @include a.reduced-motion {
   .btn,
