@@ -207,7 +207,7 @@ body {
 // jump the character up the page.
 .card-front {
   flex: 0 0 auto;
-  min-height: clamp(180px, 30vh, 280px);
+  min-height: clamp(140px, 20vh, 180px);
   display: flex;
   flex-direction: column;
   align-items: center;
