@@ -35,6 +35,8 @@ header {
   position: absolute;
   top: 0;
   left: 0;
+  // Above the header icon, whose opacity paints it over earlier positioned siblings
+  z-index: 1;
   padding: 2px t.$space-2;
   border-radius: t.$radius-md;
   color: t.$color-text-subtle;
