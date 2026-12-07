@@ -196,7 +196,7 @@ export class ChineseHoverPopupManager {
       return;
     }
 
-    const chineseWords = extractChineseWordsFromText(selection.toString().trim());
+    const chineseWords = selection.toString().trim().match(CHINESE_REGEX) ?? [];
     if (chineseWords.length === 0 || selection.rangeCount === 0) {
       return;
     }
@@ -284,8 +284,8 @@ export class ChineseHoverPopupManager {
     const rect = this.currentSelection!;
     const popup = this.currentPopup;
 
-    const overSelection = isMouseOverSelection(mouseX, mouseY, rect);
-    const overPopup = popup && isMouseOverPopup(mouseX, mouseY, popup);
+    const overSelection = isPointInRect(mouseX, mouseY, rect, SELECTION_PADDING_PX);
+    const overPopup = popup && isPointInRect(mouseX, mouseY, popup.getBoundingClientRect());
 
     if (!overSelection && !overPopup) {
       this.setTimer('selection', () => {
@@ -652,10 +652,7 @@ export class ChineseHoverPopupManager {
 
   private leaveUnlessInBlock(event: MouseEvent): void {
     const block = this.currentPopup ? this.hoveredBlock?.getBoundingClientRect() : undefined;
-    const inBlock = block &&
-      event.clientX >= block.left && event.clientX <= block.right &&
-      event.clientY >= block.top && event.clientY <= block.bottom;
-    if (!inBlock) this.leave();
+    if (!block || !isPointInRect(event.clientX, event.clientY, block)) this.leave();
   }
 
   private scheduleSelectionHide(): void {
@@ -719,24 +716,6 @@ export function canHoldText(target: EventTarget | null): boolean {
 }
 
 /**
- * The content script runs on arbitrary pages, where a caret can land in
- * another realm (a frame's document), and `instanceof Text` is false across
- * realms. `nodeType` is the check that survives that.
- */
-function getTextNodeAtCursor(
-  document: Document,
-  event: MouseEvent,
-): { textNode: Text; offset: number } | null {
-  const range = document.caretRangeFromPoint(event.clientX, event.clientY);
-  const container = range?.startContainer;
-
-  if (container && container.nodeType === Node.TEXT_NODE) {
-    return { textNode: container as Text, offset: range.startOffset };
-  }
-  return null;
-}
-
-/**
  * The whole run of Chinese under the cursor, plus where in it the cursor sits.
  * Which word that is depends on the dictionary, so the choice is deferred to
  * the service worker — hovering the middle of 中國人 should find 中國人 rather
@@ -780,19 +759,21 @@ export function extractContext(text: string, offset: number): string {
   return sentence.slice(from, from + MAX_CONTEXT_CHARS).trim();
 }
 
+/**
+ * The content script runs on arbitrary pages, where a caret can land in
+ * another realm (a frame's document), and `instanceof Text` is false across
+ * realms. `nodeType` is the check that survives that.
+ */
 function getChineseWordAtCursor(document: Document, event: MouseEvent): CursorResult | null {
-  const cursorData = getTextNodeAtCursor(document, event);
-  if (!cursorData?.textNode.textContent || cursorData.offset < 0) return null;
+  const range = document.caretRangeFromPoint(event.clientX, event.clientY);
+  const textNode = range?.startContainer;
+  if (!range || textNode?.nodeType !== Node.TEXT_NODE || !textNode.textContent || range.startOffset < 0) {
+    return null;
+  }
 
-  const found = findChineseRunAt(cursorData.textNode.textContent, cursorData.offset);
-  if (!found) return null;
-
-  return {
-    run: found.run,
-    runOffset: found.runOffset,
-    textNode: cursorData.textNode,
-    offset: cursorData.offset,
-  };
+  const offset = range.startOffset;
+  const found = findChineseRunAt(textNode.textContent, offset);
+  return found && { ...found, textNode: textNode as Text, offset };
 }
 
 /** Text entry, where Shift is typing rather than asking. */
@@ -846,23 +827,11 @@ function followableIn(
   return [...headword].filter((_, index) => followable.has(matchedCharacters[index] ?? ''));
 }
 
-function extractChineseWordsFromText(text: string): string[] {
-  return text.match(CHINESE_REGEX) || [];
-}
-
-function isMouseOverSelection(mouseX: number, mouseY: number, rect: DOMRect): boolean {
-  return mouseX >= rect.left - SELECTION_PADDING_PX &&
-         mouseX <= rect.right + SELECTION_PADDING_PX &&
-         mouseY >= rect.top - SELECTION_PADDING_PX &&
-         mouseY <= rect.bottom + SELECTION_PADDING_PX;
-}
-
-function isMouseOverPopup(mouseX: number, mouseY: number, popup: HTMLElement): boolean {
-  const rect = popup.getBoundingClientRect();
-  return mouseX >= rect.left &&
-         mouseX <= rect.right &&
-         mouseY >= rect.top &&
-         mouseY <= rect.bottom;
+function isPointInRect(x: number, y: number, rect: DOMRect, padding = 0): boolean {
+  return x >= rect.left - padding &&
+         x <= rect.right + padding &&
+         y >= rect.top - padding &&
+         y <= rect.bottom + padding;
 }
 
 function hasActiveSelection(): boolean {
