@@ -75,14 +75,15 @@ body {
 
 .progress-bar-container {
   width: 100%;
-  height: 4px;
+  height: 6px;
   background: t.$color-border-bold;
   flex-shrink: 0;
 }
 
 .progress-bar {
   height: 100%;
-  background: t.$color-primary;
+  background: t.$color-primary-fill;
+  border-radius: 0 t.$radius-pill t.$radius-pill 0;
   transition: width 0.3s ease;
   width: 0%;
 }
@@ -90,7 +91,9 @@ body {
 .counter-row {
   width: 100%;
   max-width: 640px;
-  margin: 0 auto;
+  // With the action bar's auto bottom margin, centres the session in a tall
+  // window.
+  margin: auto auto 0;
   padding: t.$space-3 t.$space-5 0;
   display: flex;
   align-items: center;
@@ -102,7 +105,8 @@ body {
 // Retiring sits away from the rating row on purpose: it is a decision about
 // the word, not an answer to the card, and a misclick would bury it. Doubled
 // so it outranks the base `.btn` declared further down.
-.btn.btn-know {
+.btn.btn-know,
+.btn.btn-back {
   padding: 2px t.$space-2;
   font-size: t.$text-sm;
 }
@@ -179,12 +183,20 @@ body {
   margin-top: t.$space-5;
 }
 
+// A raised panel, so the word and its answer read as one card rather than
+// floating on the page.
 .card {
-  width: 100%;
-  max-width: 640px;
-  margin: 0 auto;
+  width: calc(100% - 2 * #{t.$space-5});
+  max-width: 592px;
+  margin: t.$space-3 auto t.$space-4;
   padding: t.$space-5;
-  flex: 1;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-lg * 1.5;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  // A fixed height keeps the buttons under it still when the answer opens; the
+  // back scrolls inside, and a short window shrinks the card.
+  flex: 0 1 560px;
   display: flex;
   flex-direction: column;
   gap: t.$space-5;
@@ -195,7 +207,7 @@ body {
 // jump the character up the page.
 .card-front {
   flex: 0 0 auto;
-  min-height: 180px;
+  min-height: clamp(180px, 30vh, 280px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -307,16 +319,14 @@ body {
   }
 }
 
-// One action bar, ruled off and aligned to the card edges, so the buttons read
-// as a deliberate footer rather than floating in dead space.
+// One action bar aligned to the card edges, under the card it answers.
 #show-answer-btn-container,
 .rating-btns {
   width: 100%;
   max-width: 640px;
-  margin: 0 auto;
-  padding: t.$space-4 t.$space-5 t.$space-5;
+  margin: 0 auto auto;
+  padding: 0 t.$space-5 t.$space-5;
   flex-shrink: 0;
-  border-top: 1px solid t.$color-border-muted;
 }
 
 .btn-show-answer {
@@ -399,8 +409,7 @@ body {
   // surface does the same job better.
   .progress-bar-container {
     background: t.$color-surface-alt;
-  }
-}
+  }}
 
 @include a.reduced-motion {
   .btn,
