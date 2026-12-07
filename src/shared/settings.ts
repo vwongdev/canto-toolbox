@@ -13,6 +13,7 @@
  */
 
 import { MIN_COUNT } from './statistics-utils.js';
+import { normaliseSite } from './distraction-gate.js';
 
 export type PrimaryLanguage ='mandarin' | 'cantonese';
 
@@ -40,7 +41,14 @@ interface BooleanSpec {
   default: boolean;
 }
 
-export type SettingSpec = IntegerSpec | ChoiceSpec<string> | BooleanSpec;
+/** Sites, each reduced to its host so `https://www.reddit.com/` and `reddit.com` agree. */
+interface SiteListSpec {
+  kind: 'sites';
+  default: readonly string[];
+  maxItems: number;
+}
+
+export type SettingSpec = IntegerSpec | ChoiceSpec<string> | BooleanSpec | SiteListSpec;
 
 const integer = (value: number, min: number, max: number): IntegerSpec =>
   ({ kind: 'integer', default: value, min, max });
@@ -49,6 +57,8 @@ const choice = <T extends string>(value: T, options: readonly T[]): ChoiceSpec<T
   ({ kind: 'choice', default: value, options });
 
 const boolean = (value: boolean): BooleanSpec => ({ kind: 'boolean', default: value });
+
+const sites = (maxItems: number): SiteListSpec => ({ kind: 'sites', default: [], maxItems });
 
 /** Every default reproduces what the extension did before it had settings. */
 export const SETTING_SPECS = {
@@ -65,13 +75,16 @@ export const SETTING_SPECS = {
   // and it costs a pass over the page's text that a reader who never asked for
   // it should not pay.
   markUnknownWords: boolean(false),
+  distractionSites: sites(100),
+  distractionUnlockMinutes: integer(5, 1, 240),
 } as const;
 
 type ValueOf<S> =
   S extends IntegerSpec ? number
     : S extends BooleanSpec ? boolean
-      : S extends ChoiceSpec<infer T> ? T
-        : never;
+      : S extends SiteListSpec ? readonly string[]
+        : S extends ChoiceSpec<infer T> ? T
+          : never;
 
 export type SettingKey = keyof typeof SETTING_SPECS;
 
@@ -97,6 +110,14 @@ function normaliseValue(spec: SettingSpec, value: unknown): unknown {
       return typeof value === 'string' && spec.options.includes(value) ? value : spec.default;
     case 'boolean':
       return typeof value === 'boolean' ? value : spec.default;
+    case 'sites': {
+      if (!Array.isArray(value)) return spec.default;
+      const hosts = value
+        .filter((entry): entry is string => typeof entry === 'string')
+        .map(normaliseSite)
+        .filter(site => site !== '');
+      return [...new Set(hosts)].slice(0, spec.maxItems);
+    }
   }
 }
 

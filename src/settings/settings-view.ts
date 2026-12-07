@@ -57,6 +57,20 @@ export const SECTIONS: readonly SectionCopy[] = [
     ],
   },
   {
+    title: 'Focus',
+    fields: [
+      {
+        key: 'distractionSites',
+        label: 'Sites that ask for a review first',
+        hint: 'One per line, such as reddit.com. Subdomains are included. Finish a flashcard session to open the site.',
+      },
+      {
+        key: 'distractionUnlockMinutes',
+        label: 'Minutes a site stays open after a review',
+      },
+    ],
+  },
+  {
     title: 'Flashcards',
     fields: [
       {
@@ -142,6 +156,19 @@ function createControl(field: FieldCopy, onChange: SettingChange): HTMLElement {
       });
       return select;
     }
+
+    case 'sites': {
+      const textarea = createElement<HTMLTextAreaElement>({
+        tag: 'textarea',
+        id,
+        className: 'setting-sites',
+        attributes: { rows: '4', spellcheck: 'false', placeholder: 'reddit.com' },
+      });
+      textarea.addEventListener('change', () => {
+        onChange(field.key, textarea.value.split('\n') as Settings[typeof field.key]);
+      });
+      return textarea;
+    }
   }
 }
 
@@ -193,6 +220,8 @@ export function fillSettingsForm(document: Document, settings: Settings): void {
 
     if (control instanceof HTMLInputElement && control.type === 'checkbox') {
       control.checked = value === true;
+    } else if (control instanceof HTMLTextAreaElement && Array.isArray(value)) {
+      control.value = value.join('\n');
     } else if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) {
       control.value = String(value);
     }

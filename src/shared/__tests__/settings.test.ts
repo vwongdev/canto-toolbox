@@ -25,6 +25,8 @@ describe('normaliseSettings', () => {
       script: 'as-written',
       hideRomanisation: false,
       markUnknownWords: false,
+      distractionSites: [],
+      distractionUnlockMinutes: 5,
     });
   });
 
@@ -37,6 +39,8 @@ describe('normaliseSettings', () => {
       script: 'traditional',
       hideRomanisation: true,
       markUnknownWords: true,
+      distractionSites: ["reddit.com"],
+      distractionUnlockMinutes: 15,
     };
     expect(normaliseSettings(stored)).toEqual(stored);
   });
@@ -59,6 +63,13 @@ describe('normaliseSettings', () => {
     expect(settings.minCount).toBe(DEFAULT_SETTINGS.minCount);
     expect(settings.primaryLanguage).toBe(DEFAULT_SETTINGS.primaryLanguage);
     expect(settings.hideRomanisation).toBe(DEFAULT_SETTINGS.hideRomanisation);
+  });
+
+  it('reduces each site to its host, once each, dropping blank lines', () => {
+    const settings = normaliseSettings({
+      distractionSites: ['https://www.Reddit.com/r/all', '', '  reddit.com ', 'news.ycombinator.com', 3],
+    });
+    expect(settings.distractionSites).toEqual(['reddit.com', 'news.ycombinator.com']);
   });
 
   it('drops keys it does not know', () => {

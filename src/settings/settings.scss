@@ -104,7 +104,8 @@ h1 {
 }
 
 .setting-number,
-.setting-select {
+.setting-select,
+.setting-sites {
   flex-shrink: 0;
   padding: t.$space-1 t.$space-2;
   border: 1px solid t.$color-control-border;
@@ -121,6 +122,15 @@ h1 {
   width: 5em;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.setting:has(.setting-sites) {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.setting-sites {
+  resize: vertical;
 }
 
 .setting-toggle {
