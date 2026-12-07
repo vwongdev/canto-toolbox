@@ -681,7 +681,7 @@ function createStatItem(
       }),
       createElement({
         className: 'stat-label',
-        textContent: count === 1 ? 'time studied' : 'times studied'
+        textContent: count === 1 ? 'look-up' : 'look-ups'
       }),
     ],
     actions: createStatusControls(word, stat, setStatus),

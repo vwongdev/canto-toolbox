@@ -12,7 +12,7 @@ import type { FrequencyBand, Statistics, WordStatistics } from '../shared/types.
 export type SortKey = 'studied' | 'frequency' | 'due' | 'recent';
 
 export const SORT_LABELS: Readonly<Record<SortKey, string>> = {
-  studied: 'Most studied',
+  studied: 'Most looked up',
   frequency: 'Most common',
   due: 'Due soonest',
   recent: 'Recently seen',
