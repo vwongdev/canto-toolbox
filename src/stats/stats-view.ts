@@ -124,51 +124,31 @@ export type SetWordStatus = (word: string, status: WordStatus) => void;
 export type StudyWord = (word: string) => void;
 
 export function getRequiredElements(document: Document): StatsElements | null {
-  const loadingEl = document.getElementById(ELEMENT_IDS.loading);
-  const emptyStateEl = document.getElementById(ELEMENT_IDS.emptyState);
-  const statsListEl = document.getElementById(ELEMENT_IDS.statsList);
-  const statsPagerEl = document.getElementById(ELEMENT_IDS.statsPager);
-  const wordCountEl = document.getElementById(ELEMENT_IDS.wordCount);
-  const filterTabsEl = document.getElementById(ELEMENT_IDS.filterTabs);
-  const bandTabsEl = document.getElementById(ELEMENT_IDS.bandTabs);
-  const statusTabsEl = document.getElementById(ELEMENT_IDS.statusTabs);
-  const sortSelectEl = document.getElementById(ELEMENT_IDS.sortSelect);
-  const searchInputEl = document.getElementById(ELEMENT_IDS.searchInput);
-  const searchResultsEl = document.getElementById(ELEMENT_IDS.searchResults);
-  const searchStatusEl = document.getElementById(ELEMENT_IDS.searchStatus);
+  function byId<T extends HTMLElement>(id: string, type: new () => T): T {
+    const el = document.getElementById(id);
+    if (!(el instanceof type)) throw new Error(id);
+    return el;
+  }
 
-  if (
-    !loadingEl ||
-    !emptyStateEl ||
-    !statsListEl ||
-    !statsPagerEl ||
-    !wordCountEl ||
-    !filterTabsEl ||
-    !bandTabsEl ||
-    !statusTabsEl ||
-    !(sortSelectEl instanceof HTMLSelectElement) ||
-    !(searchInputEl instanceof HTMLInputElement) ||
-    !searchResultsEl ||
-    !searchStatusEl
-  ) {
+  try {
+    return {
+      loadingEl: byId(ELEMENT_IDS.loading, HTMLElement),
+      emptyStateEl: byId(ELEMENT_IDS.emptyState, HTMLElement),
+      statsListEl: byId(ELEMENT_IDS.statsList, HTMLElement),
+      statsPagerEl: byId(ELEMENT_IDS.statsPager, HTMLElement),
+      wordCountEl: byId(ELEMENT_IDS.wordCount, HTMLElement),
+      filterTabsEl: byId(ELEMENT_IDS.filterTabs, HTMLElement),
+      bandTabsEl: byId(ELEMENT_IDS.bandTabs, HTMLElement),
+      statusTabsEl: byId(ELEMENT_IDS.statusTabs, HTMLElement),
+      sortSelectEl: byId(ELEMENT_IDS.sortSelect, HTMLSelectElement),
+      searchInputEl: byId(ELEMENT_IDS.searchInput, HTMLInputElement),
+      searchResultsEl: byId(ELEMENT_IDS.searchResults, HTMLElement),
+      searchStatusEl: byId(ELEMENT_IDS.searchStatus, HTMLElement),
+    };
+  } catch {
     console.error('[Stats] Required DOM elements not found!');
     return null;
   }
-
-  return {
-    loadingEl,
-    emptyStateEl,
-    statsListEl,
-    statsPagerEl,
-    wordCountEl,
-    filterTabsEl,
-    bandTabsEl,
-    statusTabsEl,
-    sortSelectEl,
-    searchInputEl,
-    searchResultsEl,
-    searchStatusEl,
-  };
 }
 
 /**
