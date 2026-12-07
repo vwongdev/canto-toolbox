@@ -206,12 +206,13 @@ h1 {
 
 // What is owed and how the answers have been going. Read before the list, so
 // it sits above it and is never narrowed by the list's own filters. Spread
-// across the bar so the figures use the width rather than bunching on the left.
+// across the bar in equal columns, so the figures use the width and each one
+// starts where its column does.
 .overview {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: start;
   gap: t.$space-3 t.$space-4;
   margin: 0;
   padding: t.$space-3 t.$space-4;
