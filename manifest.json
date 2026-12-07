@@ -54,6 +54,14 @@
       "matches": [
         "<all_urls>"
       ]
+    },
+    {
+      "resources": [
+        "src/flashcards/flashcards.html"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ]
 }

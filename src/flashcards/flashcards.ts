@@ -49,6 +49,7 @@ import { ratingForMistakes, startQuiz, type WritingQuiz } from './writing.js';
 import { listeningReading } from './listening.js';
 import { speak, whenVoicesReady, type Reading } from '../shared/speech.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
+import { GATE_QUERY_FLAG, recordUnlock } from '../shared/distraction-gate.js';
 
 const NOTHING_TRACKED =
   'No words to review yet.\nPress + Study in the popup to add a word, ' +
@@ -146,9 +147,13 @@ export class FlashcardManager {
   private listening: Reading | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
 
-  constructor(document: Document, client: FlashcardClient) {
+  /** Called whenever the reader is through: a finished session or nothing to review. */
+  private readonly onSessionDone: () => void;
+
+  constructor(document: Document, client: FlashcardClient, onSessionDone: () => void = () => {}) {
     this.document = document;
     this.client = client;
+    this.onSessionDone = onSessionDone;
   }
 
   /**
@@ -184,7 +189,10 @@ export class FlashcardManager {
           this.startSession(statistics, confusables);
         });
       },
-      () => renderEmptyState(this.document, NOTHING_TRACKED),
+      () => {
+        renderEmptyState(this.document, NOTHING_TRACKED);
+        this.onSessionDone();
+      },
     );
   }
 
@@ -195,6 +203,8 @@ export class FlashcardManager {
 
     if (session.length === 0) {
       renderEmptyState(this.document, emptyStateMessage(statistics, now, capabilities));
+      this.onSessionDone();
+      this.onSessionDone();
       return;
     }
 
@@ -214,6 +224,8 @@ export class FlashcardManager {
     const card = this.reviewQueue.shift();
     if (card === undefined) {
       renderFinished(this.document, this.correctCount, this.totalCount);
+      this.onSessionDone();
+      this.onSessionDone();
       return;
     }
 
@@ -653,7 +665,16 @@ export class FlashcardManager {
   }
 }
 
-const flashcardManager = new FlashcardManager(document, flashcardClient);
+// Framed over a distraction site, finishing opens the site, and the stats page
+// cannot load inside the frame.
+const gated = new URLSearchParams(document.location.search).has(GATE_QUERY_FLAG);
+if (gated) document.documentElement.classList.add('gated');
+
+const flashcardManager = new FlashcardManager(
+  document,
+  flashcardClient,
+  gated ? () => void recordUnlock().catch(() => {}) : undefined,
+);
 
 // The session is sized by the settings, so it is not built until they are read.
 const settingsRead = new Promise<void>(resolve => {

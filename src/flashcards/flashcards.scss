@@ -568,3 +568,8 @@ body {
     transform: none;
   }
 }
+
+// Framed over a distraction site, where the stats page cannot open.
+.gated .stats-link {
+  display: none;
+}
