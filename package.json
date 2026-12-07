@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "worktree:prepare": "sh build-tools/prepare-worktree.sh",
     "lint": "eslint src/ build-tools/",
+    "postinstall": "[ -n \"$CI\" ] || playwright install chromium",
     "prepare": "husky"
   },
   "keywords": [

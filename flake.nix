@@ -18,6 +18,9 @@
           ];
 
           shellHook = ''
+            # Keep every Playwright browser build so checkouts on different
+            # Playwright versions stop deleting each other's browser
+            export PLAYWRIGHT_SKIP_BROWSER_GC=1
             echo "canto-toolbox dev shell"
             echo "node $(node --version) | pnpm $(pnpm --version)"
           '';
