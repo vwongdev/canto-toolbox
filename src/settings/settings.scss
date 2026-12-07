@@ -26,8 +26,27 @@ body {
 }
 
 header {
+  position: relative;
   margin-bottom: t.$space-5;
   text-align: center;
+}
+
+.stats-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px t.$space-2;
+  border-radius: t.$radius-md;
+  color: t.$color-text-subtle;
+  font-size: t.$text-sm;
+  text-decoration: none;
+
+  @include a.focus-ring;
+
+  &:hover {
+    color: t.$color-primary;
+    background: t.$color-surface-alt;
+  }
 }
 
 .header-icon {
