@@ -10,6 +10,10 @@
   instead is not an option: a cross-origin image taints a canvas. This adds no
   install warning the extension did not already carry, since the content script
   is declared statically with `<all_urls>` and asks for the same access.
+- `web_accessible_resources` also lists `src/flashcards/flashcards.html`, so
+  the content script can frame the review over a distraction site
+  (`distraction-gate.md`). Its scripts and styles are loaded by the extension
+  page itself and need no entry.
 - The content script is declared statically in `manifest.json`; there is no
   `scripting` or `activeTab` permission.
 - `content_security_policy.extension_pages` allows `'wasm-unsafe-eval'`, which

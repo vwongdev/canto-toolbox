@@ -20,6 +20,7 @@ canto-toolbox/
 │   │   ├── background-handler.ts # lookup_word / track_word / mark_known / segment_text
 │   │   ├── popup-client.ts    # Typed promise client over request()
 │   │   ├── page-coverage.ts   # Unknown-word marks and the page coverage chip
+│   │   ├── distraction-gate.ts # Flashcards overlay on listed sites
 │   │   ├── known-words.ts     # Page words joined with the record; known-set cache
 │   │   ├── popup-storage.ts   # Statistics write path (debounced, bounded)
 │   │   └── popup.scss
@@ -70,6 +71,7 @@ canto-toolbox/
 │   │   ├── statistics-store.ts# Per-word layout, cap, sync share, migration
 │   │   ├── stored-word.ts     # Compact per-word storage encoding, both key prefixes
 │   │   ├── review-log.ts      # Cards answered per local day (local only)
+│   │   ├── distraction-gate.ts # Site matching and the unlock record
 │   │   ├── statistics-utils.ts# mergeStatistics(), getFlashcardStage()
 │   │   ├── settings.ts        # Reader preferences: specs, defaults, watchSettings()
 │   │   ├── scheduler.ts       # FSRS review scheduling

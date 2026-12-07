@@ -13,6 +13,7 @@ the area you are changing.
 | Image or video OCR | [ocr.md](ocr.md), [ocr-model.md](ocr-model.md) |
 | Stats list, insights, backup, export, word search | [stats.md](stats.md) |
 | Card directions, sessions, grading | [flashcards.md](flashcards.md) |
+| Review overlay on distraction sites | [distraction-gate.md](distraction-gate.md) |
 | A new setting | [settings.md](settings.md) |
 | Anything written to `chrome.storage` | [storage.md](storage.md) |
 | A permission or the manifest | [permissions.md](permissions.md) |

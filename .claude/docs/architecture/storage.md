@@ -102,6 +102,8 @@
   review to how many times, written on both words of a pair the record holds.
   A merge takes the higher tally per word, as `count` does, since each side is
   a snapshot. Backups check it is a word → number map.
+- **Distraction unlock**: `GATE_UNLOCKED_AT_KEY` in `chrome.storage.local`
+  only — when a gated session last ended (see `distraction-gate.md`).
 - **Review log**: `REVIEW_LOG_KEY` in `chrome.storage.local` only
   (`src/shared/review-log.ts`) — local calendar day → cards answered, pruned
   to `REVIEW_LOG_DAYS`. Kept apart from the statistics record because the

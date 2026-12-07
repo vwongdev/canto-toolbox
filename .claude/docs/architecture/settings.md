@@ -3,10 +3,11 @@
 - **What they are**: the reader's preferences — session size, new cards per
   session, the enrolment threshold, which reading leads, which script the
   headword is drawn in, whether romanisation waits for a press, and whether
-  unknown words are marked on the page. Every default reproduces what the
+  unknown words are marked on the page, and which sites wait behind a review
+  (`distraction-gate.md`). Every default reproduces what the
   extension did before it had settings.
 - **One declaration each**: `SETTING_SPECS` states a setting's kind (integer,
-  choice, boolean), default and range; the `Settings` type, `DEFAULT_SETTINGS`
+  choice, boolean, or a list of sites shown as one per line), default and range; the `Settings` type, `DEFAULT_SETTINGS`
   and `normaliseSettings` all follow from it. Sync storage is written by every
   machine the reader uses, so a stored value is clamped or replaced by its
   default rather than trusted. The options page builds its controls from the
