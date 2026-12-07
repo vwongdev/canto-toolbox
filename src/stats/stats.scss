@@ -466,10 +466,33 @@ body.is-searching {
   }
 }
 
+// Each row names what it cuts by, so the two sets of pills do not read as one
+// run of nine.
+.filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: t.$space-2 t.$space-3;
+}
+
+.filter-label {
+  flex: 0 0 76px;
+  color: t.$color-text-subtle;
+  font-size: t.$text-xs;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
 .filter-tabs {
   display: flex;
   gap: t.$space-2;
   flex-wrap: wrap;
+}
+
+// A toggle for the whole list rather than one more cut, so it sits apart at
+// the end of the row.
+.filter-tabs--status {
+  margin-left: auto;
 }
 
 // The band row is a secondary cut of the same list, so it reads quieter than

@@ -50,24 +50,29 @@
       </dl>
 
       <div class="filters">
-        <div class="filter-tabs" id="filter-tabs">
-          <button class="filter-tab" type="button" aria-pressed="false" data-stage="candidate" title="Seen but not in the deck — press Study this to add one">Candidates <span class="tab-count" id="count-candidate">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-stage="new">New <span class="tab-count" id="count-new">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-stage="learning">Learning <span class="tab-count" id="count-learning">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-stage="familiar">Familiar <span class="tab-count" id="count-familiar">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-stage="mastered">Mastered <span class="tab-count" id="count-mastered">0</span></button>
+        <div class="filter-row">
+          <span class="filter-label" id="stage-filter-label">Stage</span>
+          <div class="filter-tabs" id="filter-tabs" role="group" aria-labelledby="stage-filter-label">
+            <button class="filter-tab" type="button" aria-pressed="false" data-stage="candidate" title="Seen but not in the deck — press Study this to add one">Candidates <span class="tab-count" id="count-candidate">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-stage="new">New <span class="tab-count" id="count-new">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-stage="learning">Learning <span class="tab-count" id="count-learning">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-stage="familiar">Familiar <span class="tab-count" id="count-familiar">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-stage="mastered">Mastered <span class="tab-count" id="count-mastered">0</span></button>
+          </div>
         </div>
 
-        <div class="filter-tabs filter-tabs--band" id="band-tabs">
-          <button class="filter-tab" type="button" aria-pressed="false" data-band="core">Core 1000 <span class="tab-count" id="count-core">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-band="common">Top 3000 <span class="tab-count" id="count-common">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-band="frequent">Top 10,000 <span class="tab-count" id="count-frequent">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-band="uncommon">Uncommon <span class="tab-count" id="count-uncommon">0</span></button>
-          <button class="filter-tab" type="button" aria-pressed="false" data-band="rare">Rare <span class="tab-count" id="count-rare">0</span></button>
-        </div>
-
-        <div class="filter-tabs filter-tabs--band" id="status-tabs">
-          <button class="filter-tab" type="button" aria-pressed="false" data-status="retired" title="Retired words are left out of the list — press to show them">Show retired <span class="tab-count" id="count-retired">0</span></button>
+        <div class="filter-row">
+          <span class="filter-label" id="band-filter-label">Frequency</span>
+          <div class="filter-tabs filter-tabs--band" id="band-tabs" role="group" aria-labelledby="band-filter-label">
+            <button class="filter-tab" type="button" aria-pressed="false" data-band="core">Core 1000 <span class="tab-count" id="count-core">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-band="common">Top 3000 <span class="tab-count" id="count-common">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-band="frequent">Top 10,000 <span class="tab-count" id="count-frequent">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-band="uncommon">Uncommon <span class="tab-count" id="count-uncommon">0</span></button>
+            <button class="filter-tab" type="button" aria-pressed="false" data-band="rare">Rare <span class="tab-count" id="count-rare">0</span></button>
+          </div>
+          <div class="filter-tabs filter-tabs--band filter-tabs--status" id="status-tabs">
+            <button class="filter-tab" type="button" aria-pressed="false" data-status="retired" title="Retired words are left out of the list — press to show them">Show retired <span class="tab-count" id="count-retired">0</span></button>
+          </div>
         </div>
       </div>
 
