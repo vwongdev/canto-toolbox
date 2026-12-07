@@ -8,6 +8,33 @@
 
 @include theme.theme;
 
+// The same chevron the word rows use, drawn in CSS since the markup is static.
+// Included in a `summary`; the `[open]` rule below turns it down.
+@mixin disclosure-chevron {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::before {
+    content: '';
+    align-self: center;
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+    border-right: 1.5px solid t.$color-text-subtle;
+    border-bottom: 1.5px solid t.$color-text-subtle;
+    transform: rotate(-45deg);
+    transition: transform 0.2s;
+  }
+}
+
+.insight[open] summary::before,
+.transfer[open] summary::before {
+  transform: rotate(45deg);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -336,12 +363,16 @@ body.is-searching {
   border-top: 1px solid t.$color-border-muted;
 
   summary {
+    display: flex;
+    align-items: center;
+    gap: t.$space-2;
     padding: t.$space-2 t.$space-4;
     color: t.$color-text-subtle;
     font-size: t.$text-sm;
     cursor: pointer;
 
     @include a.focus-ring;
+    @include disclosure-chevron;
 
     &:hover {
       color: t.$color-primary;
@@ -889,33 +920,13 @@ body.is-searching {
   gap: t.$space-2;
   padding: t.$space-2 t.$space-4;
   cursor: pointer;
-  list-style: none;
 
   @include a.focus-ring(-2px);
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  // The same chevron the word rows use, drawn in CSS since the markup is static.
-  &::before {
-    content: '';
-    align-self: center;
-    width: 5px;
-    height: 5px;
-    border-right: 1.5px solid t.$color-text-subtle;
-    border-bottom: 1.5px solid t.$color-text-subtle;
-    transform: rotate(-45deg);
-    transition: transform 0.2s;
-  }
+  @include disclosure-chevron;
 
   &:hover {
     background: t.$color-surface-alt;
   }
-}
-
-.insight[open] summary::before {
-  transform: rotate(45deg);
 }
 
 .insight-title {
@@ -1101,7 +1112,8 @@ body.is-searching {
   .filter-tab,
   .stat-item,
   .stat-expand-icon,
-  .insight summary::before {
+  .insight summary::before,
+  .transfer summary::before {
     @include a.still;
   }
 }
