@@ -122,18 +122,12 @@ h1 {
   overflow: hidden;
 }
 
-// Primary action and its context group on the left; the destructive action is
-// pushed away from them and carries no fill.
 .controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: t.$space-3 t.$space-4;
   padding: t.$space-3 t.$space-4;
-}
-
-#clear-btn {
-  margin-left: auto;
 }
 
 .btn {
@@ -188,13 +182,16 @@ h1 {
   }
 }
 
-.btn-subtle {
+// Outlined in the danger colour, so it reads as destructive before the press
+// that arms it.
+.btn-danger {
   background: transparent;
-  color: t.$color-text-subtle;
+  border-color: t.$color-danger;
+  color: t.$color-danger;
+  font-size: t.$text-sm;
 
   &:hover {
     background: t.$color-danger-tint;
-    color: t.$color-danger;
   }
 }
 
@@ -406,6 +403,10 @@ body.is-searching {
 
     @include a.focus-ring;
   }
+}
+
+.transfer-group--danger {
+  margin-left: auto;
 }
 
 .btn-outline {

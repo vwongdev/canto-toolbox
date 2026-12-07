@@ -24,7 +24,6 @@
       <div class="controls">
         <button id="flashcard-btn" class="btn btn-primary">Review Flashcards</button>
         <span class="word-count" id="word-count" aria-live="polite">0 words tracked</span>
-        <button id="clear-btn" class="btn btn-subtle">Clear Statistics</button>
       </div>
 
       <dl class="overview" id="overview">
@@ -73,7 +72,7 @@
       </div>
 
       <details class="transfer" id="transfer">
-        <summary>Backup and export</summary>
+        <summary>Backup, export and clear</summary>
         <div class="transfer-body">
           <div class="transfer-group">
             <button id="backup-btn" class="btn btn-outline" type="button" title="Download every word and its review progress as JSON">Back up</button>
@@ -87,6 +86,11 @@
             </select>
             <button id="export-anki-btn" class="btn btn-outline" type="button" title="Tab-separated text for Anki's File → Import">Anki</button>
             <button id="export-pleco-btn" class="btn btn-outline" type="button" title="Text for Pleco's flashcard import">Pleco</button>
+          </div>
+          <!-- Folded away with the other occasional actions, and kept apart
+               from them: it is the one that cannot be undone. -->
+          <div class="transfer-group transfer-group--danger">
+            <button id="clear-btn" class="btn btn-danger" type="button">Clear Statistics</button>
           </div>
           <p class="transfer-status" id="transfer-status" role="status" aria-live="polite"></p>
         </div>

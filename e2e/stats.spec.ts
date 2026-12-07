@@ -141,6 +141,7 @@ test('clear button empties the statistics', async () => {
 
   // Clearing asks twice through the button itself rather than through a modal
   // dialog, which the page cannot rely on as the extension's action popup.
+  await page.click('#transfer summary');
   await page.click('#clear-btn');
   await expect(page.locator('#clear-btn')).toHaveText('Clear everything?');
   await page.click('#clear-btn');
