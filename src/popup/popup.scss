@@ -118,13 +118,14 @@
 .popup-study {
   grid-row: 1;
   padding: 2px t.$space-2;
-  border: 1px solid t.$color-border-muted;
-  border-radius: t.$radius-sm;
+  border: 1px solid t.$color-border-bold;
+  border-radius: t.$radius-md;
   background: transparent;
-  color: t.$color-text-subtle;
+  color: t.$color-text-muted;
   font: inherit;
-  font-size: t.$text-xs;
-  line-height: 1.6;
+  font-size: t.$text-sm;
+  font-weight: 500;
+  line-height: 1.5;
   cursor: pointer;
 
   @include a.focus-ring;
@@ -169,6 +170,19 @@
 .popup-known,
 .popup-study {
   white-space: nowrap;
+}
+
+// Adding a word to the deck is what the popup offers; Known is the way out.
+.popup-study:not(:disabled) {
+  border-color: t.$color-primary;
+  background: t.$color-primary-tint;
+  color: t.$color-primary;
+
+  &:hover {
+    background: t.$color-primary-fill;
+    border-color: t.$color-primary-fill;
+    color: #fff;
+  }
 }
 
 // A decision already made reads the same on either button. Known stays
