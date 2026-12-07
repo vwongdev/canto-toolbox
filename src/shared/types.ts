@@ -263,47 +263,6 @@ export interface OcrResult {
   items: OcrItem[];
 }
 
-export interface OcrImageMessage {
-  type: 'ocr_image';
-  /** An http(s) URL to fetch, or a `data:` URL when the source is page-scoped. */
-  src: string;
-}
-
-/**
- * The service worker's hop to the offscreen document. A worker cannot hold a
- * WebAssembly model across its own teardown, so the engine lives in the
- * offscreen document and the worker only forwards to it.
- */
-export interface OcrRunMessage {
-  type: 'ocr_run';
-  src: string;
-}
-
-/**
- * Screenshot the visible tab. The last resort for a video frame the page will
- * not let a canvas read: a screenshot sees what was composited, so it works
- * for cross-origin media, but only at the size the frame is drawn on screen.
- */
-export interface CaptureTabMessage {
-  type: 'capture_tab';
-}
-
-/**
- * The service worker's hop to the offscreen document for a dictionary
- * lookup. The parsed maps live there so a discarded worker does not throw
- * them away; the worker only forwards.
- */
-export interface DictLookupMessage {
-  type: 'dict_lookup';
-  word: string;
-  segment?: HoverSegment;
-  /**
-   * Return whatever the maps hold, even if empty, instead of throwing.
-   * Used when describing a tracked word: a missing rank is not a failed study.
-   */
-  allowMissing?: boolean;
-}
-
 /**
  * One dictionary word found in a run of text, as UTF-16 offsets into the run
  * so the page can build a `Range` over it directly.
@@ -321,34 +280,6 @@ export interface SegmentedWord {
   name?: true;
 }
 
-/**
- * The worker's hop to the offscreen document to split runs of Chinese into
- * words. Many runs travel together, so a page costs a few round trips rather
- * than one per word.
- */
-export interface DictSegmentMessage {
-  type: 'dict_segment';
-  runs: string[];
-}
-
-/**
- * The worker's hop to the offscreen document to pair up the words a reader
- * could take for one another, as `find_confusables` asks.
- */
-export interface DictConfusablesMessage {
-  type: 'dict_confusables';
-  words: string[];
-}
-
-/**
- * The flashcards page asking which of its deck's words look alike. The page
- * has no dictionary, and the pairing needs every character's parts.
- */
-export interface FindConfusablesMessage {
-  type: 'find_confusables';
-  words: string[];
-}
-
 /** A word a search found, with enough to tell it apart from the others in a list. */
 export interface SearchHit {
   /** The form the query was written in; the traditional form for a query in English or romanisation. */
@@ -362,63 +293,11 @@ export interface SearchHit {
   rank?: number;
 }
 
-/**
- * The stats page searching the dictionaries. `seen` is every word the record
- * holds: the page already has it, and a search that knows which words the
- * reader has met can put them first without the worker reading the record on
- * every keystroke.
- */
-export interface SearchWordsMessage {
-  type: 'search_words';
-  query: string;
-  seen: string[];
-}
-
-/** The worker's hop to the offscreen document for `search_words`. */
-export interface DictSearchMessage {
-  type: 'dict_search';
-  query: string;
-  seen: string[];
-}
-
 /** A word on the page, and whether the reader's record says they know it. */
 export interface PageWord {
   start: number;
   end: number;
   known: boolean;
-}
-
-/**
- * The content script asking which words of some runs of page text the reader
- * knows. The join with the statistics record happens in the worker, so a tab
- * is sent a verdict per word rather than the reader's whole record.
- */
-export interface SegmentTextMessage {
-  type: 'segment_text';
-  runs: string[];
-}
-
-export interface LookupMessage {
-  type: 'lookup_word';
-  word: string;
-  segment?: HoverSegment;
-  /**
-   * Also report the reader's decisions about the matched word. Only the popup
-   * shows them, so the pages that already hold the record do not pay for
-   * reading it again.
-   */
-  withStatus?: boolean;
-}
-
-export interface TrackWordMessage {
-  type: 'track_word';
-  word: string;
-  /** Sentence the word was met in, recorded when the word holds no sentence like it. */
-  context?: string;
-  /** The page the sentence was read on, unfiltered; storage keeps only what is safe. */
-  source?: ContextSource;
-  /** Set when the reader asked for the word outright rather than dwelling on it. */
-  pin?: boolean;
 }
 
 /** The reader's own decisions about a word, as opposed to what was observed. */
@@ -427,78 +306,177 @@ export interface WordStatus {
   pinned?: boolean;
 }
 
-/** Retire a word from review, or put a retired one back. */
-export interface SetWordStatusMessage extends WordStatus {
-  type: 'set_word_status';
-  word: string;
-}
+/** Each word that has any, mapped to the words it could be taken for. */
+export type Confusables = Record<string, string[]>;
 
 /**
- * The popup's Known button. Retires the word as `set_word_status` does, but
- * records a word not yet tracked so the retirement has somewhere to stick —
- * without counting it as a sighting.
+ * Every message the extension's contexts exchange, keyed by its `type`: the
+ * fields the request carries, then the fields its success response carries.
  */
-export interface MarkKnownMessage {
-  type: 'mark_known';
-  word: string;
-  /** False puts a word retired by mistake back into review. */
-  known: boolean;
-  context?: string;
-  source?: ContextSource;
+interface Protocol {
+  lookup_word: [
+    {
+      word: string;
+      segment?: HoverSegment;
+      /**
+       * Also report the reader's decisions about the matched word. Only the popup
+       * shows them, so the pages that already hold the record do not pay for
+       * reading it again.
+       */
+      withStatus?: boolean;
+    },
+    {
+      definition: DefinitionResult;
+      /** The reader's decisions about the matched word, when `withStatus` asked. */
+      status?: WordStatus;
+      /** Words the reader has mistaken this one for, most often first, when `withStatus` asked. */
+      confusedWith?: string[];
+    },
+  ];
+  /** The reader mistook `word` for `other` in review. */
+  record_confusion: [{ word: string; other: string }, object];
+  track_word: [
+    {
+      word: string;
+      /** Sentence the word was met in, recorded when the word holds no sentence like it. */
+      context?: string;
+      /** The page the sentence was read on, unfiltered; storage keeps only what is safe. */
+      source?: ContextSource;
+      /** Set when the reader asked for the word outright rather than dwelling on it. */
+      pin?: boolean;
+    },
+    object,
+  ];
+  get_statistics: [object, { statistics: Statistics }];
+  get_review_log: [object, { log: ReviewLog }];
+  update_flashcard: [
+    {
+      word: string;
+      rating: FlashcardRating;
+      /** Omitted by older callers, which only ever rated the recognition card. */
+      direction?: ReviewDirection;
+    },
+    object,
+  ];
+  /** Retire a word from review, or put a retired one back. */
+  set_word_status: [WordStatus & { word: string }, object];
+  /**
+   * The popup's Known button. Retires the word as `set_word_status` does, but
+   * records a word not yet tracked so the retirement has somewhere to stick —
+   * without counting it as a sighting.
+   */
+  mark_known: [
+    {
+      word: string;
+      /** False puts a word retired by mistake back into review. */
+      known: boolean;
+      context?: string;
+      source?: ContextSource;
+    },
+    object,
+  ];
+  ocr_image: [
+    {
+      /** An http(s) URL to fetch, or a `data:` URL when the source is page-scoped. */
+      src: string;
+    },
+    { result: OcrResult },
+  ];
+  /**
+   * The service worker's hop to the offscreen document. A worker cannot hold a
+   * WebAssembly model across its own teardown, so the engine lives in the
+   * offscreen document and the worker only forwards to it.
+   */
+  ocr_run: [{ src: string }, { result: OcrResult }];
+  /**
+   * Screenshot the visible tab. The last resort for a video frame the page will
+   * not let a canvas read: a screenshot sees what was composited, so it works
+   * for cross-origin media, but only at the size the frame is drawn on screen.
+   */
+  capture_tab: [
+    object,
+    {
+      /** PNG data URL of the whole visible viewport, in device pixels. */
+      dataUrl: string;
+    },
+  ];
+  /**
+   * The service worker's hop to the offscreen document for a dictionary
+   * lookup. The parsed maps live there so a discarded worker does not throw
+   * them away; the worker only forwards.
+   */
+  dict_lookup: [
+    {
+      word: string;
+      segment?: HoverSegment;
+      /**
+       * Return whatever the maps hold, even if empty, instead of throwing.
+       * Used when describing a tracked word: a missing rank is not a failed study.
+       */
+      allowMissing?: boolean;
+    },
+    { definition: DefinitionResult },
+  ];
+  /**
+   * The worker's hop to the offscreen document to split runs of Chinese into
+   * words. Many runs travel together, so a page costs a few round trips rather
+   * than one per word.
+   */
+  dict_segment: [
+    { runs: string[] },
+    {
+      /** One list per run, in the order the runs were sent. */
+      words: SegmentedWord[][];
+    },
+  ];
+  /**
+   * The worker's hop to the offscreen document to pair up the words a reader
+   * could take for one another, as `find_confusables` asks.
+   */
+  dict_confusables: [{ words: string[] }, { confusables: Confusables }];
+  /**
+   * The flashcards page asking which of its deck's words look alike. The page
+   * has no dictionary, and the pairing needs every character's parts.
+   */
+  find_confusables: [{ words: string[] }, { confusables: Confusables }];
+  /**
+   * The content script asking which words of some runs of page text the reader
+   * knows. The join with the statistics record happens in the worker, so a tab
+   * is sent a verdict per word rather than the reader's whole record.
+   */
+  segment_text: [
+    { runs: string[] },
+    {
+      /**
+       * One list per run. Names are left out, and so is any character no entry
+       * covers: neither says anything about the reader's vocabulary.
+       */
+      words: PageWord[][];
+    },
+  ];
+  /**
+   * The stats page searching the dictionaries. `seen` is every word the record
+   * holds: the page already has it, and a search that knows which words the
+   * reader has met can put them first without the worker reading the record on
+   * every keystroke.
+   */
+  search_words: [
+    { query: string; seen: string[] },
+    {
+      /** Words the reader has met first, then the rest of the dictionary, best match first within each. */
+      hits: SearchHit[];
+    },
+  ];
+  /** The worker's hop to the offscreen document for `search_words`. */
+  dict_search: [{ query: string; seen: string[] }, { hits: SearchHit[] }];
 }
 
-export interface GetStatisticsMessage {
-  type: 'get_statistics';
-}
+type MessageType = keyof Protocol;
 
-export interface GetReviewLogMessage {
-  type: 'get_review_log';
-}
+type MessageOf<K extends MessageType> = { type: K } & Protocol[K][0];
+type SuccessOf<K extends MessageType> = { success: true; type: K } & Protocol[K][1];
 
-export interface UpdateFlashcardMessage {
-  type: 'update_flashcard';
-  word: string;
-  rating: FlashcardRating;
-  /** Omitted by older callers, which only ever rated the recognition card. */
-  direction?: ReviewDirection;
-}
-
-/** The reader mistook `word` for `other` in review. */
-export interface RecordConfusionMessage {
-  type: 'record_confusion';
-  word: string;
-  other: string;
-}
-
-export type BackgroundMessage =
-  | LookupMessage
-  | RecordConfusionMessage
-  | TrackWordMessage
-  | GetStatisticsMessage
-  | GetReviewLogMessage
-  | UpdateFlashcardMessage
-  | SetWordStatusMessage
-  | MarkKnownMessage
-  | OcrImageMessage
-  | OcrRunMessage
-  | CaptureTabMessage
-  | DictLookupMessage
-  | DictSegmentMessage
-  | DictConfusablesMessage
-  | FindConfusablesMessage
-  | SegmentTextMessage
-  | SearchWordsMessage
-  | DictSearchMessage;
-
-export interface LookupResponse {
-  success: true;
-  type: 'lookup_word';
-  definition: DefinitionResult;
-  /** The reader's decisions about the matched word, when `withStatus` asked. */
-  status?: WordStatus;
-  /** Words the reader has mistaken this one for, most often first, when `withStatus` asked. */
-  confusedWith?: string[];
-}
+export type BackgroundMessage = { [K in MessageType]: MessageOf<K> }[MessageType];
 
 export interface ErrorResponse {
   success: false;
@@ -506,136 +484,9 @@ export interface ErrorResponse {
   errorName?: string;
 }
 
-export interface StatisticsResponse {
-  success: true;
-  type: 'get_statistics';
-  statistics: Statistics;
-}
-
-export interface ReviewLogResponse {
-  success: true;
-  type: 'get_review_log';
-  log: ReviewLog;
-}
-
-export interface TrackWordResponse {
-  success: true;
-  type: 'track_word';
-}
-
-export interface UpdateFlashcardResponse {
-  success: true;
-  type: 'update_flashcard';
-}
-
-export interface RecordConfusionResponse {
-  success: true;
-  type: 'record_confusion';
-}
-
-export interface SetWordStatusResponse {
-  success: true;
-  type: 'set_word_status';
-}
-
-export interface MarkKnownResponse {
-  success: true;
-  type: 'mark_known';
-}
-
-export interface OcrImageResponse {
-  success: true;
-  type: 'ocr_image';
-  result: OcrResult;
-}
-
-export interface OcrRunResponse {
-  success: true;
-  type: 'ocr_run';
-  result: OcrResult;
-}
-
-export interface CaptureTabResponse {
-  success: true;
-  type: 'capture_tab';
-  /** PNG data URL of the whole visible viewport, in device pixels. */
-  dataUrl: string;
-}
-
-export interface DictLookupResponse {
-  success: true;
-  type: 'dict_lookup';
-  definition: DefinitionResult;
-}
-
-export interface DictSegmentResponse {
-  success: true;
-  type: 'dict_segment';
-  /** One list per run, in the order the runs were sent. */
-  words: SegmentedWord[][];
-}
-
-/** Each word that has any, mapped to the words it could be taken for. */
-export type Confusables = Record<string, string[]>;
-
-export interface DictConfusablesResponse {
-  success: true;
-  type: 'dict_confusables';
-  confusables: Confusables;
-}
-
-export interface FindConfusablesResponse {
-  success: true;
-  type: 'find_confusables';
-  confusables: Confusables;
-}
-
-export interface SegmentTextResponse {
-  success: true;
-  type: 'segment_text';
-  /**
-   * One list per run. Names are left out, and so is any character no entry
-   * covers: neither says anything about the reader's vocabulary.
-   */
-  words: PageWord[][];
-}
-
-export interface SearchWordsResponse {
-  success: true;
-  type: 'search_words';
-  /** Words the reader has met first, then the rest of the dictionary, best match first within each. */
-  hits: SearchHit[];
-}
-
-export interface DictSearchResponse {
-  success: true;
-  type: 'dict_search';
-  hits: SearchHit[];
-}
-
-export type BackgroundResponse =
-  | LookupResponse
-  | ErrorResponse
-  | StatisticsResponse
-  | ReviewLogResponse
-  | TrackWordResponse
-  | UpdateFlashcardResponse
-  | RecordConfusionResponse
-  | SetWordStatusResponse
-  | MarkKnownResponse
-  | OcrImageResponse
-  | OcrRunResponse
-  | CaptureTabResponse
-  | DictLookupResponse
-  | DictSegmentResponse
-  | DictConfusablesResponse
-  | FindConfusablesResponse
-  | SegmentTextResponse
-  | SearchWordsResponse
-  | DictSearchResponse;
-
 // Every non-error response carries a `type` that matches its request, so the
-// success response for a given message is derivable from the union — no
+// success response for a given message is derivable from the protocol — no
 // hand-written per-call validator needed.
-export type SuccessResponse = Exclude<BackgroundResponse, ErrorResponse>;
-export type ResponseFor<M extends BackgroundMessage> = Extract<SuccessResponse, { type: M['type'] }>;
+export type SuccessResponse = { [K in MessageType]: SuccessOf<K> }[MessageType];
+export type BackgroundResponse = SuccessResponse | ErrorResponse;
+export type ResponseFor<M extends BackgroundMessage> = SuccessOf<M['type']>;
