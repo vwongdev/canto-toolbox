@@ -47,7 +47,7 @@
   in its own script. Characters the decomposition cannot tell apart (己 已 巳,
   whose parts are unknown) have none.
 - **Confusables**: `findConfusables` pairs a list of words through their
-  characters' lookalikes, for the flashcards page's contrast cards
+  characters' lookalikes, for the mix-ups a flashcard answer lists
   (`dict_confusables`).
 - **Segmentation**: `segmentRun` walks a run left to right taking the longest
   word from each point — `lookupWordAt`'s scan from offset 0, repeated — and steps over a

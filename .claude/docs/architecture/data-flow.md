@@ -17,8 +17,7 @@
    `StatisticsStore` (transform the reconciled record, write the words that
    changed) and
    adds the sentence it was met in (if the word holds none like it) with its
-   page, its corpus rank, and whether it can
-   carry a components or a writing card. A `mark_known` (the popup's Known)
+   page and its corpus rank. A `mark_known` (the popup's Known)
    retires the word through the same batch without counting it. The
    stats/flashcards pages read both
    areas and reconcile with `mergeStatistics`, which preserves every field a

@@ -25,10 +25,8 @@
     log over `ACTIVITY_WEEKS`. The log starts empty for existing users, so an
     empty log is reported as such rather than drawn as months of rest days.
     A streak survives until the end of a day not yet studied.
-  - **Retention by card** — accuracy per review direction, walked over
-    `DIRECTION_FIELD` so a new direction appears without edits here.
   - **Known by frequency** — known words per band against `BAND_SIZES`.
-    *Known* means the recognition card is familiar or mastered, or the reader
+    *Known* means the word's card is familiar or mastered, or the reader
     retired the word; a word buried as a leech is retired but not known.
     The rule is `isKnown` in `statistics-utils.ts`, shared with the page's
     unknown-word marks so a word counts the same way on both.
@@ -40,8 +38,8 @@
   then **Dictionary**. Each row carries its readings and a short gloss. A
   result is shown in the form the record holds, else the script setting's,
   else the query's. A dictionary row's **Study this** sends `track_word` with
-  `pin` — the popup's Study path, so the word is described (rank, parts,
-  strokes) and enrolled — and the button turns to a disabled **Added to deck**:
+  `pin` — the popup's Study path, so the word is described (its rank) and
+  enrolled — and the button turns to a disabled **Added to deck**:
   the write is batched in the worker, so there is no record yet to undo.
 - **Retired words are left out of the list** unless the **Show retired** pill is
   pressed — the one filter that is on by default, since a retired word was taken

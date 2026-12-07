@@ -93,13 +93,10 @@ global Chrome mock. The exceptions:
 - `src/shared/review-log.ts` runs against the `chrome.storage.local` mock
 - `src/dictionary/dictionary.ts` — `segmentRun` has its own file,
   `segmentation.test.ts`, with its own fixture
-- `src/flashcards/writing.ts` — `hanzi-writer` is mocked away; only the
-  mistakes → grade mapping is under test
 - `src/ocr/capture.ts` — happy-dom has no canvas, so the tests stub it and
   assert the sizes asked for
-- `build-tools/build-strokes.ts` and `build-tools/fetch-ocr-assets.ts` guard
-  their own entry points, so importing them neither rewrites 30 MB of output
-  nor starts a download. The fetch retries run under fake timers with a
+- `build-tools/fetch-ocr-assets.ts` guards its own entry point, so importing
+  it starts no download. The fetch retries run under fake timers with a
   stubbed `fetch`
 
 **DOM components** — opt in with `// @vitest-environment happy-dom`. What
@@ -114,11 +111,7 @@ happy-dom lacks, and how the tests get around it:
 - `src/ocr/media-controller.ts` — `capture.js` is mocked, so these cover the
   overlay lifecycle rather than pixels
 - `src/stats/stats-view.ts` and `src/flashcards/flashcards-view.ts` are driven
-  through their page controllers. happy-dom neither renders SVG nor grades
-  pointer paths, so the writing card's `hanzi-writer` fake records what it was
-  asked to quiz and hands the test the completion callback. The listening card
-  stubs `speechSynthesis` per test, including a voice list that starts empty
-  and loads on `voiceschanged`
+  through their page controllers
 - `src/stats/transfer-controls.ts` — downloads are captured by stubbing
   `URL.createObjectURL` and the anchor's `click`; restore sets a `File` on the
   input; the action-popup hand-off is forced by giving `chrome.tabs.getCurrent`
@@ -129,9 +122,8 @@ happy-dom lacks, and how the tests get around it:
 **Message handlers**:
 
 - `src/popup/background-handler.ts` stubs `chrome.offscreen` / `getContexts`,
-  the `dict_lookup` and `dict_segment` hops through `request`, and the
-  stroke index `fetch` (memoised for the life of the module, so one stub serves
-  the file). `popup-storage.js` is mocked, so `mark_known` and the `withStatus`
+  and the `dict_lookup` and `dict_segment` hops through `request`.
+  `popup-storage.js` is mocked, so `mark_known` and the `withStatus`
   read are asserted as calls; the batch itself is tested on
   `PopupStorageClient` directly
 - `src/dictionary/offscreen-handler.ts` mocks the dictionary via

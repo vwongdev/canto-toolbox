@@ -44,21 +44,13 @@
   coverage figure; `KnownWordsCache` / `changesKnown` (`src/popup/known-words.ts`)
   — the worker's known set and the test for a change that moves it.
 - **`reviewCard` / `isDue` / `isLeech`** (`src/shared/scheduler.ts`) — FSRS
-  scheduling, persisted as the compact `SrsState` on each direction's progress.
-- **`progressFor` / `DIRECTION_FIELD` / `schedulesOf`**
-  (`src/shared/statistics-utils.ts`) — where each review direction's schedule
-  lives on a word, and the shared walk over all of them.
-- **`selectSession`** (`src/flashcards/session.ts`) — which card each word
-  offers a session, and in what order.
+  scheduling, persisted as the compact `SrsState` on the word's `flashcard`.
+- **`selectSession` / `partnersOf`** (`src/flashcards/session.ts`) — which
+  words a session offers, in what order, and the mix-ups an answer lists.
 - **`contextsOf` / `addContext` / `mergeContexts` / `sourceFrom` /
   `contextForReview`** (`src/shared/word-contexts.ts`) — a word's sentences in
   either stored shape, adding and pooling them, what of a page is kept, and
   which sentence a card shows.
-- **`ratingForMistakes` / `startQuiz`** (`src/flashcards/writing.ts`) — the
-  stroke-order quiz, and the grade its mistake count measures.
-- **`hasStrokes` / `loadStrokes`** (`src/shared/strokes.ts`) — whether a
-  character has packaged stroke graphics, and fetching the one file that holds
-  them.
 - **`BoundedMap`** (`src/shared/bounded-map.ts`) — top-N-by-sort-key map;
   `setAll` inserts a batch and prunes once, so a batch of new words is ranked
   against the record one time rather than after each word in it.
@@ -115,5 +107,3 @@
 - **`speech.ts`** — `canSpeak` / `speak` over the browser's speech synthesis.
   Voice matching is strict per reading: Cantonese never falls back to a
   Mandarin voice, since the wrong pronunciation is worse than none.
-  `whenVoicesReady` hands over the voice list once it has loaded, or after a
-  bounded wait for a browser that has none.

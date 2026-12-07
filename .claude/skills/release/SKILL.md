@@ -36,7 +36,7 @@ Take the highest-ranking commit type in that list:
 | In the list | Bump | Example |
 | --- | --- | --- |
 | A breaking change | `major` | stored statistics a previous version cannot read |
-| Any `feat` | `minor` | a new card direction, a new popup interaction |
+| Any `feat` | `minor` | a new review feature, a new popup interaction |
 | Only `fix` / `refactor` / `chore` / `ci` / `docs` / `ai` | `patch` | |
 
 Confirm the level with the user before dispatching — a tag and a public GitHub

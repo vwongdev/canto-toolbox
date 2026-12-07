@@ -12,7 +12,7 @@ the area you are changing.
 | Lookup, segmentation, enrichment, search | [dictionary.md](dictionary.md) |
 | Image or video OCR | [ocr.md](ocr.md), [ocr-model.md](ocr-model.md) |
 | Stats list, insights, backup, export, word search | [stats.md](stats.md) |
-| Card directions, sessions, grading | [flashcards.md](flashcards.md) |
+| Review sessions, grading | [flashcards.md](flashcards.md) |
 | Review overlay on distraction sites | [distraction-gate.md](distraction-gate.md) |
 | A new setting | [settings.md](settings.md) |
 | Anything written to `chrome.storage` | [storage.md](storage.md) |
@@ -41,11 +41,9 @@ flowchart TD
     H1 -->|response| B
     H1 -->|updateStatistics| F[StatisticsStore: local per word + sync share]
     G[Stats / Flashcards Page] -->|get_statistics| C
-    G -->|flashcards only: fetch strokes/<char>.json| S[Packaged stroke graphics]
-    H1 -->|hasStrokes: strokes/index.json| S
     C -->|stats background-handler| F
     F -->|mergeStatistics| G
     G -->|update_flashcard / set_word_status| C
-    C -->|flashcards background-handler| H2[reviewCard per direction]
+    C -->|flashcards background-handler| H2[reviewCard]
     H2 --> F
 ```

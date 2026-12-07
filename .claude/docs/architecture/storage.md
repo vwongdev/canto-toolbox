@@ -14,11 +14,14 @@
   reads what the last wrote.
 - **Words are stored compact, in both areas.** `stored-word.ts` encodes each
   `WordStatistics` with one-letter field names, cards and sentences as
-  positional arrays and flags as 1/0 — about a third of plain JSON's bytes,
-  which roughly triples the words sync's byte budget carries. It is lossless:
-  a field without a short form is kept under its own name, and a card or
-  sentence holding one is kept whole. Local uses the same encoding so one
-  codec serves both areas; it saves local nothing that matters.
+  positional arrays and flags as 1/0 — under half of plain JSON's bytes,
+  which more than doubles the words sync's byte budget carries. It is
+  lossless: a field without a short form is kept under its own name, and a
+  card or sentence holding one is kept whole. The one exception is the
+  schedules and flags of card types the deck no longer has (`RETIRED_FIELDS`):
+  they are dropped on the way through, so their short names are never reused.
+  Local uses the same encoding so one codec serves both areas; it saves local
+  nothing that matters.
 - **Plain items are migrated by the next write.** Words written before the
   compact layout sit under `word:<word>` as plain JSON. Reads decode both
   prefixes, reconciling a word held under both with the plain one as the sync
@@ -112,13 +115,6 @@
   8 KB item. Writes are serialised so ratings in quick succession all count.
 - **Dictionaries**: generated JSON under `public/data/` (bundled as
   `web_accessible_resources`), fetched at runtime — never written.
-- **Stroke graphics**: generated JSON under `public/strokes/`, one file per
-  character plus an `index.json` of the characters covered. Split rather than
-  kept in one map because a review session reads one character: the card in
-  front of the reader costs ~3 KB, where a single 30 MB map would have to be
-  parsed and held the way the dictionaries are. Not
-  `web_accessible_resources` — only the worker and the flashcards page read
-  them, and an extension page reaches its own files without them.
 - **OCR assets**: the models and ONNX runtime under `public/ocr/`, fetched at
   runtime by the offscreen document. Not `web_accessible_resources`: an
   extension page reaches its own `chrome-extension://` files without them.

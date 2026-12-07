@@ -40,9 +40,7 @@ canto-toolbox/
 │   ├── flashcards/            # Flashcard review page
 │   │   ├── flashcards.ts / flashcards.html / flashcards.scss
 │   │   ├── flashcards-view.ts # Screens, card faces, element ids
-│   │   ├── session.ts         # Card selection across the review directions
-│   │   ├── writing.ts         # Stroke-order quiz and the grade it measures
-│   │   ├── listening.ts       # Which reading the listening card plays in
+│   │   ├── session.ts         # Card selection and an answer's mix-ups
 │   │   ├── background-handler.ts # update_flashcard / record_confusion / find_confusables / set_word_status
 │   │   └── flashcard-client.ts
 │   ├── settings/              # Options page (manifest `options_ui`)
@@ -80,7 +78,6 @@ canto-toolbox/
 │   │   ├── debounce.ts        # createBatchedDebounce()
 │   │   ├── dom-element.ts     # createElement()
 │   │   ├── icons.ts           # Inline SVG icons and createIcon()
-│   │   ├── strokes.ts         # Packaged stroke graphics, one file per character
 │   │   ├── frequency.ts       # Corpus rank → learner-facing band
 │   │   ├── frequency-badge.ts # The band/rank chip on a definition
 │   │   ├── availability-badge.ts # "Mandarin only" / "Cantonese only" chip
@@ -90,9 +87,9 @@ canto-toolbox/
 │   │   ├── speech.ts          # Browser TTS, per-reading voice matching
 │   │   ├── etymology-section.ts     # Etymology section component
 │   │   ├── definition-section.ts    # Shared definition-container component
-│   │   ├── context-sentence.ts      # Met-in sentences, plain or cloze-blanked
+│   │   ├── context-sentence.ts      # Met-in sentences, word marked
 │   │   ├── word-contexts.ts   # Which sentences a word keeps, and what of their page
-│   │   ├── gloss.ts           # Short English gloss for a production prompt
+│   │   ├── gloss.ts           # Short English gloss for a search result
 │   │   ├── pinyin.ts          # toSyllables() tone-tagged syllable split
 │   │   ├── styles/            # Shared SCSS partials (tokens, dark mode, …)
 │   │   └── types.ts           # Shared types; the message protocol map
@@ -103,15 +100,13 @@ canto-toolbox/
 │   │                          # etymology.json);
 │   │                          # mandarin/cantonese/etymology/frequency.json
 │   │                          # (generated)
-│   ├── strokes/               # One file per character + index.json (generated)
 │   └── ocr/                   # PP-OCRv6 tiny + the ONNX runtime (generated)
 ├── build-tools/               # Build-time dictionary processing
 │   ├── build-dictionaries.ts  # Dictionary build entry
-│   ├── build-strokes.ts       # Splits graphics.txt into per-character files
 │   ├── fetch-ocr-assets.ts    # Vendors the OCR models and ONNX runtime
 │   ├── benchmark.ts / generate-screenshots.ts
 │   ├── prepare-worktree.sh    # Readies a git worktree from the main checkout
-│   ├── __tests__/             # build-strokes, fetch-ocr-assets
+│   ├── __tests__/             # fetch-ocr-assets
 │   └── processors/            # cedict-parser, mandarin/cantonese/etymology,
 │                              # frequency, utils (+ __tests__/)
 ├── dictionaries/              # Source data (submodules)

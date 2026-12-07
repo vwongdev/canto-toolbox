@@ -26,18 +26,15 @@
   the front — the dictionary cannot see the record; the stats and flashcard
   pages already hold the record, so theirs skip the read. A failed read costs
   the reply its status, not its definition. A tracked word also records what the
-  dictionary knows about it — its corpus rank, whether it is a single character
-  with named parts, and whether the stroke data covers it — since the pages
-  that build sessions cannot look any of them up. Stroke coverage and
-  decomposability are asked separately: a character can have strokes without
-  its etymology naming any parts. `segment_text` splits page text into words
+  dictionary knows about it — its corpus rank — since the pages that build
+  sessions cannot look it up. `segment_text` splits page text into words
   through `dict_segment` and returns whether the reader knows each one (see
   [page-coverage.md](page-coverage.md)).
 - **stats**: handles `get_statistics` (reads merged sync+local statistics),
   `get_review_log` (reads the per-day review log) and `search_words`
   (forwarded as `dict_search`; the page sends the record's words with the
   query, so the worker reads no record per keystroke).
-- **flashcards**: handles `update_flashcard` (advances one direction's FSRS
+- **flashcards**: handles `update_flashcard` (advances the word's FSRS
   state, buries a word once its lapses reach `LEECH_LAPSES`, and adds one to
   today's count in the review log),
   `record_confusion` (tallies a mix-up on both words, where the record holds

@@ -9,10 +9,6 @@
   the commit format.
 - **ts-fsrs** — the FSRS review scheduler; the four ratings the review UI
   offers are its grade scale exactly.
-- **hanzi-writer** — the stroke-order quiz on the flashcard page. It is given a
-  `charDataLoader` that reads `public/strokes/`, so its own CDN loader is never
-  reached for; its character JSON is makemeahanzi's shape already, which is why
-  the packaged data passes through untouched.
 - **ppu-paddle-ocr / onnxruntime-web** — the image OCR engine. `vite.config.ts`
   aliases `onnxruntime-web` to its extern-wasm entry, which both keeps Rollup
   from emitting the 14 MB and 28 MB binaries alongside the copy already

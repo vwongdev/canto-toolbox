@@ -6,7 +6,7 @@
   review — opens the site for `distractionUnlockMinutes`, after which an open
   tab is covered again.
 - **The review is framed, not ported**: the overlay is an `<iframe>` of
-  `flashcards.html?gate=1`, so every card direction, shortcut and grade is the
+  `flashcards.html?gate=1`, so every card, shortcut and grade is the
   flashcards page's own, and the site's scripts cannot reach into it. That is
   why `src/flashcards/flashcards.html` is a `web_accessible_resource`.
 - **How the frame says it is done**: `FlashcardManager` takes an
