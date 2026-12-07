@@ -41,6 +41,12 @@
   box-sizing: border-box;
 }
 
+// A filter can shorten the list below the window's height, and the scrollbar
+// leaving would widen the page and re-wrap everything above the list.
+html {
+  scrollbar-gutter: stable;
+}
+
 // This page is the extension's action popup as well as a full page, and Chrome
 // sizes a popup from its content up to 800x600. The floor is what the two
 // definition columns need to stay side by side inside one.
