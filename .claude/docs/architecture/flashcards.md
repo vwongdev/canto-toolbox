@@ -63,9 +63,8 @@
   listening answers lead with the word, since their fronts withheld it.
 - The page reads the settings before it builds a session, since they size it.
   A change made mid-session reaches the next card drawn but never resizes the
-  session already chosen. `TESTS_READING` (`flashcards-view.ts`) names the
-  directions whose answer *is* the reading; those backs ignore "hide
-  romanisation", and a new direction has to say which it is.
+  session already chosen. Every back honours "hide romanisation": even the
+  listening card asks for the meaning, so its reading is not the answer.
 - **Which sentence a card shows** (`contextForReview`): the word's sentences
   taken in turn by that card's review count, so the production cloze is cut
   from a different sentence each session rather than cueing the same one
