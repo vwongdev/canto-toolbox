@@ -166,11 +166,7 @@ export class FlashcardManager {
 
   init(): void {
     this.setupRatingButtons();
-    this.setupShowAnswerButton();
-    this.setupWritingNextButton();
-    this.setupReviewAgainButton();
-    this.setupKnowButton();
-    this.setupUndoRetireButton();
+    this.setupButtons();
     this.setupStatsLinks();
     this.setupKeyboardShortcuts();
 
@@ -375,17 +371,9 @@ export class FlashcardManager {
       return;
     }
 
-    void this.client.lookupWord(card.word).then(
-      definition => {
-        if (!this.isCurrent(card)) return;
-
-        this.definitions.set(card.word, definition);
-        render(definition);
-      },
-      () => {
-        if (this.isCurrent(card)) render(undefined);
-      },
-    );
+    void this.definitionOf(card.word).then(definition => {
+      if (this.isCurrent(card)) render(definition);
+    });
   }
 
   /** A lookup that returns after the reader has moved on must not redraw the card. */
@@ -396,11 +384,18 @@ export class FlashcardManager {
     );
   }
 
-  private setupShowAnswerButton(): void {
-    const btn = this.document.getElementById(ELEMENT_IDS.showAnswerBtn);
-    if (!btn) return;
+  private setupButtons(): void {
+    const actions: ReadonlyArray<[string, () => void]> = [
+      [ELEMENT_IDS.showAnswerBtn, () => this.showAnswer()],
+      [ELEMENT_IDS.writingNextBtn, () => this.advanceWriting()],
+      [ELEMENT_IDS.reviewAgainBtn, () => this.restartSession()],
+      [ELEMENT_IDS.knowBtn, () => this.retireCurrentWord()],
+      [ELEMENT_IDS.undoRetireBtn, () => this.undoRetire()],
+    ];
 
-    btn.addEventListener('click', () => this.showAnswer());
+    for (const [id, action] of actions) {
+      this.document.getElementById(id)?.addEventListener('click', action);
+    }
   }
 
   private showAnswer(): void {
@@ -444,13 +439,6 @@ export class FlashcardManager {
     if (!word || !direction) return undefined;
 
     return this.sessionCards.find(card => card.word === word && card.direction === direction);
-  }
-
-  private setupWritingNextButton(): void {
-    const btn = this.document.getElementById(ELEMENT_IDS.writingNextBtn);
-    if (!btn) return;
-
-    btn.addEventListener('click', () => this.advanceWriting());
   }
 
   /** Submit the grade the quiz measured. The reader has no say in it. */
@@ -554,13 +542,6 @@ export class FlashcardManager {
     this.showNextCard();
   }
 
-  private setupKnowButton(): void {
-    const btn = this.document.getElementById(ELEMENT_IDS.knowBtn);
-    if (!btn) return;
-
-    btn.addEventListener('click', () => this.retireCurrentWord());
-  }
-
   /**
    * Retire the word on screen. The commonest words are the ones hovered most,
    * so without this the deck fills with 的 and 是 and keeps asking about them;
@@ -594,13 +575,6 @@ export class FlashcardManager {
 
     showRetiredNotice(this.document, card.word);
     this.showNextCard();
-  }
-
-  private setupUndoRetireButton(): void {
-    const btn = this.document.getElementById(ELEMENT_IDS.undoRetireBtn);
-    if (!btn) return;
-
-    btn.addEventListener('click', () => this.undoRetire());
   }
 
   /**
@@ -645,13 +619,6 @@ export class FlashcardManager {
         this.document.location.href = chrome.runtime.getURL(STATS_PAGE);
       });
     });
-  }
-
-  private setupReviewAgainButton(): void {
-    const btn = this.document.getElementById(ELEMENT_IDS.reviewAgainBtn);
-    if (!btn) return;
-
-    btn.addEventListener('click', () => this.restartSession());
   }
 
   private restartSession(): void {
