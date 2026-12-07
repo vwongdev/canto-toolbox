@@ -18,8 +18,8 @@ const BANDS: ReadonlyArray<{ limit: number; band: FrequencyBand }> = [
 
 export const BAND_LABELS: Readonly<Record<FrequencyBand, string>> = {
   core: 'Core 1000',
-  common: 'Common',
-  frequent: 'Frequent',
+  common: 'Top 3000',
+  frequent: 'Top 10,000',
   uncommon: 'Uncommon',
   rare: 'Rare',
 };
