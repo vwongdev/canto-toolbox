@@ -616,7 +616,10 @@ body.is-searching {
   flex: 1;
 }
 
+// A popup is as wide as its content wants to be: without this, a filter that
+// leaves only short glosses would narrow the popup and re-wrap the filters.
 .stats-container {
+  contain: inline-size;
   background: t.$color-surface;
   border-radius: t.$radius-lg;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
