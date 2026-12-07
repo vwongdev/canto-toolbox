@@ -130,7 +130,7 @@ function createControl(field: FieldCopy, onChange: SettingChange): HTMLElement {
         tag: 'input',
         id,
         className: 'setting-toggle',
-        attributes: { type: 'checkbox' },
+        attributes: { type: 'checkbox', role: 'switch' },
       });
       input.addEventListener('change', () => {
         onChange(field.key, input.checked as Settings[typeof field.key]);

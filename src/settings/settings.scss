@@ -133,14 +133,48 @@ h1 {
   resize: vertical;
 }
 
+// A switch drawn over the checkbox: each of these takes effect the moment it
+// is flipped, which is what a switch says and a tick box does not.
 .setting-toggle {
   flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  accent-color: t.$color-primary-fill;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: t.$radius-pill;
+  background: t.$color-border-bold;
+  appearance: none;
   cursor: pointer;
+  transition: background 0.15s;
 
   @include a.focus-ring;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 25%);
+    transition: transform 0.15s;
+  }
+
+  &:checked {
+    background: t.$color-primary-fill;
+
+    &::before {
+      transform: translateX(16px);
+    }
+  }
+
+  @include a.reduced-motion {
+    &,
+    &::before {
+      @include a.still;
+    }
+  }
 }
 
 // Narrow windows put the control under its label rather than squeezing both.
