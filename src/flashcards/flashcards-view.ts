@@ -318,7 +318,7 @@ export function renderContrastBack(
     for (const [word, found] of shown) {
       cardBack.appendChild(
         found
-          ? createDefinitionElement(word, found, true, { expandEtymology: true, display: displayFor(card, display) })
+          ? createDefinitionElement(word, found, true, { expandEtymology: true, display })
           : createElement({ className: 'flashcard-error', textContent: `${word}: definition not found` }),
       );
     }
@@ -472,27 +472,6 @@ const RATING_LABELS: Readonly<Record<FlashcardRating, string>> = {
   easy: 'Easy',
 };
 
-/**
- * Whether the card's question is the word's sound. Its answer is then the
- * reading itself, and hiding the reading behind a press would hide the answer,
- * so the reader's "hide romanisation" setting does not apply to it. A record
- * rather than a list so a direction added later has to say which it is.
- */
-const TESTS_READING: Readonly<Record<ReviewDirection, boolean>> = {
-  recognition: false,
-  production: false,
-  // The front plays the sound and asks for the meaning; the reading on the
-  // answer is information about what was heard, not the thing tested.
-  listening: false,
-  contrast: false,
-  components: false,
-  writing: false,
-};
-
-function displayFor(card: ReviewCard, display: DisplaySettings): DisplaySettings {
-  return TESTS_READING[card.direction] ? { ...display, hideRomanisation: false } : display;
-}
-
 function countMistakes(mistakes: number): string {
   if (mistakes === 0) return 'No mistakes';
   return `${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`;
@@ -526,7 +505,7 @@ export function renderWritingBack(
     // character it turned out to be.
     if (definition) {
       cardBack.appendChild(
-        createDefinitionElement(card.word, definition, true, { display: displayFor(card, display) }),
+        createDefinitionElement(card.word, definition, true, { display }),
       );
     } else cardBack.appendChild(
       createElement({ className: 'flashcard-error', textContent: 'Definition not found' }),
@@ -584,7 +563,7 @@ export function renderBack(
     cardBack.appendChild(
       createDefinitionElement(card.word, definition, withheld, {
         expandEtymology: card.direction === 'components',
-        display: displayFor(card, display),
+        display,
         ...(card.context !== undefined && { context: card.context }),
       })
     );
