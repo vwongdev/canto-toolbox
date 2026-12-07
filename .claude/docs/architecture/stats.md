@@ -7,11 +7,13 @@
   shared `definition-section`), every sentence each word was met in — each
   linking to its page in a new tab (`rel="noopener"`) where one was kept, all
   under a **Seen in** disclosure that follows the definition closed, as the
-  character breakdown does — study counts, and a clear action.
+  character breakdown does — and look-up counts. Each row's readings and short
+  gloss sit under the word before it is opened: the record holds neither, so
+  every drawn row asks `lookup_word` for its own, which writes nothing.
 - Above the list, `overview.ts` summarises the whole record — cards due now,
   due today, review accuracy and retired count — deliberately unaffected by the
   list's own filters. `ordering.ts` supplies the frequency-band filter and the
-  sort (most studied, most common, due soonest, recently seen).
+  sort (most looked up, most common, due soonest, recently seen).
 - The list draws `PAGE_SIZE` rows at a time, with Prev/Next under it. A filter,
   sort or clear starts it over at the first page. A status change keeps the
   page, held to the last one when a retire shrinks the list.
@@ -51,8 +53,11 @@
   sign of it was a button inside the row's own panel.
 - The **Candidates** stage pill is where words enter the deck by hand: it holds
   every word seen too rarely to have enrolled itself, ranked by the default
-  "most studied" sort, so the ones nearest the threshold are the ones offered
+  "most looked up" sort, so the ones nearest the threshold are the ones offered
   first and each row's **Study this** is one click.
+- **Clear Statistics** is folded away with backup and export, apart at the end
+  of that panel and outlined in the danger colour, since it alone cannot be
+  undone. It asks twice through the button itself.
 - **Backup and export** (`transfer-controls.ts`, folded under the filters):
   **Back up** downloads the whole record as versioned JSON (`backup.ts`);
   **Restore** validates such a file and merges it through `mutateStatistics`
