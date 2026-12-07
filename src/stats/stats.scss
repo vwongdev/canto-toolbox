@@ -1150,10 +1150,11 @@ body.is-searching {
 // collapses to one line and the dashboard padding halves, so the list is what
 // the window is for. A tab is taller than this and keeps the full layout.
 @media (max-height: 640px) {
-  // Every row here wraps, so nothing sets the popup's width but this: Chrome's
-  // widest, so the filter rows stay on one line each.
+  // Every row here wraps, so nothing sets the popup's width but this: near
+  // Chrome's 800px cap, so the filter rows stay on one line each, less room for
+  // the vertical scrollbar so it does not push the page into scrolling sideways.
   body {
-    min-width: 800px;
+    min-width: 780px;
   }
 
   .container {
