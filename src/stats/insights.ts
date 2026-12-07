@@ -1,13 +1,7 @@
 import { dayKey, shiftDay } from '../shared/review-log.js';
-import {
-  DIRECTION_FIELD,
-  isKnown,
-  progressFor,
-  schedulesOf,
-} from '../shared/statistics-utils.js';
+import { isKnown } from '../shared/statistics-utils.js';
 import type {
   FrequencyBand,
-  ReviewDirection,
   ReviewLog,
   Statistics,
 } from '../shared/types.js';
@@ -47,13 +41,11 @@ export function forecast(
     // A retired word's cards are never offered, so they are not owed either.
     if (stat.suppressed) continue;
 
-    for (const progress of schedulesOf(stat)) {
-      const due = progress.srs?.due;
-      if (due === undefined || due >= starts[days]!) continue;
+    const due = stat.flashcard?.srs?.due;
+    if (due === undefined || due >= starts[days]!) continue;
 
-      const index = starts.findIndex(start => due < start) - 1;
-      counts[Math.max(index, 0)]!++;
-    }
+    const index = starts.findIndex(start => due < start) - 1;
+    counts[Math.max(index, 0)]!++;
   }
 
   return counts.map((count, i) => ({ start: starts[i]!, count }));
@@ -109,48 +101,6 @@ export const ACTIVITY_LEVELS = 4;
 export function activityLevel(count: number, max: number): number {
   if (count <= 0 || max <= 0) return 0;
   return Math.min(ACTIVITY_LEVELS, Math.ceil((count / max) * ACTIVITY_LEVELS));
-}
-
-export interface DirectionRetention {
-  direction: ReviewDirection;
-  /** Reviews whose answer was counted. */
-  reviews: number;
-  correct: number;
-  accuracy: number | undefined;
-}
-
-/**
- * Accuracy per kind of card. One figure across the deck hides the usual
- * pattern — a word recognised easily and not produced at all. Directions are
- * read off `DIRECTION_FIELD`, so a new kind of card appears here unasked.
- */
-export function retentionByDirection(statistics: Statistics): DirectionRetention[] {
-  const directions = Object.keys(DIRECTION_FIELD) as ReviewDirection[];
-
-  return directions.map(direction => {
-    let reviews = 0;
-    let correct = 0;
-
-    for (const stat of Object.values(statistics)) {
-      // Left out for the same reason the overview leaves them out, so the
-      // figures here add up to the accuracy shown above them.
-      if (stat.suppressed) continue;
-
-      const progress = progressFor(stat, direction);
-      // Reviews from before answers were counted say nothing about accuracy.
-      if (!progress || progress.correct === undefined) continue;
-
-      reviews += progress.reviews;
-      correct += progress.correct;
-    }
-
-    return {
-      direction,
-      reviews,
-      correct,
-      accuracy: reviews > 0 ? correct / reviews : undefined,
-    };
-  });
 }
 
 /**

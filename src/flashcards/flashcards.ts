@@ -5,14 +5,7 @@ import type {
   Statistics,
 } from '../shared/types.js';
 import { flashcardClient, type FlashcardClient } from './flashcard-client.js';
-import {
-  cardKey,
-  nextReviewAt,
-  partnersOf,
-  selectSession,
-  type DeckCapabilities,
-  type ReviewCard,
-} from './session.js';
+import { nextReviewAt, partnersOf, selectSession, type ReviewCard } from './session.js';
 import {
   ELEMENT_IDS,
   SCREEN_IDS,
@@ -21,22 +14,12 @@ import {
   renderFinished,
   updateProgress,
   getCurrentWord,
-  getCurrentDirection,
   renderFront,
-  renderFrontLoading,
-  renderWritingFront,
-  renderListeningFront,
-  renderContrastFront,
-  renderContrastBack,
-  getContrastOptions,
-  isContrastPending,
-  renderWritingBack,
   renderBack,
   renderBackLoading,
   renderBackError,
   isScreenVisible,
   isAnswerVisible,
-  isWritingAnswerVisible,
   isAnswerRevealable,
   renderRatingIntervals,
   showRetiredNotice,
@@ -44,10 +27,7 @@ import {
   STATS_LINK_SELECTOR
 } from './flashcards-view.js';
 import { previewSchedule } from '../shared/scheduler.js';
-import { progressFor, withConfusion } from '../shared/statistics-utils.js';
-import { ratingForMistakes, startQuiz, type WritingQuiz } from './writing.js';
-import { listeningReading } from './listening.js';
-import { speak, whenVoicesReady, type Reading } from '../shared/speech.js';
+import { withConfusion } from '../shared/statistics-utils.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
 import { GATE_QUERY_FLAG, recordUnlock } from '../shared/distraction-gate.js';
 
@@ -67,8 +47,6 @@ const DEFAULT_RATING: FlashcardRating = 'good';
 
 const STATS_PAGE = 'src/stats/stats.html';
 
-/** Four options fit the number keys, and more turns telling apart into a search. */
-const MAX_CONTRAST_PARTNERS = 3;
 /** A handful of chips under the answer; the likeliest mix-ups are listed first. */
 const MAX_MIXUPS = 5;
 
@@ -103,12 +81,8 @@ function formatRelative(deltaMs: number): string {
   return format.format(Math.round(hours / 24), 'day');
 }
 
-function emptyStateMessage(
-  statistics: Statistics,
-  now: number,
-  capabilities: DeckCapabilities,
-): string {
-  const next = nextReviewAt(statistics, capabilities);
+function emptyStateMessage(statistics: Statistics, now: number): string {
+  const next = nextReviewAt(statistics);
   if (next === undefined) return NOTHING_TRACKED;
 
   return `All caught up.\nYour next review is due ${formatRelative(next - now)}.`;
@@ -121,8 +95,8 @@ export class FlashcardManager {
   private sessionCards: ReviewCard[] = [];
   /** The record the session was built from, so a card can price its own ratings. */
   private statistics: Statistics = {};
-  /** What the session was built around, so a card can find its lookalikes. */
-  private capabilities: DeckCapabilities = {};
+  /** The deck's lookalikes, from the dictionary, so an answer can offer them. */
+  private confusables: Confusables = {};
   private correctCount = 0;
   private totalCount = 0;
   /** Definitions already fetched this session, keyed by word. */
@@ -134,17 +108,8 @@ export class FlashcardManager {
    * of roughly zero and rewrite a stability that was never really tested.
    */
   private readonly scheduled = new Set<string>();
-  /** The quiz on screen, so a card left behind stops listening for strokes. */
-  private quiz: WritingQuiz | undefined;
-  /**
-   * The grade a finished quiz measured, or a contrast pick decided, waiting on
-   * the reader to move on.
-   */
-  private pendingRating: FlashcardRating | undefined;
   /** What the last retirement took out of the session, in case it was a slip. */
   private retired: RetiredWord | undefined;
-  /** The reading listening cards play in, or null when no voice can say one. */
-  private listening: Reading | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
 
   /** Called whenever the reader is through: a finished session or nothing to review. */
@@ -173,17 +138,12 @@ export class FlashcardManager {
     void this.client.getStatistics().then(
       async statistics => {
         // Lookalikes cannot be found without the dictionary, and a deck that
-        // cannot reach it still has every other card to offer.
+        // cannot reach it can still be reviewed.
         const confusables = await this.client
           .findConfusables(Object.keys(statistics).filter(word => !statistics[word]!.suppressed))
           .catch(() => ({}));
 
-        // Whether listening cards can be offered is only known once the voices
-        // have loaded, and the session is built around the answer.
-        whenVoicesReady(voices => {
-          this.listening = listeningReading(voices);
-          this.startSession(statistics, confusables);
-        });
+        this.startSession(statistics, confusables);
       },
       () => {
         renderEmptyState(this.document, NOTHING_TRACKED);
@@ -194,16 +154,15 @@ export class FlashcardManager {
 
   private startSession(statistics: Statistics, confusables: Confusables): void {
     const now = Date.now();
-    const capabilities: DeckCapabilities = { listening: this.listening !== null, confusables };
-    const session = selectSession(statistics, now, capabilities, this.settings);
+    const session = selectSession(statistics, now, this.settings);
 
     if (session.length === 0) {
-      renderEmptyState(this.document, emptyStateMessage(statistics, now, capabilities));
+      renderEmptyState(this.document, emptyStateMessage(statistics, now));
       this.onSessionDone();
       return;
     }
 
-    this.capabilities = capabilities;
+    this.confusables = confusables;
     this.statistics = statistics;
     this.sessionCards = session;
     this.reviewQueue = [...session];
@@ -214,8 +173,6 @@ export class FlashcardManager {
   }
 
   showNextCard(): void {
-    this.endQuiz();
-
     const card = this.reviewQueue.shift();
     if (card === undefined) {
       renderFinished(this.document, this.correctCount, this.totalCount);
@@ -227,107 +184,7 @@ export class FlashcardManager {
     const done = this.totalCount - queued - 1;
     updateProgress(this.document, done, this.totalCount);
 
-    // Only the production card needs the dictionary to pose its question; the
-    // others are drawn from the word alone and must not wait on a lookup.
-    if (card.direction === 'production') {
-      renderFrontLoading(this.document, card);
-      this.withDefinition(card, definition => renderFront(this.document, card, definition));
-      return;
-    }
-
-    if (card.direction === 'contrast') {
-      renderFrontLoading(this.document, card);
-      this.withDefinition(card, definition => {
-        renderContrastFront(this.document, card, definition, this.contrastOptions(card), picked =>
-          this.pickContrast(card, picked),
-        );
-      });
-      return;
-    }
-
-    if (card.direction === 'writing') {
-      this.startWriting(card);
-      return;
-    }
-
-    if (card.direction === 'listening') {
-      renderListeningFront(this.document, card, () => this.replay());
-      this.replay();
-      return;
-    }
-
     renderFront(this.document, card);
-  }
-
-  /**
-   * Say the listening card's word. Chrome refuses speech before the page has
-   * seen a click or a key, so the first card of a freshly opened tab may play
-   * nothing on its own — which is what the replay button and `R` are for.
-   */
-  private replay(): void {
-    const card = this.currentCard();
-    if (card?.direction !== 'listening' || !this.listening) return;
-
-    speak(card.word, this.listening);
-  }
-
-  /**
-   * The writing card grades itself, so the quiz stands in for both the
-   * question and the rating: the reader draws, and the mistakes decide what
-   * FSRS hears. The definition is only fetched once the drawing is done —
-   * showing it beforehand would answer a different card's question.
-   */
-  private startWriting(card: ReviewCard): void {
-    const pane = renderWritingFront(this.document, card);
-    if (!pane) return;
-
-    const quiz = startQuiz(pane, card.word);
-    this.quiz = quiz;
-
-    void quiz.completed.then(mistakes => {
-      if (this.quiz !== quiz || !this.isCurrent(card)) return;
-
-      const rating = ratingForMistakes(mistakes);
-      this.pendingRating = rating;
-      renderBackLoading(this.document);
-
-      this.withDefinition(card, definition => {
-        renderWritingBack(this.document, card, definition, { mistakes, rating }, this.settings);
-      });
-    });
-  }
-
-  /** The word and up to three it could be taken for, in a fresh order each time. */
-  private contrastOptions(card: ReviewCard): string[] {
-    const partners = partnersOf(card.word, this.statistics, this.capabilities).slice(0, MAX_CONTRAST_PARTNERS);
-    return fisherYatesShuffle([card.word, ...partners]);
-  }
-
-  /**
-   * The pick is the answer, so it grades the card the way a writing quiz's
-   * mistakes do: the right word is Good, any other is Again and a mix-up the
-   * record keeps.
-   */
-  private pickContrast(card: ReviewCard, picked: string): void {
-    if (!this.isCurrent(card) || this.pendingRating) return;
-
-    const rating: FlashcardRating = picked === card.word ? 'good' : 'again';
-    this.pendingRating = rating;
-    if (rating === 'again') this.recordConfusion(card.word, picked);
-
-    void Promise.all([this.definitionOf(card.word), this.definitionOf(picked)]).then(
-      ([definition, pickedDefinition]) => {
-        if (!this.isCurrent(card)) return;
-        renderContrastBack(
-          this.document,
-          card,
-          { picked, rating },
-          definition,
-          pickedDefinition,
-          this.settings,
-        );
-      },
-    );
   }
 
   /** The record keeps the mix-up; this session's copy does, so its cards offer it. */
@@ -353,13 +210,6 @@ export class FlashcardManager {
     }
   }
 
-  /** Stop a quiz whose card is no longer on screen. */
-  private endQuiz(): void {
-    this.quiz?.cancel();
-    this.quiz = undefined;
-    this.pendingRating = undefined;
-  }
-
   /** Fetch the word's definition, or hand back the copy this session already has. */
   private withDefinition(
     card: ReviewCard,
@@ -378,16 +228,12 @@ export class FlashcardManager {
 
   /** A lookup that returns after the reader has moved on must not redraw the card. */
   private isCurrent(card: ReviewCard): boolean {
-    return (
-      getCurrentWord(this.document) === card.word &&
-      getCurrentDirection(this.document) === card.direction
-    );
+    return getCurrentWord(this.document) === card.word;
   }
 
   private setupButtons(): void {
     const actions: ReadonlyArray<[string, () => void]> = [
       [ELEMENT_IDS.showAnswerBtn, () => this.showAnswer()],
-      [ELEMENT_IDS.writingNextBtn, () => this.advanceWriting()],
       [ELEMENT_IDS.reviewAgainBtn, () => this.restartSession()],
       [ELEMENT_IDS.knowBtn, () => this.retireCurrentWord()],
       [ELEMENT_IDS.undoRetireBtn, () => this.undoRetire()],
@@ -404,11 +250,8 @@ export class FlashcardManager {
 
     renderBackLoading(this.document);
 
-    const listening = card.direction === 'listening';
-    const heard = listening && this.listening ? { heard: this.listening } : {};
-
     const mixups = {
-      words: partnersOf(card.word, this.statistics, this.capabilities).slice(0, MAX_MIXUPS),
+      words: partnersOf(card.word, this.statistics, this.confusables).slice(0, MAX_MIXUPS),
       onPick: (other: string) => {
         if (!this.isCurrent(card)) return;
         this.recordConfusion(card.word, other);
@@ -417,8 +260,8 @@ export class FlashcardManager {
     };
 
     this.withDefinition(card, definition => {
-      if (definition) renderBack(this.document, card, definition, { ...heard, display: this.settings, mixups });
-      else renderBackError(this.document, listening ? card.word : undefined);
+      if (definition) renderBack(this.document, card, definition, { display: this.settings, mixups });
+      else renderBackError(this.document);
       this.priceRatings(card);
     });
   }
@@ -427,26 +270,15 @@ export class FlashcardManager {
   private priceRatings(card: ReviewCard): void {
     const now = Date.now();
     const stat = this.statistics[card.word];
-    const progress = stat ? progressFor(stat, card.direction) : undefined;
-
-    renderRatingIntervals(this.document, previewSchedule(progress, new Date(now)), now);
+    renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now)), now);
   }
 
   /** The card on screen, rebuilt from the session so its context travels with it. */
   private currentCard(): ReviewCard | undefined {
     const word = getCurrentWord(this.document);
-    const direction = getCurrentDirection(this.document);
-    if (!word || !direction) return undefined;
+    if (!word) return undefined;
 
-    return this.sessionCards.find(card => card.word === word && card.direction === direction);
-  }
-
-  /** Submit the grade the quiz measured. The reader has no say in it. */
-  private advanceWriting(): void {
-    const rating = this.pendingRating;
-    if (!rating) return;
-
-    this.rate(rating);
+    return this.sessionCards.find(card => card.word === word);
   }
 
   private setupRatingButtons(): void {
@@ -485,33 +317,10 @@ export class FlashcardManager {
       return true;
     }
 
-    // Replaying is offered on both faces: the answer is easier to learn from
-    // with the sound heard against the word it turned out to be.
-    if ((key === 'r' || key === 'R') && getCurrentDirection(this.document) === 'listening') {
-      this.replay();
-      return true;
-    }
-
-    // A finished writing quiz has already been graded, so the only key it
-    // takes is the one that moves on.
-    if (isWritingAnswerVisible(this.document)) {
-      if (!ADVANCE_KEYS.includes(key)) return false;
-      this.advanceWriting();
-      return true;
-    }
-
     if (isAnswerVisible(this.document)) {
       const rating = RATING_KEYS[key] ?? (ADVANCE_KEYS.includes(key) ? DEFAULT_RATING : undefined);
       if (!rating) return false;
       this.rate(rating);
-      return true;
-    }
-
-    if (isContrastPending(this.document)) {
-      const option = RATING_KEYS[key] ? getContrastOptions(this.document)[Number(key) - 1] : undefined;
-      const card = this.currentCard();
-      if (!option || !card) return false;
-      this.pickContrast(card, option);
       return true;
     }
 
@@ -533,10 +342,9 @@ export class FlashcardManager {
       this.correctCount++;
     }
 
-    const key = cardKey(card);
-    if (!this.scheduled.has(key)) {
-      this.scheduled.add(key);
-      void this.client.updateFlashcard(card.word, rating, card.direction).catch(() => {});
+    if (!this.scheduled.has(card.word)) {
+      this.scheduled.add(card.word);
+      void this.client.updateFlashcard(card.word, rating).catch(() => {});
     }
 
     this.showNextCard();
@@ -560,7 +368,7 @@ export class FlashcardManager {
     this.dismissRetired();
     void this.client.setWordStatus(card.word, { suppressed: true }).catch(() => {});
 
-    // Its other cards are owed no answer either, and a retired word must not
+    // Its requeued appearances are owed no answer either, and a retired word must not
     // come back through the restart the finished screen offers.
     this.retired = {
       word: card.word,
@@ -579,7 +387,7 @@ export class FlashcardManager {
 
   /**
    * Put back the word the last press buried. Retiring is one keystroke and
-   * takes every card the word owns with it, which is a lot to lose to a
+   * takes the word out of review, which is a lot to lose to a
    * mistyped rating.
    */
   private undoRetire(): void {

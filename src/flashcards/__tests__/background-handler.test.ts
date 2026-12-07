@@ -49,29 +49,9 @@ describe('flashcard background-handler update_flashcard', () => {
     vi.mocked(mutateStatistics).mockReset();
   });
 
-  it('writes a recognition rating to the original flashcard field', async () => {
-    const stats = await applied(
-      { type: 'update_flashcard', word: '你好', rating: 'good', direction: 'recognition' },
-      TRACKED,
-    );
-
-    expect(stats['你好']!.flashcard?.reviews).toBe(1);
-    expect(stats['你好']!.production).toBeUndefined();
-  });
-
-  it('treats a rating with no direction as a recognition one', async () => {
+  it('writes the rating to the word\'s card', async () => {
     const stats = await applied({ type: 'update_flashcard', word: '你好', rating: 'good' }, TRACKED);
     expect(stats['你好']!.flashcard?.reviews).toBe(1);
-  });
-
-  it('keeps each direction on its own schedule', async () => {
-    const stats = await applied(
-      { type: 'update_flashcard', word: '你好', rating: 'good', direction: 'production' },
-      TRACKED,
-    );
-
-    expect(stats['你好']!.production?.reviews).toBe(1);
-    expect(stats['你好']!.flashcard).toBeUndefined();
   });
 
   it('counts correct answers for the accuracy the stats page reports', async () => {

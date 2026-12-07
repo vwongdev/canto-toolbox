@@ -104,13 +104,13 @@ describe('PopupStorageClient', () => {
       expect(written['字0']).toBeUndefined();
     });
 
-    it('ranks a word reviewed in any direction above an unreviewed one', async () => {
+    it('ranks a reviewed word above an unreviewed one', async () => {
       const stats = crowdedStatistics();
       stats['造句'] = {
         count: 1,
         firstSeen: 1,
         lastSeen: 2,
-        production: { reviews: 2, consecutiveCorrect: 1, lastReviewed: 5000 },
+        flashcard: { reviews: 2, consecutiveCorrect: 1, lastReviewed: 5000 },
       };
 
       const written = await flush(stats);

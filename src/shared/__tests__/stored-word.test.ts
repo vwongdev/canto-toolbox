@@ -24,11 +24,6 @@ const everyField: WordStatistics = {
   firstSeen: 1750000000000,
   lastSeen: 1760000000000,
   flashcard: card,
-  production: { reviews: 1, consecutiveCorrect: 0 },
-  listening: { reviews: 2, consecutiveCorrect: 1, lastRating: 'again' },
-  contrast: card,
-  components: card,
-  writing: card,
   contexts: [
     { text: '我在學習', seen: 1 },
     { text: '學習中文', seen: 2, source: { url: 'https://example.com/a' } },
@@ -37,8 +32,6 @@ const everyField: WordStatistics = {
   context: '舊的例句',
   rank: 1234,
   confusedWith: { 學問: 2 },
-  decomposable: true,
-  writable: false,
   suppressed: true,
   pinned: false,
   statusAt: 1755000000000,
@@ -65,11 +58,20 @@ describe('stored word encoding', () => {
     expect(roundTrip(entry)).toEqual(entry);
   });
 
-  it('takes a third of the bytes plain JSON did for a reviewed word', () => {
+  it('drops the schedules and flags of card types the deck no longer has', () => {
+    const base = { count: 1, firstSeen: 1, lastSeen: 2 };
+    const encoded = { n: 1, f: 1, l: 2, p: [1, 0, null, null, null], g: [1, 0, null, null, null], d: 1, b: 0 };
+    const legacy = { ...base, production: card, writing: card, decomposable: true, writable: false };
+
+    expect(decodeWord(encoded)).toEqual(base);
+    expect(encodeWord(legacy as unknown as WordStatistics)).toEqual({ n: 1, f: 1, l: 2 });
+  });
+
+  it('takes under half the bytes plain JSON did for a reviewed word', () => {
     const synced = { ...everyField };
     delete synced.contexts;
     delete synced.context;
     const compact = JSON.stringify(encodeWord(synced)).length;
-    expect(compact * 3).toBeLessThan(JSON.stringify(synced).length);
+    expect(compact * 2).toBeLessThan(JSON.stringify(synced).length);
   });
 });

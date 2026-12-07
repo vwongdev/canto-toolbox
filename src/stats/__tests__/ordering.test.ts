@@ -40,15 +40,6 @@ describe('sortWords', () => {
     expect(sortWords(Object.keys(due), due, 'due')).toEqual(['早', '晚', '沒有']);
   });
 
-  it('takes the soonest card a word carries', () => {
-    const due: Statistics = {
-      兩張: { ...scheduled(900), production: scheduled(50).flashcard! },
-      一張: scheduled(100),
-    };
-
-    expect(sortWords(Object.keys(due), due, 'due')).toEqual(['兩張', '一張']);
-  });
-
   it('leaves the array it was given untouched', () => {
     const words = Object.keys(stats);
     sortWords(words, stats, 'frequency');

@@ -1,9 +1,9 @@
 import type { DefinitionResult, DictionaryEntry } from './types.js';
 
 /**
- * A short English gloss for a word, used where the meaning has to stand in for
- * the word itself — the front of a production card, where showing the whole
- * definition block would hand over the pronunciation too.
+ * A short English gloss for a word, used where the meaning has to fit on one
+ * line beside the word — a search result, where the whole definition block
+ * would not fit.
  */
 
 /** Senses kept before the gloss stops being a prompt and starts being a list. */
@@ -11,7 +11,7 @@ const MAX_SENSES = 3;
 
 /**
  * CC-CEDICT carries the pronunciation inside some senses ("see 你好[ni3 hao3]"),
- * and a cross-reference gives the answer away on a production card.
+ * and a cross-reference is noise in a one-line gloss.
  */
 const CROSS_REFERENCE = /\[[^\]]*\]/g;
 

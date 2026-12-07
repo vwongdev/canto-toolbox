@@ -52,10 +52,3 @@
   color: t.$color-primary;
   font-weight: 600;
 }
-
-// The gap on a cloze prompt: visible enough to count the hidden characters,
-// quiet enough not to read as text of its own.
-.context-blank {
-  color: t.$color-primary;
-  letter-spacing: 0.1em;
-}

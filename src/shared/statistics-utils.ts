@@ -1,7 +1,6 @@
 import type {
   FlashcardProgress,
   FlashcardStage,
-  ReviewDirection,
   Statistics,
   WordStatistics,
   WordStatus,
@@ -97,79 +96,20 @@ export function getFlashcardStage(
  * the same way on both.
  */
 export function isKnown(stat: WordStatistics, now: Date = new Date()): boolean {
-  if (stat.suppressed) {
-    for (const progress of schedulesOf(stat)) {
-      if (isLeech(progress)) return false;
-    }
-    return true;
-  }
+  if (stat.suppressed) return !(stat.flashcard && isLeech(stat.flashcard));
 
   const stage = getFlashcardStage(stat, now);
   return stage === 'familiar' || stage === 'mastered';
 }
 
-/**
- * Where each direction's schedule is stored. Recognition keeps the original
- * `flashcard` key so decks recorded before there were other directions read
- * back unchanged.
- */
-export const DIRECTION_FIELD: Readonly<Record<ReviewDirection, keyof WordStatistics>> = {
-  recognition: 'flashcard',
-  production: 'production',
-  listening: 'listening',
-  contrast: 'contrast',
-  components: 'components',
-  writing: 'writing',
-};
-
-/** Every schedule a word carries, in the order cards are introduced. */
-export const DIRECTION_KEYS = ['flashcard', 'production', 'listening', 'contrast', 'components', 'writing'] as const;
-
-export function progressFor(
-  stat: WordStatistics,
-  direction: ReviewDirection,
-): FlashcardProgress | undefined {
-  return stat[DIRECTION_FIELD[direction]] as FlashcardProgress | undefined;
-}
-
-/**
- * Every schedule the word actually carries. Four call sites used to walk the
- * direction fields themselves to take a minimum or a maximum of one property;
- * they differ only in which property and which way, so the walk lives here and
- * they keep the part that is theirs.
- */
-export function* schedulesOf(stat: WordStatistics): Generator<FlashcardProgress> {
-  for (const key of DIRECTION_KEYS) {
-    const progress = stat[key];
-    if (progress) yield progress;
-  }
-}
-
-/** The extreme of one property across the word's schedules, or undefined if none has it. */
-function acrossSchedules(
-  stat: WordStatistics,
-  value: (progress: FlashcardProgress) => number | undefined,
-  pick: (a: number, b: number) => number,
-): number | undefined {
-  let chosen: number | undefined;
-
-  for (const progress of schedulesOf(stat)) {
-    const candidate = value(progress);
-    if (candidate === undefined) continue;
-    chosen = chosen === undefined ? candidate : pick(chosen, candidate);
-  }
-
-  return chosen;
-}
-
-/** When any of the word's cards was last answered, or undefined if none was. */
+/** When the word's card was last answered, or undefined if it never was. */
 export function lastReviewedAt(stat: WordStatistics): number | undefined {
-  return acrossSchedules(stat, progress => progress.lastReviewed ?? 0, Math.max);
+  return stat.flashcard && (stat.flashcard.lastReviewed ?? 0);
 }
 
-/** When the soonest of the word's cards is next due, or undefined if none is scheduled. */
+/** When the word's card is next due, or undefined if it is not scheduled. */
 export function nextDueAt(stat: WordStatistics): number | undefined {
-  return acrossSchedules(stat, progress => progress.srs?.due, Math.min);
+  return stat.flashcard?.srs?.due;
 }
 
 function mergeFlashcardProgress(
@@ -229,11 +169,9 @@ function mergeWord(sync: WordStatistics, local: WordStatistics): WordStatistics 
     lastSeen: Math.max(sync.lastSeen, local.lastSeen),
   };
 
-  for (const key of DIRECTION_KEYS) {
-    const progress = mergeFlashcardProgress(sync[key], local[key]);
-    if (progress) merged[key] = progress;
-    else delete merged[key];
-  }
+  const flashcard = mergeFlashcardProgress(sync.flashcard, local.flashcard);
+  if (flashcard) merged.flashcard = flashcard;
+  else delete merged.flashcard;
 
   // Sentences from both areas, or a backup, are all ones the word was met in,
   // so they are pooled rather than one side's list winning. A single legacy

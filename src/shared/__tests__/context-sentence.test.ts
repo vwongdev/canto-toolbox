@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { createContextList, createContextSentence, CLOZE_BLANK } from '../context-sentence.js';
+import { createContextList, createContextSentence } from '../context-sentence.js';
 
 describe('createContextSentence', () => {
   it('renders the sentence with the word marked', () => {
@@ -20,17 +20,6 @@ describe('createContextSentence', () => {
     expect(el.querySelectorAll('.context-word')).toHaveLength(3);
   });
 
-  it('hides the word behind a gap when blanked', () => {
-    const el = createContextSentence('謝謝', '真的很謝謝你', { blank: true });
-
-    expect(el.textContent).not.toContain('謝謝');
-    expect(el.querySelector('.context-blank')?.textContent).toBe(CLOZE_BLANK.repeat(2));
-  });
-
-  it('sizes the gap to the hidden word', () => {
-    const el = createContextSentence('中國人', '我是中國人', { blank: true });
-    expect(el.querySelector('.context-blank')?.textContent).toHaveLength(3);
-  });
 
   it('takes a caller-supplied label', () => {
     const el = createContextSentence('好', '你好', { label: 'Fill the gap' });

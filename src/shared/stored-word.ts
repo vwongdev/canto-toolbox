@@ -30,16 +30,9 @@ const SOURCE_FIELDS = new Set(['url', 'title']);
 
 const CARDS = {
   flashcard: 'r',
-  production: 'p',
-  listening: 'h',
-  contrast: 'x',
-  components: 'k',
-  writing: 'g',
 } as const;
 
 const FLAGS = {
-  decomposable: 'd',
-  writable: 'b',
   suppressed: 'u',
   pinned: 'i',
 } as const;
@@ -59,6 +52,22 @@ const OTHERS = {
 } as const;
 
 const SHORT_NAMES = new Map<string, string>(Object.entries({ ...CARDS, ...FLAGS, ...NUMBERS, ...OTHERS }));
+
+/**
+ * The schedules and flags of card types the deck no longer has, by long and
+ * short name. They are dropped on the way through rather than carried forever
+ * as fields nothing reads, so the short names must not be reused.
+ */
+const RETIRED_FIELDS = {
+  production: 'p',
+  listening: 'h',
+  contrast: 'x',
+  components: 'k',
+  writing: 'g',
+  decomposable: 'd',
+  writable: 'b',
+} as const;
+const RETIRED_SHORT_NAMES = new Set<string>(Object.values(RETIRED_FIELDS));
 
 type Encoded = Record<string, unknown>;
 
@@ -133,7 +142,7 @@ function decodeContext(value: unknown): ContextSighting {
 export function encodeWord(entry: WordStatistics): Encoded {
   const encoded: Encoded = {};
   for (const [field, value] of Object.entries(entry)) {
-    if (value === undefined) continue;
+    if (value === undefined || field in RETIRED_FIELDS) continue;
     const short = SHORT_NAMES.get(field);
     if (short === undefined) {
       encoded[field] = value;
@@ -155,6 +164,7 @@ const LONG_NAMES = new Map([...SHORT_NAMES].map(([field, short]) => [short, fiel
 export function decodeWord(encoded: Encoded): WordStatistics {
   const entry: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(encoded)) {
+    if (RETIRED_SHORT_NAMES.has(key)) continue;
     const field = LONG_NAMES.get(key);
     if (field === undefined) entry[key] = value;
     else if (field in CARDS) entry[field] = decodeCard(value);

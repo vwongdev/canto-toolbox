@@ -162,29 +162,21 @@ describe('mergeStatistics', () => {
     expect(result['好']!.suppressed).toBe(true);
   });
 
-  it('keeps the most recent progress of each direction independently', () => {
+  it('keeps the most recent progress from either side', () => {
     const early = { reviews: 1, consecutiveCorrect: 1, lastReviewed: 100 };
     const late = { reviews: 4, consecutiveCorrect: 4, lastReviewed: 900 };
 
-    const result = mergeStatistics(
-      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: late, production: early } },
-      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: early, production: late } }
+    const fromSync = mergeStatistics(
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: late } },
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: early } }
+    );
+    const fromLocal = mergeStatistics(
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: early } },
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: late } }
     );
 
-    expect(result['好']!.flashcard).toEqual(late);
-    expect(result['好']!.production).toEqual(late);
-  });
-
-  it('keeps the most recent listening progress', () => {
-    const early = { reviews: 1, consecutiveCorrect: 1, lastReviewed: 100 };
-    const late = { reviews: 4, consecutiveCorrect: 4, lastReviewed: 900 };
-
-    const result = mergeStatistics(
-      { 好: { count: 1, firstSeen: 1, lastSeen: 2, listening: late } },
-      { 好: { count: 1, firstSeen: 1, lastSeen: 2, listening: early } }
-    );
-
-    expect(result['好']!.listening).toEqual(late);
+    expect(fromSync['好']!.flashcard).toEqual(late);
+    expect(fromLocal['好']!.flashcard).toEqual(late);
   });
 
   it('keeps the higher tally of each mix-up from either side', () => {
@@ -234,39 +226,14 @@ describe('lastReviewedAt and nextDueAt', () => {
     expect(nextDueAt(base)).toBeUndefined();
   });
 
-  it('takes the latest review across directions', () => {
-    const stat = { ...base, flashcard: withSrs(50, 100), production: withSrs(900, 700) };
-    expect(lastReviewedAt(stat)).toBe(700);
-  });
-
-  it('takes the soonest due date across directions', () => {
-    const stat = { ...base, flashcard: withSrs(900, 100), production: withSrs(50, 700) };
-    expect(nextDueAt(stat)).toBe(50);
-  });
-
-  it('walks the writing schedule alongside the others', () => {
-    // DIRECTION_KEYS is a hand-written list, so a direction missing from it
-    // would be silently skipped by every aggregate rather than fail to build.
-    const stat = { ...base, flashcard: withSrs(900, 100), writing: withSrs(50, 700) };
-
-    expect(nextDueAt(stat)).toBe(50);
-    expect(lastReviewedAt(stat)).toBe(700);
-  });
-
-  it('walks the listening schedule alongside the others', () => {
-    const stat = { ...base, flashcard: withSrs(900, 100), listening: withSrs(50, 700) };
-
-    expect(nextDueAt(stat)).toBe(50);
-    expect(lastReviewedAt(stat)).toBe(700);
+  it('reads both off the card', () => {
+    const stat = { ...base, flashcard: withSrs(900, 100) };
+    expect(nextDueAt(stat)).toBe(900);
+    expect(lastReviewedAt(stat)).toBe(100);
   });
 
   it('counts a schedule that has never been reviewed as reviewed at zero', () => {
     expect(lastReviewedAt({ ...base, flashcard: { reviews: 0, consecutiveCorrect: 0 } })).toBe(0);
-  });
-
-  it('ignores a direction with progress but no schedule when taking the due date', () => {
-    const stat = { ...base, flashcard: { reviews: 1, consecutiveCorrect: 1 }, production: withSrs(50, 700) };
-    expect(nextDueAt(stat)).toBe(50);
   });
 });
 
@@ -367,7 +334,7 @@ describe('isKnown', () => {
   });
 
   it('does not count a word buried as a leech', () => {
-    const leech = word({ suppressed: true, production: progress({ lapses: LEECH_LAPSES }) });
+    const leech = word({ suppressed: true, flashcard: progress({ lapses: LEECH_LAPSES }) });
     expect(isKnown(leech, now)).toBe(false);
   });
 });

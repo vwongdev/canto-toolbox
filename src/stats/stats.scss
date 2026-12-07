@@ -1035,7 +1035,7 @@ body.is-searching {
   .activity-cell:last-of-type { margin-right: t.$space-1; }
 }
 
-// A labelled bar per row: retention per card, coverage per band.
+// A labelled bar per row: coverage per band.
 .meter-row {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) auto;

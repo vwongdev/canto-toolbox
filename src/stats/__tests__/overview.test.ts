@@ -49,14 +49,6 @@ describe('summarise', () => {
     expect(summarise(stats, NOW).dueNow).toBe(1);
   });
 
-  it('counts every direction separately', () => {
-    const stats: Statistics = {
-      你好: word({ flashcard: progress(-HOUR_MS), production: progress(-HOUR_MS) }),
-    };
-
-    expect(summarise(stats, NOW).dueNow).toBe(2);
-  });
-
   it('includes what is already owed in the day ahead', () => {
     const stats: Statistics = {
       現在: word({ flashcard: progress(-HOUR_MS) }),

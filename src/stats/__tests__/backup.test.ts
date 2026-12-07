@@ -36,9 +36,8 @@ const STATISTICS: Statistics = {
     rank: 520,
     pinned: true,
     flashcard: REVIEWED,
-    production: { reviews: 1, consecutiveCorrect: 1, lastReviewed: 1_699_000_000_000 },
   },
-  好: { count: 2, firstSeen: 1, lastSeen: 2, decomposable: true, writable: true, suppressed: true },
+  好: { count: 2, firstSeen: 1, lastSeen: 2, suppressed: true },
 };
 
 function envelope(overrides: Record<string, unknown>): string {
@@ -105,16 +104,16 @@ describe('parseBackup', () => {
     );
   });
 
-  it('checks the schedule inside a review direction', () => {
+  it('checks the schedule inside the card', () => {
     const flashcard = { ...REVIEWED, srs: { ...REVIEWED.srs, due: null } };
     const statistics = { 你好: { ...STATISTICS['你好'], flashcard } };
     expect(rejection(envelope({ statistics }))).toMatch(/\(flashcard\.srs\.due\)/);
   });
 
   it('rejects a rating the scheduler does not know', () => {
-    const production = { reviews: 1, consecutiveCorrect: 0, lastRating: 'meh' };
-    const statistics = { 你好: { ...STATISTICS['你好'], production } };
-    expect(rejection(envelope({ statistics }))).toMatch(/\(production\.lastRating\)/);
+    const flashcard = { reviews: 1, consecutiveCorrect: 0, lastRating: 'meh' };
+    const statistics = { 你好: { ...STATISTICS['你好'], flashcard } };
+    expect(rejection(envelope({ statistics }))).toMatch(/\(flashcard\.lastRating\)/);
   });
 
   it('reads both the single sentence of an old backup and the list of a new one', () => {

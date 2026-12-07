@@ -1,4 +1,3 @@
-import { schedulesOf } from '../shared/statistics-utils.js';
 import type { Statistics } from '../shared/types.js';
 
 /**
@@ -43,21 +42,22 @@ export function summarise(statistics: Statistics, now: number = Date.now()): Stu
       continue;
     }
 
-    for (const progress of schedulesOf(stat)) {
-      const due = progress.srs?.due;
-      if (due !== undefined) {
-        if (due <= now) overview.dueNow++;
-        if (due <= now + DAY_MS) overview.dueToday++;
-      }
+    const progress = stat.flashcard;
+    if (!progress) continue;
 
-      overview.reviews += progress.reviews;
+    const due = progress.srs?.due;
+    if (due !== undefined) {
+      if (due <= now) overview.dueNow++;
+      if (due <= now + DAY_MS) overview.dueToday++;
+    }
 
-      // Reviews recorded before answers were counted have no correct tally;
-      // including them would report an accuracy that is merely old.
-      if (progress.correct !== undefined) {
-        reviewed += progress.reviews;
-        correct += progress.correct;
-      }
+    overview.reviews += progress.reviews;
+
+    // Reviews recorded before answers were counted have no correct tally;
+    // including them would report an accuracy that is merely old.
+    if (progress.correct !== undefined) {
+      reviewed += progress.reviews;
+      correct += progress.correct;
     }
   }
 

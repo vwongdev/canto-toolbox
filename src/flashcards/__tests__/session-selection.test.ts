@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextReviewAt, selectSession, type SessionLimits } from '../session.js';
+import { nextReviewAt, partnersOf, selectSession, type SessionLimits } from '../session.js';
 import { MIN_COUNT } from '../../shared/statistics-utils.js';
 import type { Statistics, WordStatistics } from '../../shared/types.js';
 
@@ -31,15 +31,15 @@ function scheduled(dueOffsetMs: number): WordStatistics {
   return { ...tracked(1), flashcard: srs(dueOffsetMs) };
 }
 
-/** The words a session offers, in order, ignoring which card each one is. */
+/** The words a session offers, in order. */
 function words(stats: Statistics, now = NOW, limits?: SessionLimits): string[] {
-  return selectSession(stats, now, {}, limits).map(card => card.word);
+  return selectSession(stats, now, limits).map(card => card.word);
 }
 
 describe('selectSession', () => {
-  it('excludes words whose every card is scheduled ahead', () => {
+  it('excludes words scheduled ahead', () => {
     const stats: Statistics = {
-      你好: { ...tracked(1), flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
+      你好: { ...tracked(1), flashcard: srs(HOUR_MS) },
     };
     expect(selectSession(stats, NOW)).toEqual([]);
   });
@@ -47,7 +47,7 @@ describe('selectSession', () => {
   it('includes words whose due date has passed', () => {
     const stats: Statistics = { 你好: scheduled(-HOUR_MS) };
     expect(selectSession(stats, NOW)).toEqual([
-      { word: '你好', direction: 'recognition' },
+      { word: '你好' },
     ]);
   });
 
@@ -133,7 +133,7 @@ describe('selectSession', () => {
       const stats: Statistics = {};
       for (let i = 0; i < 30; i++) stats[`字${i}`] = tracked(5);
 
-      expect(selectSession(stats, NOW, {}, limits)).toHaveLength(2);
+      expect(selectSession(stats, NOW, limits)).toHaveLength(2);
     });
 
     it('fills the session with due reviews up to the reader\'s size before any new word', () => {
@@ -178,222 +178,34 @@ describe('selectSession', () => {
   });
 });
 
-describe('selectSession card directions', () => {
-  it('introduces production once recognition has left its learning steps', () => {
-    const stats: Statistics = { 你好: { ...tracked(5), flashcard: srs(HOUR_MS) } };
-
-    expect(selectSession(stats, NOW)).toEqual([
-      { word: '你好', direction: 'production' },
-    ]);
-  });
-
-  it('withholds production while recognition is still being learned', () => {
-    const stats: Statistics = { 你好: { ...tracked(5), flashcard: srs(HOUR_MS, 1) } };
-    expect(selectSession(stats, NOW)).toEqual([]);
-  });
-
-  it('introduces a components card only for a decomposable character', () => {
-    const withParts: Statistics = {
-      好: { ...tracked(5), decomposable: true, flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
-    };
-    const withoutParts: Statistics = {
-      好: { ...tracked(5), flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
-    };
-
-    expect(selectSession(withParts, NOW)).toEqual([{ word: '好', direction: 'components' }]);
-    expect(selectSession(withoutParts, NOW)).toEqual([]);
-  });
-
-  it('introduces a writing card only for a character with stroke data', () => {
-    const base = { ...tracked(5), flashcard: srs(HOUR_MS), production: srs(HOUR_MS) };
-    const withStrokes: Statistics = { 好: { ...base, writable: true } };
-    const withoutStrokes: Statistics = { 好: { ...base } };
-
-    expect(selectSession(withStrokes, NOW)).toEqual([{ word: '好', direction: 'writing' }]);
-    expect(selectSession(withoutStrokes, NOW)).toEqual([]);
-  });
-
-  it('does not treat a decomposable character as writable', () => {
-    // Stroke data and named parts come from different files, and a character
-    // can have either without the other.
+describe('partnersOf', () => {
+  it('lists recorded mix-ups before dictionary lookalikes', () => {
     const stats: Statistics = {
-      好: { ...tracked(5), decomposable: true, flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
+      清: { ...tracked(5), confusedWith: { 請: 1 } },
+      晴: tracked(1),
+      請: tracked(1),
     };
-
-    expect(selectSession(stats, NOW)).toEqual([{ word: '好', direction: 'components' }]);
+    expect(partnersOf('清', stats, { 清: ['晴'] })).toEqual(['請', '晴']);
   });
 
-  it('introduces writing after the other three directions', () => {
-    const stats: Statistics = {
-      好: {
-        ...tracked(5),
-        decomposable: true,
-        writable: true,
-        flashcard: srs(HOUR_MS),
-        production: srs(HOUR_MS),
-        components: srs(HOUR_MS),
-      },
-    };
-
-    expect(selectSession(stats, NOW)).toEqual([{ word: '好', direction: 'writing' }]);
-  });
-
-  it('withholds writing while recognition is still being learned', () => {
-    const stats: Statistics = {
-      好: { ...tracked(5), writable: true, flashcard: srs(HOUR_MS, 1) },
-    };
-
-    expect(selectSession(stats, NOW)).toEqual([]);
-  });
-
-  it('answers a due writing card', () => {
-    const stats: Statistics = {
-      好: {
-        ...tracked(5),
-        writable: true,
-        flashcard: srs(HOUR_MS),
-        production: srs(HOUR_MS),
-        components: srs(HOUR_MS),
-        writing: srs(-HOUR_MS),
-      },
-    };
-
-    expect(selectSession(stats, NOW)).toEqual([{ word: '好', direction: 'writing' }]);
-  });
-
-  it('offers a word only once per session, taking the most overdue card', () => {
-    const stats: Statistics = {
-      你好: {
-        ...tracked(5),
-        flashcard: srs(-HOUR_MS),
-        production: srs(-100 * HOUR_MS),
-      },
-    };
-
-    expect(selectSession(stats, NOW)).toEqual([
-      { word: '你好', direction: 'production' },
-    ]);
-  });
-
-  it('answers a due card before introducing a new direction of the same word', () => {
-    const stats: Statistics = { 你好: { ...tracked(5), flashcard: srs(-HOUR_MS) } };
-
-    expect(selectSession(stats, NOW)).toEqual([
-      { word: '你好', direction: 'recognition' },
-    ]);
-  });
-});
-
-describe('selectSession listening cards', () => {
-  const LISTENING = { listening: true };
-
-  it('introduces listening after production when a voice can play it', () => {
-    const stats: Statistics = {
-      你好: { ...tracked(5), flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
-    };
-
-    expect(selectSession(stats, NOW, LISTENING)).toEqual([
-      { word: '你好', direction: 'listening' },
-    ]);
-  });
-
-  it('introduces listening before components', () => {
-    const stats: Statistics = {
-      好: { ...tracked(5), decomposable: true, flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
-    };
-
-    expect(selectSession(stats, NOW, LISTENING)).toEqual([{ word: '好', direction: 'listening' }]);
-  });
-
-  it('withholds listening while recognition is still being learned', () => {
-    const stats: Statistics = { 你好: { ...tracked(5), flashcard: srs(HOUR_MS, 1) } };
-    expect(selectSession(stats, NOW, LISTENING)).toEqual([]);
-  });
-
-  it('never introduces listening without a voice', () => {
-    const stats: Statistics = {
-      你好: { ...tracked(5), flashcard: srs(HOUR_MS), production: srs(HOUR_MS) },
-    };
-
-    expect(selectSession(stats, NOW)).toEqual([]);
-  });
-
-  it('answers a due listening card', () => {
-    const stats: Statistics = {
-      你好: { ...tracked(5), flashcard: srs(HOUR_MS), production: srs(HOUR_MS), listening: srs(-HOUR_MS) },
-    };
-
-    expect(selectSession(stats, NOW, LISTENING)).toEqual([
-      { word: '你好', direction: 'listening' },
-    ]);
-  });
-
-  it('passes over a due listening card it cannot play for the word’s other cards', () => {
-    // The overdue listening card would otherwise win the word's one slot and
-    // then have nothing to play it with.
-    const stats: Statistics = {
-      你好: {
-        ...tracked(5),
-        flashcard: srs(-HOUR_MS),
-        production: srs(HOUR_MS),
-        listening: srs(-100 * HOUR_MS),
-      },
-    };
-
-    expect(selectSession(stats, NOW)).toEqual([{ word: '你好', direction: 'recognition' }]);
-  });
-});
-
-describe('selectSession contrast cards', () => {
-  const CONFUSABLES = { confusables: { 清: ['晴'] } };
-  const readied = (extra: Partial<WordStatistics> = {}): WordStatistics => ({
-    ...tracked(5),
-    flashcard: srs(HOUR_MS),
-    production: srs(HOUR_MS),
-    ...extra,
-  });
-
-  it('introduces contrast once the word has a lookalike in the deck', () => {
-    const stats: Statistics = { 清: readied(), 晴: { ...tracked(1) } };
-    expect(selectSession(stats, NOW, CONFUSABLES)).toEqual([{ word: '清', direction: 'contrast' }]);
-  });
-
-  it('draws on a recorded mix-up without the dictionary', () => {
-    const stats: Statistics = { 清: readied({ confusedWith: { 晴: 1 } }), 晴: { ...tracked(1) } };
-    expect(selectSession(stats, NOW)).toEqual([{ word: '清', direction: 'contrast' }]);
-  });
-
-  it('offers no contrast when every lookalike is retired', () => {
-    const stats: Statistics = { 清: readied(), 晴: { ...tracked(1), suppressed: true } };
-    expect(selectSession(stats, NOW, CONFUSABLES)).toEqual([]);
-  });
-
-  it('withholds contrast while recognition is still being learned', () => {
-    const stats: Statistics = {
-      清: { ...tracked(5), flashcard: srs(HOUR_MS, 1) },
-      晴: { ...tracked(1) },
-    };
-    expect(selectSession(stats, NOW, CONFUSABLES).map(card => card.direction)).not.toContain('contrast');
+  it('leaves out retired and untracked words', () => {
+    const stats: Statistics = { 清: tracked(5), 晴: { ...tracked(1), suppressed: true } };
+    expect(partnersOf('清', stats, { 清: ['晴', '情'] })).toEqual([]);
   });
 });
 
 describe('nextReviewAt', () => {
-  it('leaves out a contrast card with nothing left to contrast with', () => {
+  it('takes the soonest review, retired words aside', () => {
     const stats: Statistics = {
-      清: { ...tracked(5), flashcard: srs(HOUR_MS), contrast: srs(-HOUR_MS) },
+      早: { ...scheduled(-HOUR_MS), suppressed: true },
+      中: scheduled(2 * HOUR_MS),
+      晚: scheduled(HOUR_MS),
+      新: tracked(5),
     };
-
     expect(nextReviewAt(stats)).toBe(NOW + HOUR_MS);
   });
 
-  it('leaves out a listening card this page cannot play', () => {
-    // Otherwise the empty screen would promise a review that is already
-    // overdue and will never be shown.
-    const stats: Statistics = {
-      你好: { ...tracked(5), flashcard: srs(HOUR_MS), listening: srs(-HOUR_MS) },
-    };
-
-    expect(nextReviewAt(stats)).toBe(NOW + HOUR_MS);
-    expect(nextReviewAt(stats, { listening: true })).toBe(NOW - HOUR_MS);
+  it('is undefined with nothing scheduled', () => {
+    expect(nextReviewAt({ 新: tracked(5) })).toBeUndefined();
   });
 });

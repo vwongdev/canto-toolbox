@@ -14,8 +14,6 @@ export interface WordDetails {
   /** The page `context` was read on, as the content script reported it. */
   source?: ContextSource;
   rank?: number;
-  decomposable?: boolean;
-  writable?: boolean;
   /** The reader asked for this word outright rather than dwelling on it. */
   pinned?: boolean;
 }
@@ -118,8 +116,6 @@ export class PopupStorageClient implements PopupStorage {
       ...(context && { context: context.slice(0, MAX_CONTEXT_CHARS) }),
       ...(source && { source }),
       ...(details.rank !== undefined && { rank: details.rank }),
-      ...(details.decomposable !== undefined && { decomposable: details.decomposable }),
-      ...(details.writable !== undefined && { writable: details.writable }),
     });
   }
 
@@ -172,11 +168,9 @@ export class PopupStorageClient implements PopupStorage {
           delete entry.context;
         }
 
-        // None of these change, but writing them on every sighting backfills
-        // words tracked before they were recorded.
+        // The rank never changes, but writing it on every sighting backfills
+        // words tracked before it was recorded.
         if (seen?.rank !== undefined) entry.rank = seen.rank;
-        if (seen?.decomposable !== undefined) entry.decomposable = seen.decomposable;
-        if (seen?.writable !== undefined) entry.writable = seen.writable;
 
         // Only a decision changes a word's status. A dwell is a sighting, so it
         // never undoes a Known pressed a moment earlier; pressing Known again,

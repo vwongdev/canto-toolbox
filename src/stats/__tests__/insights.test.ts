@@ -5,11 +5,9 @@ import {
   bandCoverage,
   currentStreak,
   forecast,
-  retentionByDirection,
   BAND_SIZES,
 } from '../insights.js';
 import { bandForRank } from '../../shared/frequency.js';
-import { DIRECTION_FIELD } from '../../shared/statistics-utils.js';
 import type { FlashcardProgress, FrequencyBand, Statistics } from '../../shared/types.js';
 
 // Local noon on a Sunday, so day boundaries hold in whatever zone this runs in.
@@ -52,19 +50,6 @@ describe('forecast', () => {
   it('puts overdue cards on today', () => {
     const stats: Statistics = { 我: word({ flashcard: progress({}, { due: NOW - 3 * DAY_MS }) }) };
     expect(forecast(stats, NOW)[0]!.count).toBe(1);
-  });
-
-  it('places each direction on the day it falls due', () => {
-    const stats: Statistics = {
-      朋友: word({
-        flashcard: progress({}, { due: NOW + DAY_MS }),
-        production: progress({}, { due: NOW + 3 * DAY_MS }),
-      }),
-    };
-
-    const counts = forecast(stats, NOW).map(day => day.count);
-    expect(counts[1]).toBe(1);
-    expect(counts[3]).toBe(1);
   });
 
   it('leaves out cards due past the window and cards of retired words', () => {
@@ -123,44 +108,6 @@ describe('activityLevel', () => {
 
   it('draws the busiest day as the darkest shade', () => {
     expect(activityLevel(10, 10)).toBe(4);
-  });
-});
-
-describe('retentionByDirection', () => {
-  it('reports every direction the statistics can hold', () => {
-    const directions = retentionByDirection({}).map(entry => entry.direction);
-    expect(directions).toEqual(Object.keys(DIRECTION_FIELD));
-  });
-
-  it('computes accuracy per direction', () => {
-    const stats: Statistics = {
-      我: word({
-        flashcard: progress({ reviews: 4, correct: 3 }),
-        production: progress({ reviews: 2, correct: 1 }),
-      }),
-      朋友: word({ flashcard: progress({ reviews: 4, correct: 1 }) }),
-    };
-
-    const [recognition, production, components] = retentionByDirection(stats);
-    expect(recognition!.accuracy).toBe(0.5);
-    expect(production!.accuracy).toBe(0.5);
-    expect(components!.accuracy).toBeUndefined();
-  });
-
-  it('ignores reviews recorded before answers were counted', () => {
-    const uncounted = progress({ reviews: 10 });
-    delete uncounted.correct;
-    const stats: Statistics = { 我: word({ flashcard: uncounted }) };
-
-    expect(retentionByDirection(stats)[0]).toMatchObject({ reviews: 0, accuracy: undefined });
-  });
-
-  it('leaves retired words out, as the overview does', () => {
-    const stats: Statistics = {
-      我: word({ suppressed: true, flashcard: progress({ reviews: 4, correct: 0 }) }),
-    };
-
-    expect(retentionByDirection(stats)[0]!.reviews).toBe(0);
   });
 });
 

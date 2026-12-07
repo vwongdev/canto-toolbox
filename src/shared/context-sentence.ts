@@ -5,12 +5,8 @@ import type { ContextSighting, ContextSource } from './types.js';
 /**
  * The sentences a word was met in, shared by the stats list and the review
  * cards. Recall is anchored to where a word was seen, so the snippets captured
- * at track time are worth showing wherever the word is studied — and blanking
- * the word out turns one of them into the prompt for a production card.
+ * at track time are worth showing wherever the word is studied.
  */
-
-/** Stands in for the hidden word on a cloze prompt. */
-export const CLOZE_BLANK = '⬚';
 
 /**
  * Longest snippet kept per word. The content script windows the sentence to
@@ -21,27 +17,15 @@ export const CLOZE_BLANK = '⬚';
 export const MAX_CONTEXT_CHARS = 60;
 
 export interface ContextOptions {
-  /** Hide the word itself, leaving the sentence as a gap to fill. */
-  blank?: boolean;
   /** Empty leaves it out, for a surface that titles the list itself. */
   label?: string;
 }
 
-function createMarker(word: string, blank: boolean): HTMLElement {
-  return blank
-    ? createElement({
-        tag: 'span',
-        className: 'context-blank',
-        textContent: CLOZE_BLANK.repeat([...word].length),
-      })
-    : createElement({ tag: 'strong', className: 'context-word', textContent: word });
-}
-
-function createSentence(word: string, text: string, blank: boolean): HTMLElement {
+function createSentence(word: string, text: string): HTMLElement {
   const sentence = createElement({ tag: 'p', className: 'context-sentence', attributes: { lang: 'zh' } });
 
   text.split(word).forEach((part, index) => {
-    if (index > 0) sentence.appendChild(createMarker(word, blank));
+    if (index > 0) sentence.appendChild(createElement({ tag: 'strong', className: 'context-word', textContent: word }));
     if (part) sentence.appendChild(document.createTextNode(part));
   });
 
@@ -70,7 +54,7 @@ function createSourceLink({ url, title }: ContextSource): HTMLElement | null {
 export function createContextList(
   word: string,
   contexts: readonly Pick<ContextSighting, 'text' | 'source'>[],
-  { blank = false, label = 'Seen in' }: ContextOptions = {},
+  { label = 'Seen in' }: ContextOptions = {},
 ): HTMLElement {
   const children: HTMLElement[] = label
     ? [createElement({ tag: 'span', className: 'context-label', textContent: label })]
@@ -81,7 +65,7 @@ export function createContextList(
     children.push(
       createElement({
         className: 'context-entry',
-        children: [createSentence(word, text, blank), ...(link ? [link] : [])],
+        children: [createSentence(word, text), ...(link ? [link] : [])],
       }),
     );
   }

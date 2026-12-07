@@ -212,111 +212,9 @@ body {
   text-align: center;
 }
 
-// Which of the word's cards this is. The four ask for different things, so
-// the question is named rather than left to be inferred from the layout.
-.card-prompt {
-  display: flex;
-  align-items: center;
-  gap: t.$space-2;
-}
-
-.card-kind {
-  padding: 2px t.$space-2;
-  border-radius: t.$radius-sm;
-  background: t.$color-surface-alt;
-  color: t.$color-text-subtle;
-  font-size: t.$text-xs;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.card-kind--production {
-  background: t.$color-primary-tint;
-  color: t.$color-primary;
-}
-
-.card-kind--writing {
-  background: t.$color-rating-good-tint;
-  color: t.$color-rating-good;
-}
-
-.card-kind--listening {
-  background: t.$color-sound-tint;
-  color: t.$color-sound;
-}
-
-// The whole question on a listening card, so it is sized to be one rather
-// than to sit beside a word the card does not show.
-.card-listen svg {
-  width: 32px;
-  height: 32px;
-}
-
-// Which reading the listening card spoke, above the definition that lists both.
-.card-heard {
-  margin-bottom: t.$space-4;
-  color: t.$color-sound;
-  font-size: t.$text-sm;
-  font-weight: 600;
-  text-align: center;
-}
-
-// The grid the stroke quiz draws into. hanzi-writer sizes the SVG itself, so
-// this only has to centre it and rule off the writing area.
-.card-writing {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid t.$color-border-muted;
-  border-radius: t.$radius-sm;
-  background: t.$color-surface-alt;
-}
-
-// The writing card's grade is measured, not chosen, so the tally is the only
-// explanation the reader gets for it.
-.card-tally {
-  margin-bottom: t.$space-4;
-  font-size: t.$text-base;
-  font-weight: 600;
-  text-align: center;
-}
-
-.card-tally--good {
-  color: t.$color-rating-good;
-}
-
-.card-tally--hard {
-  color: t.$color-rating-hard;
-}
-
-.card-tally--again {
-  color: t.$color-rating-again;
-}
-
 .card-ask {
   color: t.$color-text-subtle;
   font-size: t.$text-base;
-}
-
-// The meaning standing in for the word on a production card: large enough to
-// be the question, never so large it reads as the answer.
-.card-gloss {
-  max-width: 34ch;
-  color: t.$color-text-strong;
-  font-size: t.$text-figure;
-  line-height: 1.4;
-  text-align: center;
-}
-
-.card-gloss--missing {
-  color: t.$color-text-faint;
-  font-style: italic;
-}
-
-.card-front .context {
-  margin-bottom: 0;
-  max-width: 34ch;
 }
 
 // The definition-container already spaces its children; extra margins here
@@ -328,53 +226,6 @@ body {
 
 .card-back .popup-etymology-section {
   margin-top: 0;
-}
-
-// The contrast card's choices: the word and its lookalikes, large enough that
-// the part telling them apart can be seen.
-.card-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: t.$space-3;
-}
-
-.card-option {
-  min-width: 88px;
-  border-color: t.$color-border;
-  background: t.$color-surface;
-  color: t.$color-text-strong;
-  font-size: 28px;
-
-  &:hover:not(:disabled) {
-    border-color: t.$color-primary;
-  }
-
-  &:disabled {
-    cursor: default;
-  }
-
-  &.is-correct {
-    border-color: t.$color-rating-good;
-    background: t.$color-rating-good-tint;
-  }
-
-  &.is-wrong {
-    border-color: t.$color-rating-again;
-    color: t.$color-rating-again;
-  }
-}
-
-// A wrong contrast pick shows the word picked under the one asked for.
-.card-back .definition-container + .definition-container {
-  margin-top: t.$space-5;
-  padding-top: t.$space-5;
-  border-top: 1px solid t.$color-border-muted;
-}
-
-.card-kind--contrast {
-  background: t.$color-meaning-tint;
-  color: t.$color-text-strong;
 }
 
 // Under a wrong answer: the words it may have been taken for.
@@ -459,7 +310,6 @@ body {
 // One action bar, ruled off and aligned to the card edges, so the buttons read
 // as a deliberate footer rather than floating in dead space.
 #show-answer-btn-container,
-.writing-next,
 .rating-btns {
   width: 100%;
   max-width: 640px;
@@ -478,12 +328,6 @@ body {
 
 .btn-primary {
   @include filled-btn(t.$color-primary-fill, t.$color-primary-fill-hover);
-}
-
-.writing-next .btn {
-  width: 100%;
-  font-size: t.$text-md;
-  padding: t.$space-3;
 }
 
 .rating-btns {

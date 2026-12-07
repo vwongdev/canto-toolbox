@@ -2,33 +2,9 @@ import { popupStorage, type WordDetails } from './popup-storage.js';
 import { registerHandlers } from '../shared/message-router.js';
 import { request } from '../shared/message-manager.js';
 import { ensureOffscreenDocument } from '../shared/offscreen-document.js';
-import { hasStrokes } from '../shared/strokes.js';
 import { confusionsOf } from '../shared/statistics-utils.js';
 import type { DefinitionResult, HoverSegment, Statistics } from '../shared/types.js';
 import { KnownWordsCache, classifyWords } from './known-words.js';
-
-/**
- * Whether the word can carry a components card: one character, and an
- * etymology entry that actually names the parts it is built from.
- */
-function isDecomposable(word: string, definition: DefinitionResult): boolean {
-  if ([...word].length !== 1) return false;
-
-  const etymology = definition.etymology?.[0];
-  if (!etymology) return false;
-
-  return Object.keys(etymology.componentDefinitions ?? {}).length > 0;
-}
-
-/**
- * Whether the word can carry a writing card: one character the packaged stroke
- * data covers. Decomposability is not a stand-in — a character can have
- * strokes without its etymology naming any parts it is built from.
- */
-function isWritable(word: string): Promise<boolean> {
-  if ([...word].length !== 1) return Promise.resolve(false);
-  return hasStrokes(word);
-}
 
 /**
  * The popup has room for a few lookalikes, and the ones the reader has met
@@ -79,14 +55,7 @@ export function register(): void {
       const definition = await lookupInOffscreen(word, { allowMissing: true });
       const rank = definition.frequency?.rank;
 
-      return {
-        ...(rank !== undefined && { rank }),
-        // Only a single character has parts worth asking about: the components
-        // of a compound word are its own characters, which the card back shows
-        // anyway.
-        ...(isDecomposable(word, definition) && { decomposable: true }),
-        ...((await isWritable(word)) && { writable: true }),
-      };
+      return rank !== undefined ? { rank } : {};
     } catch (error) {
       console.error('[Background] Could not describe tracked word:', error);
       return {};

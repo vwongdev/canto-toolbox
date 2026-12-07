@@ -28,7 +28,6 @@ import {
   ACTIVITY_WEEKS,
   FORECAST_DAYS,
   type BandCoverage,
-  type DirectionRetention,
   type ForecastDay,
 } from './insights.js';
 
@@ -910,8 +909,6 @@ export const INSIGHT_IDS = {
   forecastBody: 'forecast-body',
   activityHeadline: 'activity-headline',
   activityBody: 'activity-body',
-  retentionHeadline: 'retention-headline',
-  retentionBody: 'retention-body',
   coverageHeadline: 'coverage-headline',
   coverageBody: 'coverage-body',
 } as const;
@@ -1091,15 +1088,6 @@ export function renderActivity(
   );
 }
 
-/** Each direction's own name, so a card added later is labelled without an edit here. */
-function directionLabel(direction: string): string {
-  return direction.charAt(0).toUpperCase() + direction.slice(1);
-}
-
-function percent(value: number): string {
-  return `${Math.round(value * 100)}%`;
-}
-
 function meterRow(label: string, fraction: number | undefined, value: string): HTMLElement {
   return createElement({
     className: 'meter-row',
@@ -1117,32 +1105,6 @@ function meterRow(label: string, fraction: number | undefined, value: string): H
       createElement({ className: 'meter-value', textContent: value }),
     ],
   });
-}
-
-export function renderRetention(document: Document, retention: DirectionRetention[]): void {
-  const reviewed = retention.filter(entry => entry.accuracy !== undefined);
-
-  // The weakest direction is the one worth naming, but only once there is
-  // another to compare it with.
-  const weakest = reviewed.length > 1
-    ? reviewed.reduce((low, entry) => (entry.accuracy! < low.accuracy! ? entry : low))
-    : undefined;
-
-  const rows = retention.map(entry => meterRow(
-    directionLabel(entry.direction),
-    entry.accuracy,
-    entry.accuracy === undefined
-      ? 'No reviews yet'
-      : `${percent(entry.accuracy)} of ${entry.reviews.toLocaleString()}`,
-  ));
-
-  fillInsight(
-    document,
-    INSIGHT_IDS.retentionHeadline,
-    INSIGHT_IDS.retentionBody,
-    weakest ? `Weakest: ${directionLabel(weakest.direction)} ${percent(weakest.accuracy!)}` : '',
-    [...rows, insightNote('Share of answers rated Good or Easy, retired words aside.')],
-  );
 }
 
 export function renderCoverage(document: Document, coverage: BandCoverage[]): void {

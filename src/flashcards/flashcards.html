@@ -27,8 +27,8 @@
       <button id="know-btn" class="btn btn-subtle btn-know" title="Stop reviewing this word">I know this<kbd class="key-hint">K</kbd></button>
     </div>
 
-    <!-- Retiring a word buries every card it owns, so it says so and offers
-         the one press that takes it back. -->
+    <!-- Retiring a word takes it out of review, so it says so and offers the
+         one press that takes it back. -->
     <div id="retired-notice" class="retired-notice" role="status" style="display: none;">
       <span id="retired-message"></span>
       <button id="undo-retire-btn" class="retired-undo" type="button">Undo</button>
@@ -41,10 +41,6 @@
 
     <div id="show-answer-btn-container">
       <button id="show-answer-btn" class="btn btn-show-answer">Show Answer<kbd class="key-hint">Space</kbd></button>
-    </div>
-
-    <div id="writing-next" class="writing-next" style="display: none;">
-      <button id="writing-next-btn" class="btn btn-primary">Next<kbd class="key-hint">Space</kbd></button>
     </div>
 
     <div id="rating-btns" class="rating-btns" style="display: none;">

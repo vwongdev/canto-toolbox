@@ -735,23 +735,6 @@ describe('StatsManager insights', () => {
     expect(page.getElementById('forecast-headline')!.textContent).toBe('1 card in 14 days');
   });
 
-  it('lists every review direction with its accuracy', async () => {
-    const page = await load();
-    const rows = Array.from(
-      page.querySelectorAll('#retention-body .meter-row'),
-      el => [el.querySelector('.meter-label')!.textContent, el.querySelector('.meter-value')!.textContent],
-    );
-
-    expect(rows).toEqual([
-      ['Recognition', '50% of 2'],
-      ['Production', 'No reviews yet'],
-      ['Listening', 'No reviews yet'],
-      ['Contrast', 'No reviews yet'],
-      ['Components', 'No reviews yet'],
-      ['Writing', 'No reviews yet'],
-    ]);
-  });
-
   // 退休 is retired and 到期 has a graduated recognition card.
   it('counts a retired word as known in its band', async () => {
     const page = await load();

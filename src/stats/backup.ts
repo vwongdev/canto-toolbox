@@ -1,5 +1,5 @@
 import type { Statistics } from '../shared/types.js';
-import { DIRECTION_KEYS, mergeStatistics } from '../shared/statistics-utils.js';
+import { mergeStatistics } from '../shared/statistics-utils.js';
 import { isLinkable } from '../shared/word-contexts.js';
 
 /** Names the file as ours, so a stray JSON file is refused rather than merged. */
@@ -126,8 +126,6 @@ function badWordField(stat: unknown): string | undefined {
       contexts: isSightingList,
       rank: isNumber,
       confusedWith: isTally,
-      decomposable: isBoolean,
-      writable: isBoolean,
       suppressed: isBoolean,
       pinned: isBoolean,
       statusAt: isNumber,
@@ -135,11 +133,9 @@ function badWordField(stat: unknown): string | undefined {
   );
   if (bad !== undefined) return bad;
 
-  for (const key of DIRECTION_KEYS) {
-    if (stat[key] === undefined) continue;
-    const badProgress = badProgressField(stat[key]);
-    if (badProgress !== undefined) return badProgress ? `${key}.${badProgress}` : key;
-  }
+  if (stat.flashcard === undefined) return undefined;
+  const badProgress = badProgressField(stat.flashcard);
+  if (badProgress !== undefined) return badProgress ? `flashcard.${badProgress}` : 'flashcard';
   return undefined;
 }
 

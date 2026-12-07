@@ -12,7 +12,6 @@ import {
   renderActivity,
   renderCoverage,
   renderForecast,
-  renderRetention,
   renderSortOptions,
   refreshSearchRow,
   refreshStatRow,
@@ -24,7 +23,7 @@ import {
   type StatsElements
 } from './stats-view.js';
 import { summarise } from './overview.js';
-import { bandCoverage, forecast, retentionByDirection } from './insights.js';
+import { bandCoverage, forecast } from './insights.js';
 import { DEFAULT_SORT, isSortKey } from './ordering.js';
 import { applyWordStatus } from '../shared/statistics-utils.js';
 import { contextsOf } from '../shared/word-contexts.js';
@@ -140,7 +139,6 @@ export class StatsManager {
   /** Like the overview, the insights read the whole record and ignore the list's filters. */
   private renderInsights(statistics: Statistics): void {
     renderForecast(this.document, forecast(statistics));
-    renderRetention(this.document, retentionByDirection(statistics));
     renderCoverage(this.document, bandCoverage(statistics));
   }
 

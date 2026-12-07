@@ -89,13 +89,6 @@ export type FlashcardRating = 'again' | 'hard' | 'good' | 'easy';
 export type FlashcardStage = 'candidate' | 'new' | 'learning' | 'familiar' | 'mastered';
 
 /**
- * What a card asks for. Recognition (word → meaning) is what reading trains on
- * its own; the others are what reading never tests, so each carries its own
- * schedule rather than riding on the recognition card.
- */
-export type ReviewDirection = 'recognition' | 'production' | 'listening' | 'contrast' | 'components' | 'writing';
-
-/**
  * Compact projection of an FSRS card. Dates are epoch milliseconds and reals
  * are rounded, because every tracked word's progress shares one storage item.
  */
@@ -145,18 +138,8 @@ export interface WordStatistics {
   count: number;
   firstSeen: number;
   lastSeen: number;
-  /** Recognition progress. The original single-card key, kept for stored data. */
+  /** Review progress: the word shown, its meaning recalled. */
   flashcard?: FlashcardProgress;
-  /** Meaning → word. Unlocked once recognition leaves its learning steps. */
-  production?: FlashcardProgress;
-  /** Heard → meaning. Unlocked like production, and only where a voice can say it. */
-  listening?: FlashcardProgress;
-  /** Meaning → the word, picked from words it looks like. Only while it has lookalikes in the deck. */
-  contrast?: FlashcardProgress;
-  /** Character → its parts. Only for single characters the etymology covers. */
-  components?: FlashcardProgress;
-  /** Stroke order. Only for single characters the stroke data covers. */
-  writing?: FlashcardProgress;
   /**
    * The sentences the word was met in, oldest first, each with the page it
    * came from. The strongest memory hook available and free to capture, so it
@@ -176,10 +159,6 @@ export interface WordStatistics {
    * Kept on both words of a pair when both are tracked.
    */
   confusedWith?: Record<string, number>;
-  /** True once the character has parts worth drilling, decided at track time. */
-  decomposable?: boolean;
-  /** True once the character has packaged strokes, decided at track time. */
-  writable?: boolean;
   /** Retired by the reader, or buried automatically as a leech. */
   suppressed?: boolean;
   /** Added deliberately, so it skips the exposure gate new words wait behind. */
@@ -353,8 +332,6 @@ interface Protocol {
     {
       word: string;
       rating: FlashcardRating;
-      /** Omitted by older callers, which only ever rated the recognition card. */
-      direction?: ReviewDirection;
     },
     object,
   ];

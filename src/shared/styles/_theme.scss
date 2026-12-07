@@ -3,9 +3,7 @@
 // Sass variables are resolved at compile time, which had two costs. Dark mode
 // had to be restated component by component — every rule that set a colour
 // needed a matching `@include dark` block naming the `-dark` twin of the same
-// token — and nothing outside the stylesheets could read a colour at all, so
-// the stroke quiz, which draws to SVG, carried a hand-written palette of its
-// own that matched nothing on the page.
+// token — and nothing outside the stylesheets could read a colour at all.
 //
 // Declaring the values here instead means a colour is chosen once and resolved
 // by the browser, in whichever theme the reader is in. `_tokens.scss` still
@@ -85,8 +83,8 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-control-border: #d4d4d4;
   --ct-control-text: #333;
 
-  // Anki-style Again / Hard / Good / Easy fills. Each is also the ink of the
-  // writing card's tally, so all four clear 4.5:1 against white either way.
+  // Anki-style Again / Hard / Good / Easy fills, each clearing 4.5:1 against
+  // white either way.
   --ct-on-rating: #fff;
   --ct-rating-again: #c62828;
   --ct-rating-again-hover: #b71c1c;
@@ -94,7 +92,6 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-rating-hard-hover: #92400e;
   --ct-rating-good: #2e7d32;
   --ct-rating-good-hover: #1b5e20;
-  --ct-rating-good-tint: rgba(46, 125, 50, 0.12);
   --ct-rating-easy: #1565c0;
   --ct-rating-easy-hover: #0d47a1;
 
@@ -110,12 +107,6 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-stage-familiar-bg: #dbeafe;
   --ct-stage-mastered: #166534;
   --ct-stage-mastered-bg: #dcfce7;
-
-  // The stroke quiz draws to SVG, so hanzi-writer is handed these rather than
-  // inheriting them. They have to be opaque: they are painted, not layered.
-  --ct-quiz-outline: #dadce0;
-  --ct-quiz-stroke: #1a1a1a;
-  --ct-quiz-drawing: #0066cc;
 
   // The hairline under text the popup can answer for, drawn over the picture
   // it was read out of.
@@ -188,7 +179,6 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-rating-hard-hover: #f0aa55;
   --ct-rating-good: #4caf63;
   --ct-rating-good-hover: #5fc176;
-  --ct-rating-good-tint: rgba(76, 175, 99, 0.20);
   --ct-rating-easy: #4d9eef;
   --ct-rating-easy-hover: #66adf2;
 
@@ -202,10 +192,6 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-stage-familiar-bg: rgba(77, 158, 239, 0.20);
   --ct-stage-mastered: #4caf63;
   --ct-stage-mastered-bg: rgba(76, 175, 99, 0.20);
-
-  --ct-quiz-outline: #3a3f47;
-  --ct-quiz-stroke: #f5f5f7;
-  --ct-quiz-drawing: #6cb3ff;
 
   --ct-ocr-underline: #{$ocr-underline-dark};
 }

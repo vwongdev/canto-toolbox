@@ -1,10 +1,6 @@
-import type { DefinitionResult, FlashcardRating, ReviewDirection } from '../shared/types.js';
+import type { DefinitionResult, FlashcardRating } from '../shared/types.js';
 import { createElement, setMultilineText } from '../shared/dom-element.js';
 import { createDefinitionElement } from '../shared/definition-section.js';
-import { createContextSentence } from '../shared/context-sentence.js';
-import { primaryGloss } from '../shared/gloss.js';
-import { SPEAKER_SVG, createIcon } from '../shared/icons.js';
-import type { Reading } from '../shared/speech.js';
 import { DEFAULT_SETTINGS, type DisplaySettings } from '../shared/settings.js';
 import type { ReviewCard } from './session.js';
 
@@ -17,8 +13,6 @@ export const ELEMENT_IDS = {
   ratingBtns: 'rating-btns',
   card: 'card',
   showAnswerBtn: 'show-answer-btn',
-  writingNext: 'writing-next',
-  writingNextBtn: 'writing-next-btn',
   reviewAgainBtn: 'review-again-btn',
   knowBtn: 'know-btn',
   resultSummary: 'result-summary',
@@ -69,7 +63,7 @@ export function renderFinished(document: Document, correctCount: number, totalCo
 }
 
 /**
- * Retiring buries every card a word owns and cannot be guessed at from the
+ * Retiring takes a word out of review and cannot be guessed at from the
  * session that carries on without it, so it is said out loud and taken back
  * with one press.
  */
@@ -98,12 +92,6 @@ export function getCurrentWord(document: Document): string | undefined {
   return document.getElementById(ELEMENT_IDS.card)?.dataset.currentWord;
 }
 
-export function getCurrentDirection(document: Document): ReviewDirection | undefined {
-  return document.getElementById(ELEMENT_IDS.card)?.dataset.currentDirection as
-    | ReviewDirection
-    | undefined;
-}
-
 function isVisible(document: Document, id: string): boolean {
   const el = document.getElementById(id);
   return el !== null && el.style.display !== 'none';
@@ -118,210 +106,31 @@ export function isAnswerVisible(document: Document): boolean {
   return isVisible(document, ELEMENT_IDS.ratingBtns);
 }
 
-/**
- * True once a writing quiz is done. Its rating is already decided by the
- * mistake count, so the card offers one way on rather than four.
- */
-export function isWritingAnswerVisible(document: Document): boolean {
-  return isVisible(document, ELEMENT_IDS.writingNext);
-}
-
 /** False while a lookup is in flight, so a reveal cannot be requested twice. */
 export function isAnswerRevealable(document: Document): boolean {
   return isVisible(document, ELEMENT_IDS.showAnswerContainer);
 }
 
-/** What each card asks for, named on the card so the prompt is never ambiguous. */
-const PROMPTS: Readonly<Record<ReviewDirection, string>> = {
-  recognition: 'What does it mean?',
-  production: 'Which word is it?',
-  listening: 'What did you hear?',
-  contrast: 'Which one is it?',
-  components: 'What is it made of?',
-  writing: 'In what stroke order?',
-};
-
-const DIRECTION_LABELS: Readonly<Record<ReviewDirection, string>> = {
-  recognition: 'Recognise',
-  production: 'Produce',
-  listening: 'Listen',
-  contrast: 'Tell apart',
-  components: 'Parts',
-  writing: 'Write',
-};
-
-function createPrompt(direction: ReviewDirection): HTMLElement {
-  return createElement({
-    className: 'card-prompt',
-    children: [
-      createElement({
-        tag: 'span',
-        className: `card-kind card-kind--${direction}`,
-        textContent: DIRECTION_LABELS[direction],
-      }),
-      createElement({ tag: 'span', className: 'card-ask', textContent: PROMPTS[direction] }),
-    ],
-  });
-}
-
-/**
- * The production front: the meaning, and the sentence with the word cut out of
- * it. The word itself is what the reader has to supply, so it appears nowhere.
- */
-function createProductionFront(card: ReviewCard, definition: DefinitionResult | undefined): HTMLElement[] {
-  const gloss = definition ? primaryGloss(definition) : '';
-
-  const children: HTMLElement[] = [
-    createElement({
-      className: gloss ? 'card-gloss' : 'card-gloss card-gloss--missing',
-      textContent: gloss || 'Definition unavailable',
-    }),
-  ];
-
-  if (card.context) {
-    children.push(createContextSentence(card.word, card.context.text, { blank: true, label: 'In context' }));
-  }
-
-  return children;
-}
-
-/**
- * Put the card into one of its states: what the front holds, and whether the
- * answer can be asked for. Every render of a front is this plus its content,
- * so the element juggling lives in one place and the callers stay about the
- * card rather than about which of four elements is showing.
- */
-function showFront(
-  document: Document,
-  card: ReviewCard,
-  content: HTMLElement[],
-  { revealable }: { revealable: boolean },
-): void {
+export function renderFront(document: Document, card: ReviewCard): void {
   const cardFront = document.getElementById(ELEMENT_IDS.cardFront);
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
 
   if (cardFront) {
-    cardFront.replaceChildren(...content);
+    cardFront.replaceChildren(
+      createElement({ tag: 'span', className: 'card-ask', textContent: 'What does it mean?' }),
+      createElement({ className: 'card-characters', textContent: card.word, attributes: { lang: 'zh' } }),
+    );
     cardFront.style.display = '';
   }
   if (cardBack) {
     cardBack.replaceChildren();
     cardBack.style.display = 'none';
   }
-  setShown(document, ELEMENT_IDS.showAnswerContainer, revealable);
+  setShown(document, ELEMENT_IDS.showAnswerContainer, true);
   setShown(document, ELEMENT_IDS.ratingBtns, false);
-  setShown(document, ELEMENT_IDS.writingNext, false);
 
   const cardEl = document.getElementById(ELEMENT_IDS.card);
-  if (cardEl) {
-    cardEl.dataset.currentWord = card.word;
-    cardEl.dataset.currentDirection = card.direction;
-  }
-}
-
-export function renderFront(
-  document: Document,
-  card: ReviewCard,
-  definition?: DefinitionResult,
-): void {
-  const question = card.direction === 'production'
-    ? createProductionFront(card, definition)
-    : [createElement({ className: 'card-characters', textContent: card.word, attributes: { lang: 'zh' } })];
-
-  showFront(document, card, [createPrompt(card.direction), ...question], { revealable: true });
-}
-
-/**
- * The contrast front: the production card's question, answered by picking the
- * word from among the ones it looks like. The options are numbered, and the
- * number keys pick them, since the rating keys have nothing to rate yet.
- */
-export function renderContrastFront(
-  document: Document,
-  card: ReviewCard,
-  definition: DefinitionResult | undefined,
-  options: string[],
-  onPick: (word: string) => void,
-): void {
-  const choices = createElement({
-    className: 'card-options',
-    children: options.map((option, i) => {
-      const button = createElement({
-        tag: 'button',
-        className: 'btn card-option',
-        attributes: { type: 'button', 'data-option': option },
-        listeners: { click: () => onPick(option) },
-        children: [createElement({ tag: 'span', textContent: option, attributes: { lang: 'zh' } })],
-      });
-      button.appendChild(createElement({ tag: 'kbd', className: 'key-hint', textContent: String(i + 1) }));
-      return button;
-    }),
-  });
-
-  showFront(
-    document,
-    card,
-    [createPrompt(card.direction), ...createProductionFront(card, definition), choices],
-    { revealable: false },
-  );
-}
-
-/** The options on the contrast front, in the order their keys pick them. */
-export function getContrastOptions(document: Document): string[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('.card-option'))
-    .map(option => option.dataset.option ?? '');
-}
-
-/** True while a contrast card waits for its pick. */
-export function isContrastPending(document: Document): boolean {
-  return getCurrentDirection(document) === 'contrast'
-    && document.querySelector('.card-option:not(:disabled)') !== null;
-}
-
-/**
- * The contrast back: which option was right, and both words' breakdowns when
- * the pick was wrong — side by side is where the part that tells them apart
- * shows. Like the writing card, the pick has already decided the grade.
- */
-export function renderContrastBack(
-  document: Document,
-  card: ReviewCard,
-  { picked, rating }: { picked: string; rating: FlashcardRating },
-  definition: DefinitionResult | undefined,
-  pickedDefinition: DefinitionResult | undefined,
-  display: DisplaySettings = DEFAULT_SETTINGS,
-): void {
-  document.querySelectorAll<HTMLButtonElement>('.card-option').forEach(option => {
-    option.disabled = true;
-    if (option.dataset.option === card.word) option.classList.add('is-correct');
-    else if (option.dataset.option === picked) option.classList.add('is-wrong');
-  });
-
-  const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
-  if (cardBack) {
-    const right = picked === card.word;
-    cardBack.replaceChildren(
-      createElement({
-        className: `card-tally card-tally--${rating}`,
-        textContent: right ? `Correct · ${RATING_LABELS[rating]}` : `Not ${picked} · ${RATING_LABELS[rating]}`,
-      }),
-    );
-
-    const shown: Array<[string, DefinitionResult | undefined]> = right
-      ? [[card.word, definition]]
-      : [[card.word, definition], [picked, pickedDefinition]];
-
-    for (const [word, found] of shown) {
-      cardBack.appendChild(
-        found
-          ? createDefinitionElement(word, found, true, { expandEtymology: true, display })
-          : createElement({ className: 'flashcard-error', textContent: `${word}: definition not found` }),
-      );
-    }
-    cardBack.style.display = '';
-  }
-
-  setShown(document, ELEMENT_IDS.writingNext, true);
+  if (cardEl) cardEl.dataset.currentWord = card.word;
 }
 
 /**
@@ -347,51 +156,6 @@ function createMixups(mixups: { words: string[]; onPick: (word: string) => void 
   });
 }
 
-/**
- * The writing front: an empty grid for the quiz to draw into. There is nothing
- * to reveal — the quiz *is* the question, and it ends itself — so the Show
- * Answer row stays hidden and the caller gets the pane to mount into.
- */
-export function renderWritingFront(document: Document, card: ReviewCard): HTMLElement | undefined {
-  const pane = createElement({ className: 'card-writing' });
-
-  showFront(document, card, [createPrompt(card.direction), pane], { revealable: false });
-
-  return pane;
-}
-
-/**
- * The listening front: nothing to read, only a way to hear the word again.
- * The word stays off the card until the answer, since seeing it would turn the
- * card back into recognition.
- */
-export function renderListeningFront(
-  document: Document,
-  card: ReviewCard,
-  onReplay: () => void,
-): void {
-  const replay = createIcon(SPEAKER_SVG, {
-    tag: 'button',
-    className: 'btn btn-secondary card-listen',
-    attributes: { type: 'button', 'aria-label': 'Play the word again', title: 'Play again' },
-    listeners: { click: onReplay },
-  });
-  replay.appendChild(createElement({ tag: 'kbd', className: 'key-hint', textContent: 'R' }));
-
-  showFront(document, card, [createPrompt(card.direction), replay], { revealable: true });
-}
-
-/** Placeholder for the one front that cannot be drawn until a lookup returns. */
-export function renderFrontLoading(document: Document, card: ReviewCard): void {
-  // Nothing has been asked yet, so there is nothing to reveal.
-  showFront(
-    document,
-    card,
-    [createElement({ className: 'card-gloss', textContent: 'Loading…' })],
-    { revealable: false },
-  );
-}
-
 /** Loading placeholder shown on the card back while a lookup is in flight. */
 export function renderBackLoading(document: Document): void {
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
@@ -402,13 +166,10 @@ export function renderBackLoading(document: Document): void {
   setShown(document, ELEMENT_IDS.showAnswerContainer, false);
 }
 
-/** `word` names the answer for a card whose front never showed it. */
-export function renderBackError(document: Document, word?: string): void {
+export function renderBackError(document: Document): void {
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
   if (cardBack) {
-    cardBack.replaceChildren();
-    if (word) cardBack.appendChild(createElement({ className: 'card-characters', textContent: word, attributes: { lang: 'zh' } }));
-    cardBack.appendChild(
+    cardBack.replaceChildren(
       createElement({ className: 'flashcard-error', textContent: 'Definition not found' })
     );
   }
@@ -458,72 +219,14 @@ export function renderRatingIntervals(
   });
 }
 
-const RATING_LABELS: Readonly<Record<FlashcardRating, string>> = {
-  again: 'Again',
-  hard: 'Hard',
-  good: 'Good',
-  easy: 'Easy',
-};
-
-function countMistakes(mistakes: number): string {
-  if (mistakes === 0) return 'No mistakes';
-  return `${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`;
-}
-
-/**
- * The writing back: what the character means, under the tally the quiz
- * produced. The tally is the whole explanation for the grade the reader never
- * chose, so it says the grade out loud rather than only the mistake count.
- */
-export function renderWritingBack(
-  document: Document,
-  card: ReviewCard,
-  definition: DefinitionResult | undefined,
-  { mistakes, rating }: { mistakes: number; rating: FlashcardRating },
-  display: DisplaySettings = DEFAULT_SETTINGS,
-): void {
-  const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
-
-  if (cardBack) {
-    cardBack.replaceChildren(
-      createElement({
-        className: `card-tally card-tally--${rating}`,
-        textContent: `${countMistakes(mistakes)} · ${RATING_LABELS[rating]}`,
-      }),
-    );
-
-    // The front was an outline the reader traced, so the answer names the
-    // character it turned out to be.
-    if (definition) {
-      cardBack.appendChild(
-        createDefinitionElement(card.word, definition, true, { display }),
-      );
-    } else cardBack.appendChild(
-      createElement({ className: 'flashcard-error', textContent: 'Definition not found' }),
-    );
-
-    cardBack.style.display = '';
-  }
-
-  setShown(document, ELEMENT_IDS.showAnswerContainer, false);
-  setShown(document, ELEMENT_IDS.writingNext, true);
-}
-
-const READING_NAMES: Readonly<Record<Reading, string>> = {
-  jyutping: 'Cantonese',
-  pinyin: 'Mandarin',
-};
-
 export function renderBack(
   document: Document,
   card: ReviewCard,
   definition: DefinitionResult,
   {
-    heard,
     display = DEFAULT_SETTINGS,
     mixups,
   }: {
-    heard?: Reading;
     display?: DisplaySettings;
     /** Words the reader can say they took this one for. */
     mixups?: { words: string[]; onPick: (word: string) => void };
@@ -534,24 +237,10 @@ export function renderBack(
   if (cardBack) {
     cardBack.replaceChildren();
 
-    // The definition shows both readings, and the reader only heard one of
-    // them; without this a Mandarin fallback would pass for Cantonese.
-    if (heard) {
-      cardBack.appendChild(
-        createElement({ className: 'card-heard', textContent: `Heard in ${READING_NAMES[heard]}` }),
-      );
-    }
-
-    // Only the production and listening cards withheld the word, so only
-    // their answers lead with it; the others already have it on the front. The
-    // components card is the one whose answer *is* the breakdown, so its
-    // disclosure starts open. Context is handed to the definition so it lands
-    // under the senses and above the breakdown, rather than after a disclosure
-    // that hid it.
-    const withheld = card.direction === 'production' || card.direction === 'listening';
+    // Context is handed to the definition so it lands under the senses and
+    // above the breakdown, rather than after a disclosure that hid it.
     cardBack.appendChild(
-      createDefinitionElement(card.word, definition, withheld, {
-        expandEtymology: card.direction === 'components',
+      createDefinitionElement(card.word, definition, false, {
         display,
         ...(card.context !== undefined && { context: card.context }),
       })

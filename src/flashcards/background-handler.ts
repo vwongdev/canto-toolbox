@@ -4,11 +4,11 @@ import { ensureOffscreenDocument } from '../shared/offscreen-document.js';
 import { mutateStatistics } from '../shared/statistics-store.js';
 import { recordReview } from '../shared/review-log.js';
 import { isLeech, reviewCard } from '../shared/scheduler.js';
-import { DIRECTION_FIELD, applyWordStatus, progressFor, withConfusion } from '../shared/statistics-utils.js';
+import { applyWordStatus, withConfusion } from '../shared/statistics-utils.js';
 import type { FlashcardProgress, WordStatistics } from '../shared/types.js';
 
 /**
- * A word buries itself once one of its cards becomes a leech. Burying is the
+ * A word buries itself once its card becomes a leech. Burying is the
  * same state as the reader retiring a word by hand, so the stats page offers
  * one control to undo either: the deck stops spending slots on it, and nothing
  * about its progress is thrown away.
@@ -20,9 +20,6 @@ function withLeechBuried(stat: WordStatistics, progress: FlashcardProgress): Wor
 export function register(): void {
   registerHandlers({
     update_flashcard: async (msg) => {
-      // A rating that predates the other card directions is a recognition one.
-      const direction = msg.direction ?? 'recognition';
-
       let reviewed = false;
 
       await mutateStatistics((existing) => {
@@ -30,11 +27,8 @@ export function register(): void {
         const stat = stats[msg.word];
         if (!stat) return stats;
 
-        const progress = reviewCard(progressFor(stat, direction), msg.rating);
-        stats[msg.word] = {
-          ...withLeechBuried(stat, progress),
-          [DIRECTION_FIELD[direction]]: progress,
-        };
+        const progress = reviewCard(stat.flashcard, msg.rating);
+        stats[msg.word] = { ...withLeechBuried(stat, progress), flashcard: progress };
         reviewed = true;
         return stats;
       });
