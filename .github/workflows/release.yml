@@ -29,17 +29,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           submodules: recursive
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Set up dependencies
+        uses: ./.github/actions/setup
 
       # The same gates CI runs, stated here rather than left to the husky
       # pre-commit hook the version-bump commit happens to fire: a release
