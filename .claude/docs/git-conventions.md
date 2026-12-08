@@ -22,14 +22,32 @@ The hook accepts exactly these types:
 - `feat`: New user-facing feature in the extension (changes extension behavior or UI)
 - `fix`: Bug fix
 - `docs`: Documentation changes
-- `style`: Code style changes (formatting, etc.)
-- `refactor`: Code refactoring
+- `style`: Formatting only — whitespace, import order, lint autofixes. Never a
+  change to how the extension looks: a visual change is `feat` or `fix`
+- `refactor`: Restructuring with no change a reader could notice — same
+  behaviour, same pixels. If a screenshot would differ, it is `feat` or `fix`
 - `test`: Adding or updating tests
 - `chore`: Maintenance tasks, scripts, and tooling that do not affect extension behavior (e.g. adding a package.json script, updating deps)
 - `ci`: Continuous integration changes (CI/CD configuration, workflows, etc.)
 - `ai`: AI-related changes or documentation (use when modifying `CLAUDE.md`, `.claude/docs/`, `.claude/agents/` or `.claude/skills/`)
 
 Merge commits and `fixup!` / `squash!` commits are passed through unchecked.
+
+The release skill derives the version bump from these types (`feat` → minor,
+everything else → patch), so a mislabelled change shifts the bump.
+
+### Visual Changes
+
+A change to what the reader sees is typed by what it does for them:
+
+- `feat` — something they did not have before: a new look or interaction, such
+  as a new animation or control
+- `fix` — something now matching what it was meant to be: inconsistent
+  spacing, a border that never rendered, buttons that differ between pages
+- `refactor` — moving styles into shared tokens or mixins with identical output
+
+When a refactor also changes the output, split it: the extraction as
+`refactor`, then the visible change as `fix` or `feat`.
 
 ### Domain
 
@@ -48,6 +66,9 @@ The domain specifies the area of the codebase affected:
 - `stats`: Statistics page
 - `settings`: Options page and the reader's preferences (`src/settings/`,
   `src/shared/settings.ts`)
+- `theme`: Shared styles — tokens, palette and mixins in `src/shared/styles/`.
+  A change made through a shared mixin names `theme` alone, not every page
+  that uses it
 - `dict`: Dictionary-related functionality
 - `ocr`: Reading Chinese out of images (`src/ocr/`, its engine, overlay, and the
   offscreen cache/queue)
