@@ -113,8 +113,9 @@
   record holds only each card's latest review, so past days cannot be
   recovered from it, and a log growing by the day has no place in sync's
   8 KB item. Writes are serialised so ratings in quick succession all count.
-- **Dictionaries**: generated JSON under `public/data/` (bundled as
-  `web_accessible_resources`), fetched at runtime — never written.
+- **Dictionaries**: generated JSON under `public/data/`, fetched at runtime
+  by the offscreen document — never written. Not `web_accessible_resources`,
+  for the reason the OCR assets are not.
 - **OCR assets**: the models and ONNX runtime under `public/ocr/`, fetched at
   runtime by the offscreen document. Not `web_accessible_resources`: an
   extension page reaches its own `chrome-extension://` files without them.

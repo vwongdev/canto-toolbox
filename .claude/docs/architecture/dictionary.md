@@ -10,8 +10,9 @@
   does not pay for the model.
 - **Loading**: `initDictionaries()` lazily `fetch`es
   `chrome.runtime.getURL('data/{mandarin,cantonese,etymology,frequency}.json')`
-  (the JSON is a packaged `web_accessible_resource`, **not** statically
-  imported/bundled) and parses it **once**. Mandarin and Cantonese arrive as a
+  (the JSON is packaged under `public/data/`, **not** statically
+  imported/bundled, and not web-accessible: only the offscreen document, an
+  extension page, reads it) and parses it **once**. Mandarin and Cantonese arrive as a
   compact `rows`+`index` form so each unique entry is stored once; both script
   forms share a row. Etymology and frequency stay keyed maps.
 - **Lookup**: after the one-time async load, `lookupWordAt` is synchronous —

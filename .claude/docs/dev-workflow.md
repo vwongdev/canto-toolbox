@@ -188,8 +188,21 @@ pnpm bench
 
 Compiles the build tools and runs `build-tools/benchmark.ts` against the
 generated `public/data/*.json`, failing if p99 lookup time exceeds its
-threshold. CI runs this as a separate `perf` job, so an algorithmic regression
-in the lookup path is caught on every push.
+threshold. CI runs it in the `e2e` job, right after that job builds the
+dictionaries, so an algorithmic regression in the lookup path is caught on
+every push.
+
+## Content script size
+
+```sh
+pnpm size
+```
+
+Runs `build-tools/check-bundle-size.ts` against `dist/`, summing the content
+script and the chunks crxjs lists for it as web-accessible, and failing past
+`CONTENT_SCRIPT_BUDGET_BYTES`. The content script loads on every page, so CI
+checks it in the `e2e` job after `vite build`. Raise the budget deliberately,
+not to make a failure go away.
 
 ### Screenshot generation
 

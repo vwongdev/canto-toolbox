@@ -18,7 +18,7 @@
   sort or clear starts it over at the first page. A status change keeps the
   page, held to the last one when a retire shrinks the list.
 - Below the overview, four collapsible **insights** (`insights.ts` for the
-  logic, `stats-view.ts` for the DOM), closed by default with a headline in
+  logic, `insights-view.ts` for the DOM), closed by default with a headline in
   each summary line so the popup stays compact. Like the overview they read
   the whole record and leave retired words' schedules out:
   - **Review forecast** — cards due on each of the next `FORECAST_DAYS` local

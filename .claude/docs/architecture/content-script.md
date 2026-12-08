@@ -10,7 +10,9 @@
   (`document.caretRangeFromPoint`, with a realm-safe `nodeType` check so
   frames work) and send it with the hovered offset, leaving segmentation to
   the dictionary; request a lookup via `popup-client` (`request`); render
-  the popup with the shared section components.
+  the popup with the shared section components. The page-reading helpers
+  (run under the caret, sentence context, text block, Shift-hold) live in
+  `page-text.ts`, and viewport placement in `popup-position.ts`.
 - **Instant show and hide**: a word is looked up the moment the cursor lands
   on it, and the popup goes the moment the cursor leaves the word's text
   block — the nearest ancestor whose `display` is not `inline`, never the

@@ -29,8 +29,8 @@ src/dictionary/dictionary.ts (fetched at runtime via chrome.runtime.getURL,
 `public/data/radicals.json` is the one file in that directory that is checked
 in; `pnpm clean` deliberately leaves it alone. Nothing currently reads it —
 there is no radical processor, and the radical a character displays comes from
-`etymology.json` — but it still ships, since `web_accessible_resources` matches
-`data/*.json`.
+`etymology.json` — but it still ships, since Vite copies all of `public/` into
+the package.
 
 Output is written with sorted top-level keys, so repeated builds are
 byte-identical.
@@ -135,7 +135,7 @@ direnv loads the Nix dev shell from `.envrc`, so these run directly — no
 - `pnpm build:dict` — run the processors, generating `public/data/*.json`
 - `pnpm build` — full pipeline including the Vite bundle
 - `pnpm bench` — benchmark lookups against the generated JSON (fails on a p99
-  regression; CI runs it as the `perf` job)
+  regression; CI runs it in the `e2e` job)
 
 Submodules must be initialized first: `git submodule update --init --recursive`.
 

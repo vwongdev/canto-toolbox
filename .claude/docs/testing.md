@@ -28,11 +28,13 @@ lines. To see a test's logs while debugging, run
 `pnpm test -- --silent=false <file>`.
 
 The unit suite gates every commit through the `pre-commit` hook (see
-`dev-workflow.md`). CI runs three jobs:
+`dev-workflow.md`). CI runs two jobs, sharing their pnpm, Node and install steps through
+`.github/actions/setup`:
 
 - `check` — `lint → typecheck → test`, plus non-blocking `test:coverage`
-- `e2e` — builds the extension and runs `test:e2e` under `xvfb`
-- `perf` — runs the lookup benchmark, failing on a p99 regression
+- `e2e` — builds the dictionaries and runs the lookup benchmark (failing on a
+  p99 regression), builds the extension, checks the content script's size
+  budget, then runs `test:e2e` under `xvfb`
 
 ## Conventions
 

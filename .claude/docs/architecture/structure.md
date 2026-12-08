@@ -17,6 +17,8 @@ canto-toolbox/
 │   ├── service-worker.ts      # MV3 service-worker entry; registers handlers
 │   ├── popup/                 # Hover-popup feature (content script)
 │   │   ├── content.ts         # Injected content script; hover/selection detection
+│   │   ├── page-text.ts       # Chinese under the cursor, its sentence, text blocks
+│   │   ├── popup-position.ts  # Places the popup inside the viewport
 │   │   ├── background-handler.ts # lookup_word / track_word / mark_known / segment_text
 │   │   ├── popup-client.ts    # Typed promise client over request()
 │   │   ├── page-coverage.ts   # Unknown-word marks and the page coverage chip
@@ -28,6 +30,7 @@ canto-toolbox/
 │   ├── stats/                 # Statistics page
 │   │   ├── stats.ts / stats.html / stats.scss
 │   │   ├── stats-view.ts      # DOM rendering; element ids live here
+│   │   ├── insights-view.ts   # Insight panels: forecast, activity, coverage
 │   │   ├── background-handler.ts # get_statistics / get_review_log / search_words handler
 │   │   ├── stats-client.ts
 │   │   ├── overview.ts        # Due/accuracy summary over the whole record
@@ -105,6 +108,7 @@ canto-toolbox/
 │   ├── build-dictionaries.ts  # Dictionary build entry
 │   ├── fetch-ocr-assets.ts    # Vendors the OCR models and ONNX runtime
 │   ├── benchmark.ts / generate-screenshots.ts
+│   ├── check-bundle-size.ts   # Content script size budget (`pnpm size`)
 │   ├── prepare-worktree.sh    # Readies a git worktree from the main checkout
 │   ├── __tests__/             # fetch-ocr-assets
 │   └── processors/            # cedict-parser, mandarin/cantonese/etymology,
