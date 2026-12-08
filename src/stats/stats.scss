@@ -5,6 +5,7 @@
 @use '../shared/styles/typography' as type;
 @use '../shared/styles/buttons' as b;
 @use '../shared/styles/empty-state' as empty;
+@use '../shared/styles/motion';
 @use '../shared/styles/page';
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
@@ -525,6 +526,10 @@ body.is-searching {
   padding: t.$space-6;
   font-size: t.$text-body;
 
+  &:not(.is-error) {
+    @include motion.appear-when-slow;
+  }
+
   &.is-error {
     color: t.$color-danger;
   }
@@ -688,6 +693,10 @@ body.is-searching {
   padding: t.$space-5;
   color: t.$color-text-faint;
   font-size: t.$text-body;
+}
+
+.stat-loading {
+  @include motion.appear-when-slow;
 }
 
 .stat-error {

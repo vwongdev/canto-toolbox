@@ -4,6 +4,7 @@
 @use '../shared/styles/a11y' as a;
 @use '../shared/styles/buttons' as b;
 @use '../shared/styles/empty-state' as empty;
+@use '../shared/styles/motion';
 @use '../shared/styles/page';
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
@@ -30,6 +31,7 @@ body {
 #loading p {
   color: t.$color-text-faint;
   font-size: t.$text-md;
+  @include motion.appear-when-slow;
 }
 
 .empty-icon {

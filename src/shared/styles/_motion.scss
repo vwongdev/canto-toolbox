@@ -1,0 +1,38 @@
+@use 'tokens' as t;
+@use 'a11y' as a;
+
+// Movement shared by the pages. The content script's stylesheets keep their
+// own, since keyframes emitted there land on someone else's page.
+
+@keyframes ct-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ct-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+// A "Loading…" line that would only flash for a load that finishes at once.
+// It holds back long enough for most loads to beat it, then fades in.
+@mixin appear-when-slow {
+  animation: ct-fade-in t.$duration-base ease-out 300ms both;
+
+  @include a.reduced-motion {
+    animation-duration: 0.01ms;
+  }
+}
+
+// Content that has just been opened or revealed settles into place rather
+// than snapping in.
+@mixin reveal {
+  animation: ct-rise-in t.$duration-base ease-out;
+
+  @include a.reduced-motion {
+    animation: none;
+  }
+}
