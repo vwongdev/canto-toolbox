@@ -49,14 +49,6 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "data/*.json"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    },
-    {
-      "resources": [
         "src/flashcards/flashcards.html"
       ],
       "matches": [
