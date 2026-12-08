@@ -2,6 +2,7 @@
 @use '../shared/styles/dark-mode' as *;
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
+@use '../shared/styles/buttons' as b;
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
 @use '../shared/styles/context';
@@ -131,58 +132,32 @@ h1 {
 }
 
 .btn {
-  padding: 6px t.$space-4;
-  border: 1px solid transparent;
-  border-radius: t.$radius-md;
-  font-size: t.$text-base;
-  font-weight: 500;
-  line-height: 1.25;
-  cursor: pointer;
-  transition: background t.$duration-fast, border-color t.$duration-fast, color t.$duration-fast;
+  @include b.button(md);
+}
 
-  @include a.focus-ring;
+.btn-primary {
+  @include b.primary;
+}
+
+// The occasional actions folded away under the filters, sized to sit in a row
+// with the export scope's select.
+.btn-outline,
+.btn-danger {
+  @include b.size(sm);
+}
+
+.btn-outline {
+  @include b.outline;
+}
+
+.btn-danger {
+  @include b.danger;
 }
 
 // Clearing asks twice through the button itself. Armed, it stops being the
 // quiet tertiary action and looks like what a second press will do.
 #clear-btn.is-armed {
-  background: t.$color-danger;
-  border-color: t.$color-danger;
-  color: t.$color-on-danger;
-
-  &:hover {
-    background: t.$color-danger;
-  }
-}
-
-// A filled button takes the fill accent rather than the text one, so a white
-// label stays readable on it in either theme.
-.btn-primary {
-  background: t.$color-primary-fill;
-  border-color: t.$color-primary-fill;
-  color: t.$color-on-primary;
-
-  &:hover {
-    background: t.$color-primary-fill-hover;
-    border-color: t.$color-primary-fill-hover;
-  }
-
-  &:active {
-    transform: scale(0.99);
-  }
-}
-
-// Outlined in the danger colour, so it reads as destructive before the press
-// that arms it.
-.btn-danger {
-  background: transparent;
-  border-color: t.$color-danger;
-  color: t.$color-danger;
-  font-size: t.$text-sm;
-
-  &:hover {
-    background: t.$color-danger-tint;
-  }
+  @include b.filled(t.$color-danger, t.$color-danger, t.$color-on-danger);
 }
 
 .word-count {
@@ -399,21 +374,8 @@ body.is-searching {
   margin-left: auto;
 }
 
-.btn-outline {
-  background: transparent;
-  border-color: t.$color-border-bold;
-  color: t.$color-text;
-  font-size: t.$text-sm;
-
-  &:hover:not(:disabled) {
-    border-color: t.$color-primary;
-    color: t.$color-primary;
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
+.btn-outline:disabled {
+  opacity: 0.5;
 }
 
 .transfer-status {
@@ -651,20 +613,8 @@ body.is-searching {
 // rather than a permanent control.
 .empty-state-reset {
   margin-top: t.$space-3;
-  padding: 5px t.$space-3;
-  border: 1px solid t.$color-border-muted;
-  border-radius: t.$radius-sm;
-  background: transparent;
-  color: t.$color-primary;
-  font: inherit;
-  font-size: t.$text-sm;
-  cursor: pointer;
-
-  @include a.focus-ring;
-
-  &:hover {
-    border-color: t.$color-primary;
-  }
+  @include b.button(sm);
+  @include b.outline;
 }
 
 .stats-pager {
@@ -682,23 +632,10 @@ body.is-searching {
 }
 
 .pager-step {
-  padding: 5px t.$space-3;
-  border: 1px solid t.$color-border-muted;
-  border-radius: t.$radius-sm;
-  background: transparent;
-  color: t.$color-primary;
-  font: inherit;
-  cursor: pointer;
-
-  @include a.focus-ring;
-
-  &:hover:not(:disabled) {
-    border-color: t.$color-primary;
-  }
+  @include b.button(sm);
+  @include b.outline;
 
   &:disabled {
-    color: t.$color-text-subtle;
-    cursor: default;
     opacity: 0.5;
   }
 }
@@ -804,31 +741,14 @@ body.is-searching {
 }
 
 .stat-action {
-  padding: 3px t.$space-3;
-  border: 1px solid t.$color-border-muted;
-  border-radius: t.$radius-sm;
-  background: transparent;
-  color: t.$color-text-subtle;
-  font: inherit;
-  font-size: t.$text-sm;
-  cursor: pointer;
-
-  @include a.focus-ring;
-
-  &:hover {
-    border-color: t.$color-primary;
-    color: t.$color-primary;
-  }
+  @include b.button(sm);
+  @include b.outline;
 }
 
 .stat-action--on {
   border-color: t.$color-primary;
   color: t.$color-primary;
   font-weight: 600;
-}
-
-.stat-action:disabled {
-  cursor: default;
 }
 
 .stat-loading,
@@ -1122,7 +1042,6 @@ body.is-searching {
 }
 
 @include a.reduced-motion {
-  .btn,
   .filter-tab,
   .stat-item,
   .stat-expand-icon,

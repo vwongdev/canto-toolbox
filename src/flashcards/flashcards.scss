@@ -2,22 +2,10 @@
 @use '../shared/styles/dark-mode' as *;
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
+@use '../shared/styles/buttons' as b;
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
 @use '../shared/styles/context';
-
-// The fill and its hover. Each token already carries both themes, so a filled
-// button no longer states its dark half.
-@mixin filled-btn($fill, $hover, $ink: t.$color-on-primary) {
-  background: $fill;
-  border-color: $fill;
-  color: $ink;
-
-  &:hover {
-    background: $hover;
-    border-color: $hover;
-  }
-}
 
 @include theme.theme;
 
@@ -102,13 +90,17 @@ body {
   flex-shrink: 0;
 }
 
+// Declared ahead of every variant and size below, so each of them can restate
+// a part of it.
+.btn {
+  @include b.button(lg);
+}
+
 // Retiring sits away from the rating row on purpose: it is a decision about
-// the word, not an answer to the card, and a misclick would bury it. Doubled
-// so it outranks the base `.btn` declared further down.
-.btn.btn-know,
-.btn.btn-back {
-  padding: 2px t.$space-2;
-  font-size: t.$text-sm;
+// the word, not an answer to the card, and a misclick would bury it.
+.btn-know,
+.btn-back {
+  @include b.size(sm);
 }
 
 #counter {
@@ -159,24 +151,12 @@ body {
 // A decision about the word rather than an answer to the card, so it carries
 // no fill or border until it is pointed at.
 .btn-subtle {
-  background: transparent;
-  color: t.$color-text-subtle;
-
-  &:hover {
-    background: t.$color-chip-bg;
-    color: t.$color-text;
-  }
+  @include b.subtle;
 }
 
 // Reads as the way out rather than as a second primary action.
 .btn-secondary {
-  background: t.$color-control;
-  border-color: t.$color-control-border;
-  color: t.$color-control-text;
-
-  &:hover {
-    background: t.$color-control-hover;
-  }
+  @include b.secondary;
 }
 
 #empty-state .btn-secondary {
@@ -267,26 +247,6 @@ body {
   padding-top: t.$space-5;
 }
 
-.btn {
-  padding: t.$space-3 t.$space-5;
-  border: 1px solid transparent;
-  border-radius: t.$radius-lg;
-  font-size: t.$text-md;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background t.$duration-fast, border-color t.$duration-fast, color t.$duration-fast;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: t.$space-2;
-
-  @include a.focus-ring;
-}
-
-.btn:active {
-  transform: scale(0.99);
-}
-
 .key-hint {
   font-family: inherit;
   font-size: t.$text-xs;
@@ -327,13 +287,11 @@ body {
 
 .btn-show-answer {
   width: 100%;
-  font-size: t.$text-md;
-  padding: t.$space-3;
-  @include filled-btn(t.$color-primary-fill, t.$color-primary-fill-hover);
+  @include b.primary;
 }
 
 .btn-primary {
-  @include filled-btn(t.$color-primary-fill, t.$color-primary-fill-hover);
+  @include b.primary;
 }
 
 .rating-btns {
@@ -357,19 +315,19 @@ body {
 
 // Anki-style rating row: Again red, Hard orange, Good green, Easy blue.
 .btn-again {
-  @include filled-btn(t.$color-rating-again, t.$color-rating-again-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-again, t.$color-rating-again-hover, t.$color-on-rating);
 }
 
 .btn-hard {
-  @include filled-btn(t.$color-rating-hard, t.$color-rating-hard-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-hard, t.$color-rating-hard-hover, t.$color-on-rating);
 }
 
 .btn-good {
-  @include filled-btn(t.$color-rating-good, t.$color-rating-good-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-good, t.$color-rating-good-hover, t.$color-on-rating);
 }
 
 .btn-easy {
-  @include filled-btn(t.$color-rating-easy, t.$color-rating-easy-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-easy, t.$color-rating-easy-hover, t.$color-on-rating);
 }
 
 .finished-icon {
@@ -424,13 +382,8 @@ body {
 }
 
 @include a.reduced-motion {
-  .btn,
   .progress-bar {
     @include a.still;
-  }
-
-  .btn:active {
-    transform: none;
   }
 }
 

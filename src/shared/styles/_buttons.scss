@@ -1,0 +1,123 @@
+@use 'sass:map';
+@use 'tokens' as t;
+@use 'a11y' as a;
+
+// One button for the whole extension, shared as mixins rather than as a class:
+// the popup is injected into pages the extension does not own, where a global
+// `.btn` would collide, and each page already names its controls. A control
+// takes a size and a variant, and nothing else about its shape is its own.
+
+$sizes: (
+  // Decisions beside a heading or under a row: Known, Study, the pager.
+  sm: (padding: t.$space-1 t.$space-3, font-size: t.$text-sm, radius: t.$radius-md, gap: t.$space-1),
+  // A page's actions.
+  md: (padding: t.$space-2 t.$space-4, font-size: t.$text-base, radius: t.$radius-md, gap: t.$space-2),
+  // The review screen's answers, pressed many times a session.
+  lg: (padding: t.$space-3 t.$space-5, font-size: t.$text-md, radius: t.$radius-lg, gap: t.$space-2),
+);
+
+@mixin size($size) {
+  $s: map.get($sizes, $size);
+  gap: map.get($s, gap);
+  padding: map.get($s, padding);
+  border-radius: map.get($s, radius);
+  font-size: map.get($s, font-size);
+}
+
+@mixin button($size: md) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background t.$duration-fast, border-color t.$duration-fast, color t.$duration-fast;
+  @include size($size);
+
+  @include a.focus-ring;
+
+  &:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  @include a.reduced-motion {
+    @include a.still;
+
+    &:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+// A filled button: the fill carries the label, so the ink is chosen with it.
+@mixin filled($fill, $hover, $ink: t.$color-on-primary) {
+  background: $fill;
+  border-color: $fill;
+  color: $ink;
+
+  &:hover:not(:disabled) {
+    background: $hover;
+    border-color: $hover;
+  }
+}
+
+// The one action a screen is for. Takes the fill accent rather than the text
+// one, so a white label stays readable on it in either theme.
+@mixin primary {
+  @include filled(t.$color-primary-fill, t.$color-primary-fill-hover);
+}
+
+// The way out, reading as a control without competing with the primary.
+@mixin secondary {
+  background: t.$color-control;
+  border-color: t.$color-control-border;
+  color: t.$color-control-text;
+
+  &:hover:not(:disabled) {
+    background: t.$color-control-hover;
+  }
+}
+
+// Weight through the border alone, so a row of them stays quiet; pointing at
+// one lights it in the accent.
+@mixin outline {
+  background: transparent;
+  border-color: t.$color-border-bold;
+  color: t.$color-text-muted;
+
+  &:hover:not(:disabled) {
+    border-color: t.$color-primary;
+    color: t.$color-primary;
+  }
+}
+
+// No fill or border until it is pointed at: a decision about the thing on
+// screen, kept out of the way of the answer to it.
+@mixin subtle {
+  background: transparent;
+  color: t.$color-text-subtle;
+
+  &:hover:not(:disabled) {
+    background: t.$color-chip-bg;
+    color: t.$color-text;
+  }
+}
+
+// Outlined in the danger colour, so it reads as destructive before it is
+// pressed.
+@mixin danger {
+  background: transparent;
+  border-color: t.$color-danger;
+  color: t.$color-danger;
+
+  &:hover:not(:disabled) {
+    background: t.$color-danger-tint;
+  }
+}

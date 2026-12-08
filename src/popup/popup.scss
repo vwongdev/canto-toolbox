@@ -2,6 +2,7 @@
 @use '../shared/styles/dark-mode' as *;
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
+@use '../shared/styles/buttons' as b;
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
 
@@ -111,31 +112,13 @@
 .popup-known,
 .popup-study {
   grid-row: 1;
-  padding: 2px t.$space-2;
-  border: 1px solid t.$color-border-bold;
-  border-radius: t.$radius-md;
-  background: transparent;
-  color: t.$color-text-muted;
-  font: inherit;
-  font-size: t.$text-sm;
-  font-weight: 500;
-  line-height: 1.5;
-  cursor: pointer;
-
-  @include a.focus-ring;
-
-  &:hover:not(:disabled) {
-    border-color: t.$color-primary;
-    color: t.$color-primary;
-  }
+  @include b.button(sm);
+  @include b.outline;
 }
 
 .popup-back {
   grid-column: 1;
   justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: t.$space-1;
   max-width: 40%;
 }
 
@@ -159,11 +142,6 @@
   grid-row: 1;
   display: flex;
   gap: t.$space-1;
-}
-
-.popup-known,
-.popup-study {
-  white-space: nowrap;
 }
 
 // Adding a word to the deck is what the popup offers; Known is the way out.
