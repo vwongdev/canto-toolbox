@@ -29,6 +29,7 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-primary-fill: #0066cc;
   --ct-primary-fill-hover: #0052a3;
   --ct-primary-tint: rgba(0, 102, 204, 0.12);
+  --ct-on-primary: #fff;
 
   --ct-text: #333;
   --ct-text-strong: #1a1a1a;
@@ -54,6 +55,11 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
 
   --ct-danger: #b3261e;
   --ct-danger-tint: rgba(179, 38, 30, 0.06);
+  --ct-on-danger: #fff;
+
+  --ct-shadow-raised: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --ct-shadow-float: 0 1px 4px rgba(0, 0, 0, 0.12);
+  --ct-shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.10);
 
   // Mandarin 1-4 follow the MDBG/Pleco convention learners will already know;
   // Cantonese reuses those four and adds two for its extra tones. Every hue
@@ -122,6 +128,7 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-primary-fill: #1f6feb;
   --ct-primary-fill-hover: #1a5fd0;
   --ct-primary-tint: rgba(108, 179, 255, 0.18);
+  --ct-on-primary: #fff;
 
   --ct-text: #e8e8ed;
   --ct-text-strong: #f5f5f7;
@@ -146,6 +153,14 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
 
   --ct-danger: #f09088;
   --ct-danger-tint: rgba(240, 144, 136, 0.12);
+  // The dark danger is a light coral, so a label on it darkens.
+  --ct-on-danger: #161618;
+
+  // A panel on the dark canvas is lifted by its lighter surface; a shadow is
+  // kept only for what floats over a page, and deepened.
+  --ct-shadow-raised: none;
+  --ct-shadow-float: 0 1px 4px rgba(0, 0, 0, 0.4);
+  --ct-shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.45);
 
   --ct-tone-1: #ff8a80;
   --ct-tone-2: #7bd88f;

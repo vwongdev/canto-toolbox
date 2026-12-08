@@ -26,7 +26,7 @@
     border-right: 1.5px solid t.$color-text-subtle;
     border-bottom: 1.5px solid t.$color-text-subtle;
     transform: rotate(-45deg);
-    transition: transform 0.2s;
+    transition: transform t.$duration-base;
   }
 }
 
@@ -117,7 +117,7 @@ h1 {
   margin-bottom: t.$space-5;
   background: t.$color-surface;
   border-radius: t.$radius-lg;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: t.$shadow-raised;
   border: 1px solid t.$color-border;
   overflow: hidden;
 }
@@ -138,7 +138,7 @@ h1 {
   font-weight: 500;
   line-height: 1.25;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background t.$duration-fast, border-color t.$duration-fast, color t.$duration-fast;
 
   @include a.focus-ring;
 }
@@ -148,20 +148,10 @@ h1 {
 #clear-btn.is-armed {
   background: t.$color-danger;
   border-color: t.$color-danger;
-  color: #fff;
+  color: t.$color-on-danger;
 
   &:hover {
     background: t.$color-danger;
-    color: #fff;
-  }
-
-  // The dark danger is a light coral, so the label has to darken to sit on it.
-  @include dark {
-    color: t.$color-bg;
-
-    &:hover {
-      color: t.$color-bg;
-    }
   }
 }
 
@@ -170,7 +160,7 @@ h1 {
 .btn-primary {
   background: t.$color-primary-fill;
   border-color: t.$color-primary-fill;
-  color: #fff;
+  color: t.$color-on-primary;
 
   &:hover {
     background: t.$color-primary-fill-hover;
@@ -516,7 +506,7 @@ body.is-searching {
   color: t.$color-text-subtle;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+  transition: background t.$duration-fast, border-color t.$duration-fast, color t.$duration-fast, opacity t.$duration-fast;
 
   @include a.focus-ring;
 
@@ -528,11 +518,11 @@ body.is-searching {
   &.active {
     background: t.$color-primary-fill;
     border-color: t.$color-primary-fill;
-    color: #fff;
+    color: t.$color-on-primary;
 
     .tab-count {
       background: rgba(255, 255, 255, 0.25);
-      color: #fff;
+      color: t.$color-on-primary;
     }
   }
 
@@ -622,7 +612,7 @@ body.is-searching {
   contain: inline-size;
   background: t.$color-surface;
   border-radius: t.$radius-lg;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  box-shadow: t.$shadow-raised;
   border: 1px solid t.$color-border;
   padding: t.$space-5;
   min-height: 200px;
@@ -723,7 +713,7 @@ body.is-searching {
   background: t.$color-surface;
   border-radius: t.$radius-lg;
   border: 1px solid t.$color-border-muted;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color t.$duration-fast, background t.$duration-fast;
   overflow: hidden;
 }
 
@@ -787,7 +777,7 @@ body.is-searching {
   align-items: center;
   color: t.$color-text-subtle;
   margin-left: t.$space-2;
-  transition: transform 0.2s, color 0.15s;
+  transition: transform t.$duration-base, color t.$duration-fast;
 }
 
 .stat-expand-icon svg {
@@ -922,7 +912,7 @@ body.is-searching {
   display: flex;
   align-items: center;
   color: t.$color-text-subtle;
-  transition: transform 0.2s, color 0.15s;
+  transition: transform t.$duration-base, color t.$duration-fast;
 
   svg { display: block; }
 }
@@ -934,6 +924,7 @@ body.is-searching {
   margin-bottom: t.$space-5;
   background: t.$color-surface;
   border-radius: t.$radius-lg;
+  box-shadow: t.$shadow-raised;
   border: 1px solid t.$color-border;
   overflow: hidden;
 }
@@ -1113,11 +1104,6 @@ body.is-searching {
 // What is left once the palette carries the theme: the surfaces whose role
 // changes on a dark canvas rather than just their value.
 @include dark {
-  .dashboard,
-  .stats-container {
-    box-shadow: none;
-  }
-
   // The row lifts off the canvas instead of sitting on white, so the list and
   // its opened panel swap which surface each uses.
   .stat-item {

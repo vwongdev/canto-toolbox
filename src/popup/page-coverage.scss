@@ -35,14 +35,14 @@
   border: 1px solid t.$color-border-bold;
   border-radius: t.$radius-pill;
   background: t.$color-surface;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: t.$shadow-float;
   color: t.$color-text-muted;
   font-family: t.$font-system;
   font-size: t.$text-sm;
   line-height: 1.4;
   // Faint until wanted: it sits over someone else's page.
   opacity: 0.8;
-  transition: opacity 120ms ease;
+  transition: opacity t.$duration-fast ease;
 
   &:hover {
     opacity: 1;

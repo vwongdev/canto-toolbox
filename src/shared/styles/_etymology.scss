@@ -58,7 +58,7 @@
   display: flex;
   align-items: center;
   color: t.$color-text-subtle;
-  transition: transform 0.2s, color 0.15s;
+  transition: transform t.$duration-base, color t.$duration-fast;
 
   svg { display: block; }
 }

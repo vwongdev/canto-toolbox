@@ -15,7 +15,7 @@
   background: t.$color-surface;
   border: 1px solid t.$color-border;
   border-radius: t.$radius-lg;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.10);
+  box-shadow: t.$shadow-popover;
   padding: t.$space-3 t.$space-4;
   // The popup is read *over* the page it covers, so it is sized to hold two
   // readings side by side and no wider. At 500-1200px it took two thirds of a
@@ -37,16 +37,10 @@
   box-sizing: border-box;
   // Eases in rather than snapping over the text being read. Short, so a reader
   // moving word to word is never kept waiting on it.
-  animation: canto-popup-in 120ms ease-out;
+  animation: canto-popup-in t.$duration-fast ease-out;
 
   @include a.reduced-motion {
     animation: none;
-  }
-
-  // The shadow is the one thing the palette cannot carry: over a dark page it
-  // has to be a deeper black rather than a lighter ink.
-  @include dark {
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.45);
   }
 }
 
@@ -181,7 +175,7 @@
   &:hover {
     background: t.$color-primary-fill;
     border-color: t.$color-primary-fill;
-    color: #fff;
+    color: t.$color-on-primary;
   }
 }
 

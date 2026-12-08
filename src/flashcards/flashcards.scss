@@ -8,7 +8,7 @@
 
 // The fill and its hover. Each token already carries both themes, so a filled
 // button no longer states its dark half.
-@mixin filled-btn($fill, $hover, $ink: #fff) {
+@mixin filled-btn($fill, $hover, $ink: t.$color-on-primary) {
   background: $fill;
   border-color: $fill;
   color: $ink;
@@ -84,7 +84,7 @@ body {
   height: 100%;
   background: t.$color-primary-fill;
   border-radius: 0 t.$radius-pill t.$radius-pill 0;
-  transition: width 0.3s ease;
+  transition: width t.$duration-slow ease;
   width: 0%;
 }
 
@@ -192,8 +192,8 @@ body {
   padding: t.$space-5;
   background: t.$color-surface;
   border: 1px solid t.$color-border;
-  border-radius: t.$radius-lg * 1.5;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+  border-radius: t.$radius-xl;
+  box-shadow: t.$shadow-raised;
   // A fixed height keeps the buttons under it still when the answer opens; the
   // back scrolls inside, and a short window shrinks the card.
   flex: 0 1 560px;
@@ -274,7 +274,7 @@ body {
   font-size: t.$text-md;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background t.$duration-fast, border-color t.$duration-fast, color t.$duration-fast;
   display: inline-flex;
   align-items: center;
   justify-content: center;

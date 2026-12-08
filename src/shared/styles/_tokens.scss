@@ -37,7 +37,24 @@ $space-6: 32px;
 $radius-sm: 4px;
 $radius-md: 6px;
 $radius-lg: 8px;
+// The one card a screen is built around — the review card — rather than a
+// panel among several.
+$radius-xl: 12px;
 $radius-pill: 999px;
+
+// Elevation. Each resolves per theme in `_theme.scss`: on the dark canvas a
+// panel is lifted by its lighter surface, and only what floats over a page
+// keeps a shadow — a deeper one.
+$shadow-raised:  var(--ct-shadow-raised);
+$shadow-float:   var(--ct-shadow-float);
+$shadow-popover: var(--ct-shadow-popover);
+
+// Motion. Fast is feedback on a control under the pointer; base is part of
+// the screen changing shape, such as a chevron turning or a panel opening;
+// slow is progress the reader is meant to watch.
+$duration-fast: 150ms;
+$duration-base: 200ms;
+$duration-slow: 300ms;
 
 // Colours. The values live in `_theme.scss` as custom properties, so a colour
 // is chosen once and resolved by the browser in whichever theme the reader is
@@ -47,6 +64,7 @@ $color-primary-hover:      var(--ct-primary-hover);
 $color-primary-fill:       var(--ct-primary-fill);
 $color-primary-fill-hover: var(--ct-primary-fill-hover);
 $color-primary-tint:       var(--ct-primary-tint);
+$color-on-primary:         var(--ct-on-primary);
 
 $color-text:        var(--ct-text);
 $color-text-strong: var(--ct-text-strong);
@@ -70,6 +88,7 @@ $color-chip-bg:      var(--ct-chip-bg);
 
 $color-danger:      var(--ct-danger);
 $color-danger-tint: var(--ct-danger-tint);
+$color-on-danger:   var(--ct-on-danger);
 
 $color-tone-1:       var(--ct-tone-1);
 $color-tone-2:       var(--ct-tone-2);
