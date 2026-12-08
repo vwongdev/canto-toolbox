@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "bench": "pnpm build:scripts && node build-tools/dist/build-tools/benchmark.js",
+    "size": "pnpm build:scripts && node build-tools/dist/build-tools/check-bundle-size.js",
     "test:e2e": "playwright test",
     "worktree:prepare": "sh build-tools/prepare-worktree.sh",
     "lint": "eslint src/ build-tools/",
