@@ -1,0 +1,73 @@
+@use 'tokens' as t;
+@use 'a11y' as a;
+
+// The frame every extension page shares: the reset, the canvas, and the
+// masthead of glyph, title and one line saying what the page is for. Only the
+// pages use this — the content script's stylesheets must not reset a host page.
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: t.$font-system;
+  background: t.$color-bg;
+  color: t.$color-text;
+  line-height: 1.6;
+}
+
+header {
+  position: relative;
+  margin-bottom: t.$space-5;
+  text-align: center;
+}
+
+.header-icon {
+  font-size: t.$glyph-md;
+  line-height: 1;
+  margin-bottom: t.$space-3;
+  opacity: 0.85;
+}
+
+h1 {
+  font-size: t.$text-2xl;
+  font-weight: 700;
+  color: t.$color-text-strong;
+  margin-bottom: t.$space-2;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  color: t.$color-text-subtle;
+  font-size: t.$text-base;
+}
+
+// The way to the page's neighbour, out of the way in a top corner of the
+// masthead: pages are opened to be used, and moving between them is rare.
+@mixin corner-link($side, $padding: t.$space-1 t.$space-2) {
+  position: absolute;
+  top: 0;
+  #{$side}: 0;
+  // Above the header icon, whose opacity paints it over earlier positioned siblings
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  padding: $padding;
+  border: none;
+  border-radius: t.$radius-md;
+  background: none;
+  color: t.$color-text-subtle;
+  font: inherit;
+  font-size: t.$text-sm;
+  text-decoration: none;
+  cursor: pointer;
+
+  @include a.focus-ring;
+
+  &:hover {
+    color: t.$color-primary;
+    background: t.$color-surface-alt;
+  }
+}

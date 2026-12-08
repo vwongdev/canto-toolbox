@@ -3,23 +3,14 @@
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
 @use '../shared/styles/buttons' as b;
+@use '../shared/styles/page';
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
 @use '../shared/styles/context';
 
 @include theme.theme;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 body {
-  font-family: t.$font-system;
-  background: t.$color-bg;
-  color: t.$color-text;
-  line-height: 1.6;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -334,13 +325,6 @@ body {
   font-size: t.$text-3xl;
   color: t.$color-primary;
   margin-bottom: t.$space-4;
-}
-
-#finished h1 {
-  font-size: t.$text-2xl;
-  font-weight: 700;
-  color: t.$color-text-strong;
-  margin-bottom: t.$space-2;
 }
 
 .result-summary {

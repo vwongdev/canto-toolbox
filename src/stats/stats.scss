@@ -3,6 +3,7 @@
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
 @use '../shared/styles/buttons' as b;
+@use '../shared/styles/page';
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
 @use '../shared/styles/context';
@@ -36,20 +37,10 @@
   transform: rotate(45deg);
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
 // This page is the extension's action popup as well as a full page, and Chrome
 // sizes a popup from its content up to 800x600. The floor is what the two
 // definition columns need to stay side by side inside one.
 body {
-  font-family: t.$font-system;
-  background: t.$color-bg;
-  color: t.$color-text;
-  line-height: 1.6;
   min-width: 560px;
 }
 
@@ -59,55 +50,11 @@ body {
   padding: t.$space-5;
 }
 
-header {
-  position: relative;
-  margin-bottom: t.$space-5;
-  text-align: center;
-}
-
-// Out of the way in the corner: the page is opened to study, and settings are
-// visited once and then left alone.
+// The page is opened to study, and settings are visited once and then left
+// alone. An icon alone, so its box is square.
 .settings-link {
-  position: absolute;
-  top: 0;
-  right: 0;
-  // Above the header icon, whose opacity paints it over earlier positioned siblings
-  z-index: 1;
-  display: inline-flex;
-  padding: 6px;
-  border: none;
-  border-radius: t.$radius-md;
-  background: none;
-  color: t.$color-text-subtle;
+  @include page.corner-link(right, t.$space-1);
   line-height: 0;
-  cursor: pointer;
-
-  @include a.focus-ring;
-
-  &:hover {
-    color: t.$color-primary;
-    background: t.$color-surface-alt;
-  }
-}
-
-.header-icon {
-  font-size: t.$glyph-md;
-  line-height: 1;
-  margin-bottom: t.$space-3;
-  opacity: 0.85;
-}
-
-h1 {
-  font-size: t.$text-2xl;
-  font-weight: 700;
-  color: t.$color-text-strong;
-  margin-bottom: t.$space-2;
-  letter-spacing: -0.01em;
-}
-
-.subtitle {
-  color: t.$color-text-subtle;
-  font-size: t.$text-base;
 }
 
 // Actions, the study snapshot and the list filters share one surface, so they

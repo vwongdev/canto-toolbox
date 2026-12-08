@@ -1,21 +1,9 @@
 @use '../shared/styles/tokens' as t;
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
+@use '../shared/styles/page';
 
 @include theme.theme;
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: t.$font-system;
-  background: t.$color-bg;
-  color: t.$color-text;
-  line-height: 1.6;
-}
 
 // A column of labelled controls reads best narrow; the stats page's width
 // would leave each label a long way from the control it names.
@@ -25,50 +13,10 @@ body {
   padding: t.$space-5 t.$space-4;
 }
 
-header {
-  position: relative;
-  margin-bottom: t.$space-5;
-  text-align: center;
-}
-
+// The stats page links here from its corner, so this one links back from the
+// opposite one.
 .stats-link {
-  position: absolute;
-  top: 0;
-  left: 0;
-  // Above the header icon, whose opacity paints it over earlier positioned siblings
-  z-index: 1;
-  padding: 2px t.$space-2;
-  border-radius: t.$radius-md;
-  color: t.$color-text-subtle;
-  font-size: t.$text-sm;
-  text-decoration: none;
-
-  @include a.focus-ring;
-
-  &:hover {
-    color: t.$color-primary;
-    background: t.$color-surface-alt;
-  }
-}
-
-.header-icon {
-  font-size: t.$glyph-md;
-  line-height: 1;
-  margin-bottom: t.$space-3;
-  opacity: 0.85;
-}
-
-h1 {
-  font-size: t.$text-2xl;
-  font-weight: 700;
-  color: t.$color-text-strong;
-  margin-bottom: t.$space-2;
-  letter-spacing: -0.01em;
-}
-
-.subtitle {
-  color: t.$color-text-subtle;
-  font-size: t.$text-base;
+  @include page.corner-link(left);
 }
 
 .settings-form {
