@@ -36,7 +36,7 @@ if ! echo "$commit_msg" | grep -Eq "$pattern"; then
 fi
 
 # Keep in step with the Domain list in .claude/docs/git-conventions.md
-valid_domains="agents api background build content dict flashcard git global icons manifest ocr popup settings stats"
+valid_domains="agents api background build content dict flashcard git global icons manifest ocr popup settings stats theme"
 
 reject_domains() {
   echo ""
