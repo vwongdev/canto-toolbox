@@ -10,12 +10,19 @@ import popupStyles from './popup.scss?inline';
 import { createEtymologySection } from '../shared/etymology-section.js';
 import { createDefinitionSections, headwordFor } from '../shared/definition-section.js';
 import { DEFAULT_SETTINGS, watchSettings, type DisplaySettings } from '../shared/settings.js';
-import { MAX_CONTEXT_CHARS } from '../shared/context-sentence.js';
 import { mediaOcrManager } from '../ocr/media-controller.js';
 import { DistractionGate } from './distraction-gate.js';
 import { pageCoverageManager } from './page-coverage.js';
-
-const CHINESE_REGEX = /[\u4e00-\u9fff]+/g;
+import {
+  CHINESE_REGEX,
+  canHoldText,
+  extractContext,
+  getChineseWordAtCursor,
+  hasActiveSelection,
+  isHoldingPopup,
+  textBlockOf,
+} from './page-text.js';
+import { isPointInRect, positionPopup } from './popup-position.js';
 
 /**
  * How long the popup must stay on a word before it counts as studied. The
@@ -28,12 +35,9 @@ const STUDY_LABEL = '+ Study';
 const STUDY_ADDED_LABEL = 'Added';
 const KNOWN_LABEL = 'Known';
 
-const SENTENCE_BOUNDARY = /[\u3002\uff01\uff1f\uff1b\uff1a\u3001\n.!?;]/;
 const SELECTION_HIDE_DELAY_MS = 200;
 const SELECTION_TRACKING_DELAY_MS = 300;
-const POPUP_OFFSET_PX = 15;
 const SELECTION_PADDING_PX = 10;
-const VIEWPORT_MARGIN_PX = 10;
 
 /** What each pending timer is waiting to do. */
 type TimerName = 'selection' | 'track';
@@ -50,15 +54,6 @@ interface ShownWord {
   status: WordStatus;
   /** Words the reader has mistaken this one for in review, most often first. */
   confusedWith?: string[];
-}
-
-interface CursorResult {
-  /** The contiguous run of Chinese characters under the cursor. */
-  run: string;
-  /** Index of the hovered character within `run`. */
-  runOffset: number;
-  textNode: Text;
-  offset: number;
 }
 
 export class ChineseHoverPopupManager {
@@ -696,120 +691,6 @@ if (document.readyState === 'loading') {
 }
 
 /**
- * Replaced elements and void tags cannot hold a caret, so a hit test there is
- * wasted layout work. Unknown targets (including Text and Document) still go
- * through caretRangeFromPoint — only the elements that never contain Chinese
- * are skipped.
- */
-const SKIP_HIT_TEST_TAGS = new Set([
-  'IMG', 'VIDEO', 'AUDIO', 'CANVAS', 'IFRAME', 'EMBED', 'OBJECT',
-  'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'HR', 'BR', 'SCRIPT', 'STYLE',
-  'NOSCRIPT', 'LINK', 'META', 'HEAD', 'HTML', 'COL', 'WBR', 'SOURCE',
-  'TRACK', 'AREA', 'MAP', 'PICTURE', 'PROGRESS', 'METER',
-]);
-
-export function canHoldText(target: EventTarget | null): boolean {
-  if (target instanceof Text) return true;
-  if (!(target instanceof Element)) return true;
-  if (target instanceof SVGElement) return false;
-  return !SKIP_HIT_TEST_TAGS.has(target.tagName);
-}
-
-/**
- * The whole run of Chinese under the cursor, plus where in it the cursor sits.
- * Which word that is depends on the dictionary, so the choice is deferred to
- * the service worker — hovering the middle of 中國人 should find 中國人 rather
- * than the 國人 a forward-only scan from the cursor would give.
- */
-export function findChineseRunAt(
-  text: string,
-  offset: number,
-): { run: string; runOffset: number } | null {
-  CHINESE_REGEX.lastIndex = 0;
-  let match;
-
-  while ((match = CHINESE_REGEX.exec(text)) !== null) {
-    const start = match.index;
-    const end = start + match[0].length;
-
-    if (offset >= start && offset < end) {
-      return { run: match[0], runOffset: offset - start };
-    }
-
-    if (start > offset) break;
-  }
-
-  return null;
-}
-
-/** The sentence around the cursor, windowed so a long one stays readable. */
-export function extractContext(text: string, offset: number): string {
-  let start = offset;
-  while (start > 0 && !SENTENCE_BOUNDARY.test(text[start - 1]!)) start--;
-
-  let end = offset;
-  while (end < text.length && !SENTENCE_BOUNDARY.test(text[end]!)) end++;
-
-  const sentence = text.slice(start, end).trim();
-  if (sentence.length <= MAX_CONTEXT_CHARS) return sentence;
-
-  // Centre the window on the hovered character so the word survives the trim.
-  const within = offset - start;
-  const from = Math.max(0, Math.min(within - MAX_CONTEXT_CHARS / 2, sentence.length - MAX_CONTEXT_CHARS));
-  return sentence.slice(from, from + MAX_CONTEXT_CHARS).trim();
-}
-
-/**
- * The content script runs on arbitrary pages, where a caret can land in
- * another realm (a frame's document), and `instanceof Text` is false across
- * realms. `nodeType` is the check that survives that.
- */
-function getChineseWordAtCursor(document: Document, event: MouseEvent): CursorResult | null {
-  const range = document.caretRangeFromPoint(event.clientX, event.clientY);
-  const textNode = range?.startContainer;
-  if (!range || textNode?.nodeType !== Node.TEXT_NODE || !textNode.textContent || range.startOffset < 0) {
-    return null;
-  }
-
-  const offset = range.startOffset;
-  const found = findChineseRunAt(textNode.textContent, offset);
-  return found && { ...found, textNode: textNode as Text, offset };
-}
-
-/** Text entry, where Shift is typing rather than asking. */
-function isEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  return target instanceof HTMLInputElement ||
-         target instanceof HTMLTextAreaElement ||
-         target instanceof HTMLSelectElement;
-}
-
-/**
- * Shift held keeps the popup in place, so the cursor can cross other words to
- * reach it. Not while a button is down — Shift with a drag is extending a
- * selection — and not while a field has focus, where Shift is held for typing.
- */
-function isHoldingPopup(event: MouseEvent, document: Document): boolean {
-  return event.shiftKey && event.buttons === 0 && !isEditable(document.activeElement);
-}
-
-/**
- * The nearest element that lays its text out as a block of its own. Inline
- * elements only wrap part of a line, so the lines of one paragraph can belong
- * to several of them. The body is no block: it spans the page, so the popup
- * would never leave.
- */
-function textBlockOf(node: Node): Element | null {
-  const body = node.ownerDocument?.body;
-  let element = node.parentElement;
-  while (element && element !== body && getComputedStyle(element).display === 'inline') {
-    element = element.parentElement;
-  }
-  return element === body ? null : element;
-}
-
-/**
  * Which characters of the headword can be followed, when the headword is drawn
  * in a script other than the one the lookup matched. The two forms of an entry
  * are the same length and line up character for character, and both scripts
@@ -825,47 +706,4 @@ function followableIn(
   const followable = new Set(charactersWithEntries);
   const matchedCharacters = [...matched];
   return [...headword].filter((_, index) => followable.has(matchedCharacters[index] ?? ''));
-}
-
-function isPointInRect(x: number, y: number, rect: DOMRect, padding = 0): boolean {
-  return x >= rect.left - padding &&
-         x <= rect.right + padding &&
-         y >= rect.top - padding &&
-         y <= rect.bottom + padding;
-}
-
-function hasActiveSelection(): boolean {
-  const selection = window.getSelection();
-  return selection ? selection.toString().trim().length > 0 : false;
-}
-
-function calculatePopupPosition(x: number, y: number, popupRect: DOMRect): { left: number; top: number } {
-  // innerWidth and innerHeight count the scrollbars, which the popup would sit
-  // under. A quirks-mode root reports the document's height, hence the min.
-  const root = document.documentElement;
-  const viewportWidth = Math.min(window.innerWidth, root.clientWidth || Infinity);
-  const viewportHeight = Math.min(window.innerHeight, root.clientHeight || Infinity);
-
-  let left = x + POPUP_OFFSET_PX;
-  if (left + popupRect.width > viewportWidth) {
-    left = x - popupRect.width - POPUP_OFFSET_PX;
-  }
-
-  let top = y - popupRect.height - POPUP_OFFSET_PX;
-  if (top < VIEWPORT_MARGIN_PX) {
-    top = y + POPUP_OFFSET_PX;
-    if (top + popupRect.height > viewportHeight) {
-      top = Math.max(VIEWPORT_MARGIN_PX, viewportHeight - popupRect.height - VIEWPORT_MARGIN_PX);
-    }
-  }
-
-  left = Math.max(VIEWPORT_MARGIN_PX, Math.min(left, viewportWidth - popupRect.width - VIEWPORT_MARGIN_PX));
-  return { left, top };
-}
-
-function positionPopup(popup: HTMLElement, x: number, y: number): { left: number; top: number } {
-  const position = calculatePopupPosition(x, y, popup.getBoundingClientRect());
-  popup.style.left = `${position.left}px`;
-  popup.style.top = `${position.top}px`;
-  return position;
 }

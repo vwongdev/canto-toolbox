@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { extractContext, findChineseRunAt, canHoldText } from '../content.js';
+import { extractContext, findChineseRunAt, canHoldText } from '../page-text.js';
 
 describe('findChineseRunAt', () => {
   it('returns the whole run and the position within it', () => {
