@@ -1,0 +1,11 @@
+@use 'tokens' as t;
+
+// The small capitals that name a section or a figure — MANDARIN, DUE NOW,
+// CHARACTER BREAKDOWN. Read as one voice wherever they appear, so the shape is
+// stated once; each label keeps its own colour.
+@mixin eyebrow($size: t.$text-xs) {
+  font-size: $size;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

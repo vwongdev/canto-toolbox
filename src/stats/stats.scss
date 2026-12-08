@@ -2,6 +2,7 @@
 @use '../shared/styles/dark-mode' as *;
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
+@use '../shared/styles/typography' as type;
 @use '../shared/styles/buttons' as b;
 @use '../shared/styles/page';
 @use '../shared/styles/etymology';
@@ -134,10 +135,8 @@ body {
   min-width: 0;
 
   dt {
+    @include type.eyebrow;
     color: t.$color-text-subtle;
-    font-size: t.$text-xs;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     white-space: nowrap;
   }
 
@@ -227,10 +226,8 @@ body.is-searching {
 }
 
 .search-group-label {
+  @include type.eyebrow;
   color: t.$color-text-subtle;
-  font-size: t.$text-xs;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .stat-title {
@@ -321,10 +318,6 @@ body.is-searching {
   margin-left: auto;
 }
 
-.btn-outline:disabled {
-  opacity: 0.5;
-}
-
 .transfer-status {
   flex-basis: 100%;
   color: t.$color-text-subtle;
@@ -375,11 +368,9 @@ body.is-searching {
 }
 
 .filter-label {
+  @include type.eyebrow;
   flex: 0 0 76px;
   color: t.$color-text-subtle;
-  font-size: t.$text-xs;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .filter-tabs {
@@ -438,7 +429,7 @@ body.is-searching {
   // Holds nothing, so it is not a cut worth trying — but it stays clickable,
   // since the count moves as words are studied.
   &.is-empty:not(.active) {
-    opacity: 0.45;
+    opacity: t.$opacity-disabled;
   }
 }
 
@@ -581,10 +572,6 @@ body.is-searching {
 .pager-step {
   @include b.button(sm);
   @include b.outline;
-
-  &:disabled {
-    opacity: 0.5;
-  }
 }
 
 .stats-list {
@@ -759,18 +746,12 @@ body.is-searching {
     color: t.$color-primary;
   }
 
-  &:focus-visible {
-    outline: 2px solid t.$color-primary;
-    outline-offset: 2px;
-  }
+  @include a.focus-ring;
 }
 
 .stat-seen-in-label {
-  font-size: t.$text-xs;
-  font-weight: 600;
-  text-transform: uppercase;
+  @include type.eyebrow;
   color: t.$color-text-muted;
-  letter-spacing: 0.5px;
 
   @include dark { color: t.$color-text-subtle; }
 }

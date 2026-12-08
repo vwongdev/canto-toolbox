@@ -59,6 +59,9 @@ $duration-fast: 150ms;
 $duration-base: 200ms;
 $duration-slow: 300ms;
 
+// A control that cannot be used now, or a choice that holds nothing.
+$opacity-disabled: 0.5;
+
 // Colours. The values live in `_theme.scss` as custom properties, so a colour
 // is chosen once and resolved by the browser in whichever theme the reader is
 // in — see the note there. These names are what stylesheets use.

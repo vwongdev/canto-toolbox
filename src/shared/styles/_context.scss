@@ -1,5 +1,6 @@
 @use 'tokens' as t;
 @use 'a11y' as a;
+@use 'typography' as type;
 
 // The sentence a word was met in. Shared by the stats list and the review
 // cards, so the snippet looks the same wherever the word is studied.
@@ -12,12 +13,10 @@
 }
 
 .context-label {
+  @include type.eyebrow;
   display: block;
   margin-bottom: t.$space-half;
   color: t.$color-text-subtle;
-  font-size: t.$text-xs;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .context-sentence {

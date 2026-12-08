@@ -1,6 +1,7 @@
 @use 'tokens' as t;
 @use 'dark-mode' as *;
 @use 'a11y' as a;
+@use 'typography' as type;
 
 // The breakdown follows the definition rather than leading it, so it is ruled
 // off above instead of below.
@@ -37,19 +38,13 @@
     color: t.$color-primary;
   }
 
-  &:focus-visible {
-    outline: 2px solid t.$color-primary;
-    outline-offset: 2px;
-  }
+  @include a.focus-ring;
 }
 
 // Quieter against the dark canvas, where muted grey reads as body text.
 .popup-etymology-label {
-  font-size: t.$text-xs;
-  font-weight: 600;
-  text-transform: uppercase;
+  @include type.eyebrow;
   color: t.$color-text-muted;
-  letter-spacing: 0.5px;
 
   @include dark { color: t.$color-text-subtle; }
 }
@@ -106,10 +101,7 @@
 }
 
 .popup-etymology-type {
-  font-size: t.$text-2xs;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  @include type.eyebrow(t.$text-2xs);
   color: t.$color-text-subtle;
 }
 
@@ -185,11 +177,8 @@
 
 .popup-etymology-component-role--meaning,
 .popup-etymology-component-role--sound {
-  font-size: t.$text-2xs;
-  font-weight: 600;
+  @include type.eyebrow(t.$text-2xs);
   color: t.$color-text-subtle;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
 // Lookalikes: each a character and the one part that tells it apart from the
@@ -203,10 +192,7 @@
 }
 
 .popup-etymology-lookalikes-label {
-  font-size: t.$text-2xs;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  @include type.eyebrow(t.$text-2xs);
   color: t.$color-text-subtle;
 }
 

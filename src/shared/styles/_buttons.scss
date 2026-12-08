@@ -45,6 +45,7 @@ $sizes: (
 
   &:disabled {
     cursor: default;
+    opacity: t.$opacity-disabled;
   }
 
   @include a.reduced-motion {

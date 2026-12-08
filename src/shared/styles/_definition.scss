@@ -1,5 +1,6 @@
 @use 'tokens' as t;
 @use 'a11y' as a;
+@use 'typography' as type;
 
 .definition-container {
   display: flex;
@@ -124,11 +125,8 @@
 }
 
 .definition-label {
-  font-size: t.$text-xs;
-  font-weight: 600;
-  text-transform: uppercase;
+  @include type.eyebrow;
   color: t.$color-text-subtle;
-  letter-spacing: 0.5px;
 }
 
 .pronunciation-speak {
@@ -147,7 +145,7 @@
 
   &:hover {
     color: t.$color-primary;
-    background: t.$color-surface-alt;
+    background: t.$color-chip-bg;
   }
 
   &:active { transform: scale(0.92); }
@@ -160,11 +158,8 @@
 }
 
 .definition-variant-label {
-  font-size: t.$text-xs;
-  font-weight: 600;
-  text-transform: uppercase;
+  @include type.eyebrow;
   color: t.$color-text-subtle;
-  letter-spacing: 0.5px;
 }
 
 .definition-variant-form {

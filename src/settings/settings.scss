@@ -1,6 +1,7 @@
 @use '../shared/styles/tokens' as t;
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
+@use '../shared/styles/typography' as type;
 @use '../shared/styles/page';
 
 @include theme.theme;
@@ -33,14 +34,11 @@
   overflow: hidden;
 
   h2 {
+    @include type.eyebrow;
     padding: t.$space-3 t.$space-4;
     border-bottom: 1px solid t.$color-border-muted;
     background: t.$color-surface-alt;
     color: t.$color-text-subtle;
-    font-size: t.$text-xs;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 }
 

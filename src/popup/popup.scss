@@ -165,8 +165,9 @@
   color: t.$color-primary;
 }
 
+// Disabled only because the decision is made, so it keeps full strength.
 .popup-study:disabled {
-  cursor: default;
+  opacity: 1;
 }
 
 // The words this one was mistaken for in review, as a warning under the
