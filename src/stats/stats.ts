@@ -9,9 +9,6 @@ import {
   renderDefinitionLoading,
   renderDefinition,
   renderOverview,
-  renderActivity,
-  renderCoverage,
-  renderForecast,
   renderSortOptions,
   refreshSearchRow,
   refreshStatRow,
@@ -24,6 +21,7 @@ import {
   type ListView,
   type StatsElements
 } from './stats-view.js';
+import { renderActivity, renderCoverage, renderForecast } from './insights-view.js';
 import { summarise } from './overview.js';
 import { bandCoverage, forecast } from './insights.js';
 import { DEFAULT_SORT, isSortKey } from './ordering.js';
