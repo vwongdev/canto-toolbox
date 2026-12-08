@@ -234,6 +234,12 @@ body {
   overflow-y: auto;
   border-top: 1px solid t.$color-border-muted;
   padding-top: t.$space-5;
+
+  // The answer is put in once its lookup returns, so it is the answer that
+  // settles in, not the placeholder before it.
+  > * {
+    @include motion.reveal;
+  }
 }
 
 .key-hint {

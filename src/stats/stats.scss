@@ -295,6 +295,7 @@ body.is-searching {
   align-items: center;
   gap: t.$space-2 t.$space-4;
   padding: 0 t.$space-4 t.$space-3;
+  @include motion.reveal;
 }
 
 .transfer-group {
@@ -666,6 +667,7 @@ body.is-searching {
   padding: t.$space-4;
   border-top: 1px solid t.$color-border-muted;
   background: t.$color-surface-alt;
+  @include motion.reveal;
 }
 
 // What the reader can say about a word that hovering cannot: that they know
@@ -820,6 +822,7 @@ body.is-searching {
   flex-direction: column;
   gap: t.$space-2;
   padding: t.$space-1 t.$space-4 t.$space-3;
+  @include motion.reveal;
 }
 
 .insight-note,
