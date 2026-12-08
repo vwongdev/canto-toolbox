@@ -69,6 +69,9 @@ jobs:
       - name: Build extension
         run: NODE_OPTIONS=--max-old-space-size=8192 pnpm exec vite build
 
+      - name: Check content script size
+        run: node build-tools/dist/build-tools/check-bundle-size.js
+
       - name: Run e2e tests
         run: xvfb-run --auto-servernum pnpm test:e2e
 
