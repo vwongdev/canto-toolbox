@@ -4,6 +4,7 @@
 @use '../shared/styles/a11y' as a;
 @use '../shared/styles/typography' as type;
 @use '../shared/styles/buttons' as b;
+@use '../shared/styles/empty-state' as empty;
 @use '../shared/styles/page';
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
@@ -536,21 +537,17 @@ body.is-searching {
 }
 
 .empty-state-icon {
-  font-size: t.$glyph-lg;
-  line-height: 1;
-  margin-bottom: t.$space-4;
-  opacity: 0.3;
+  @include empty.glyph;
 }
 
 .empty-state p {
-  font-size: t.$text-md;
-  line-height: 1.8;
+  @include empty.message;
 }
 
 // Shown only when a filter is what emptied the list, so it is the way back
 // rather than a permanent control.
 .empty-state-reset {
-  margin-top: t.$space-3;
+  @include empty.action;
   @include b.button(sm);
   @include b.outline;
 }

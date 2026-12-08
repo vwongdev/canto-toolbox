@@ -1,0 +1,24 @@
+@use 'tokens' as t;
+
+// A screen or list with nothing in it yet: a faint glyph over a line or two
+// saying how it fills. Every page says it the same way.
+
+@mixin glyph {
+  font-size: t.$glyph-lg;
+  line-height: 1;
+  margin-bottom: t.$space-4;
+  opacity: 0.3;
+}
+
+@mixin message {
+  max-width: 320px;
+  margin-inline: auto;
+  color: t.$color-text-subtle;
+  font-size: t.$text-md;
+  line-height: 1.8;
+}
+
+// The one way on from it, under the message.
+@mixin action {
+  margin-top: t.$space-4;
+}

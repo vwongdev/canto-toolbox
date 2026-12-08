@@ -3,6 +3,7 @@
 @use '../shared/styles/theme' as theme;
 @use '../shared/styles/a11y' as a;
 @use '../shared/styles/buttons' as b;
+@use '../shared/styles/empty-state' as empty;
 @use '../shared/styles/page';
 @use '../shared/styles/etymology';
 @use '../shared/styles/definition';
@@ -32,16 +33,11 @@ body {
 }
 
 .empty-icon {
-  font-size: t.$glyph-xl;
-  opacity: 0.2;
-  margin-bottom: t.$space-5;
+  @include empty.glyph;
 }
 
 #empty-state p {
-  font-size: t.$text-md;
-  color: t.$color-text-subtle;
-  line-height: 1.8;
-  max-width: 320px;
+  @include empty.message;
 }
 
 // Review is the one screen with running text, so it reads left-aligned.
@@ -151,7 +147,7 @@ body {
 }
 
 #empty-state .btn-secondary {
-  margin-top: t.$space-5;
+  @include empty.action;
 }
 
 // A raised panel, so the word and its answer read as one card rather than
