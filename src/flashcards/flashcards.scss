@@ -306,19 +306,19 @@ body {
 
 // Anki-style rating row: Again red, Hard orange, Good green, Easy blue.
 .btn-again {
-  @include b.filled(t.$color-rating-again, t.$color-rating-again-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-again-fill, t.$color-rating-again-fill-hover);
 }
 
 .btn-hard {
-  @include b.filled(t.$color-rating-hard, t.$color-rating-hard-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-hard-fill, t.$color-rating-hard-fill-hover);
 }
 
 .btn-good {
-  @include b.filled(t.$color-rating-good, t.$color-rating-good-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-good-fill, t.$color-rating-good-fill-hover);
 }
 
 .btn-easy {
-  @include b.filled(t.$color-rating-easy, t.$color-rating-easy-hover, t.$color-on-rating);
+  @include b.filled(t.$color-rating-easy-fill, t.$color-rating-easy-fill-hover);
 }
 
 .finished-icon {
@@ -347,21 +347,6 @@ body {
   // surface does the same job better.
   .progress-bar-container {
     background: t.$color-surface-alt;
-  }
-
-  // The palette keeps its dark rating hues light, since they are also read as
-  // text there; as button fills they glared, so the buttons take deeper shades
-  // that carry a white label at 4.5:1 or more.
-  .rating-btns {
-    --ct-on-rating: #fff;
-    --ct-rating-again: #c43c34;
-    --ct-rating-again-hover: #b8322b;
-    --ct-rating-hard: #a85d12;
-    --ct-rating-hard-hover: #9a5410;
-    --ct-rating-good: #358544;
-    --ct-rating-good-hover: #2c7a3a;
-    --ct-rating-easy: #2a6fd6;
-    --ct-rating-easy-hover: #1f63c7;
   }
 }
 

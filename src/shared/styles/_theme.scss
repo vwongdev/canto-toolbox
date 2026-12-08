@@ -89,17 +89,19 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-control-border: #d4d4d4;
   --ct-control-text: #333;
 
-  // Anki-style Again / Hard / Good / Easy fills, each clearing 4.5:1 against
-  // white either way.
-  --ct-on-rating: #fff;
+  // Again as ink, where a mix-up is flagged in a word's entry.
   --ct-rating-again: #c62828;
-  --ct-rating-again-hover: #b71c1c;
-  --ct-rating-hard: #b45309;
-  --ct-rating-hard-hover: #92400e;
-  --ct-rating-good: #2e7d32;
-  --ct-rating-good-hover: #1b5e20;
-  --ct-rating-easy: #1565c0;
-  --ct-rating-easy-hover: #0d47a1;
+
+  // Anki-style Again / Hard / Good / Easy button fills, each carrying a white
+  // label at 4.5:1 or more either way.
+  --ct-rating-again-fill: #c62828;
+  --ct-rating-again-fill-hover: #b71c1c;
+  --ct-rating-hard-fill: #b45309;
+  --ct-rating-hard-fill-hover: #92400e;
+  --ct-rating-good-fill: #2e7d32;
+  --ct-rating-good-fill-hover: #1b5e20;
+  --ct-rating-easy-fill: #1565c0;
+  --ct-rating-easy-fill-hover: #0d47a1;
 
   // How far a word has got. These were the last colours written by hand at
   // their call site, in four pairs that belonged to no palette.
@@ -185,17 +187,19 @@ $ocr-underline-dark: rgba(108, 179, 255, 0.55);
   --ct-control-border: rgba(255, 255, 255, 0.12);
   --ct-control-text: #e8e8ed;
 
-  // Kept light, since they are read as text on the dark canvas too, so the
-  // label on a filled button turns dark instead — white on these fails 4.5:1.
-  --ct-on-rating: #161618;
+  // Read as text, so kept light enough for the dark canvas.
   --ct-rating-again: #e0554d;
-  --ct-rating-again-hover: #ea6f68;
-  --ct-rating-hard: #e89a3c;
-  --ct-rating-hard-hover: #f0aa55;
-  --ct-rating-good: #4caf63;
-  --ct-rating-good-hover: #5fc176;
-  --ct-rating-easy: #4d9eef;
-  --ct-rating-easy-hover: #66adf2;
+
+  // As fills the light hues glared, so the buttons take deeper shades that
+  // still carry a white label at 4.5:1 or more.
+  --ct-rating-again-fill: #c43c34;
+  --ct-rating-again-fill-hover: #b8322b;
+  --ct-rating-hard-fill: #a85d12;
+  --ct-rating-hard-fill-hover: #9a5410;
+  --ct-rating-good-fill: #358544;
+  --ct-rating-good-fill-hover: #2c7a3a;
+  --ct-rating-easy-fill: #2a6fd6;
+  --ct-rating-easy-fill-hover: #1f63c7;
 
   --ct-stage-candidate: #9aa7b4;
   --ct-stage-candidate-bg: rgba(154, 167, 180, 0.18);
