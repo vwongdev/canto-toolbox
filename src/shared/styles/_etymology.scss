@@ -66,8 +66,8 @@
 .popup-etymology-characters {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
+  gap: t.$space-2;
+  margin-top: t.$space-2;
 }
 
 .popup-etymology-character {
@@ -125,7 +125,7 @@
 .popup-etymology-components {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: t.$space-1;
 }
 
 // The role is carried by a low-alpha tint rather than by coloured type, so a
@@ -134,7 +134,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: t.$space-1;
-  padding: 3px t.$space-2;
+  padding: t.$space-1 t.$space-2;
   background: t.$color-chip-bg;
   border-radius: t.$radius-sm;
   white-space: nowrap;
@@ -198,7 +198,7 @@
 .popup-etymology-lookalikes {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: t.$space-half;
   margin-top: t.$space-1;
 }
 
@@ -214,7 +214,7 @@
   display: flex;
   align-items: baseline;
   gap: t.$space-2;
-  padding: 2px t.$space-2;
+  padding: t.$space-half t.$space-2;
   border-radius: t.$radius-sm;
   min-width: 0;
 }

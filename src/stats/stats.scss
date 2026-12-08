@@ -100,7 +100,7 @@ h1 {
   font-size: t.$text-2xl;
   font-weight: 700;
   color: t.$color-text-strong;
-  margin-bottom: 6px;
+  margin-bottom: t.$space-2;
   letter-spacing: -0.01em;
 }
 
@@ -220,7 +220,7 @@ h1 {
   }
 
   dd {
-    margin: 2px 0 0;
+    margin: t.$space-half 0 0;
     color: t.$color-text-strong;
     font-size: t.$text-figure;
     font-weight: 600;
@@ -314,7 +314,7 @@ body.is-searching {
 .stat-title {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: t.$space-half;
   flex: 1;
   min-width: 0;
 }
@@ -382,7 +382,7 @@ body.is-searching {
   gap: t.$space-2;
 
   select {
-    padding: 5px t.$space-2;
+    padding: t.$space-1 t.$space-2;
     border: 1px solid t.$color-border-muted;
     border-radius: t.$radius-sm;
     background: t.$color-bg;
@@ -495,8 +495,8 @@ body.is-searching {
 .filter-tab {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px t.$space-3;
+  gap: t.$space-1;
+  padding: t.$space-1 t.$space-3;
   line-height: 1.25;
   border: 1px solid t.$color-border-bold;
   border-radius: t.$radius-pill;
@@ -541,7 +541,7 @@ body.is-searching {
   justify-content: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 6px;
+  padding: 0 t.$space-1;
   border-radius: t.$radius-pill;
   background: t.$color-chip-bg;
   font-size: t.$text-xs;
@@ -557,7 +557,7 @@ body.is-searching {
 .stage-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
+  padding: t.$space-half t.$space-2;
   border-radius: t.$radius-pill;
   font-size: t.$text-xs;
   font-weight: 600;
@@ -593,7 +593,7 @@ body.is-searching {
   // fill: it reads as its own badge while scrolling instead of borrowing the
   // colour of a stage the word is not in.
   &--retired {
-    padding: 1px 6px;
+    padding: calc(#{t.$space-half} - 1px) calc(#{t.$space-2} - 1px);
     border: 1px dashed currentColor;
     color: t.$color-text-muted;
   }
@@ -631,7 +631,7 @@ body.is-searching {
 
 .empty-state {
   text-align: center;
-  padding: 60px t.$space-5;
+  padding: t.$space-7 t.$space-5;
   color: t.$color-text-subtle;
 }
 
@@ -872,7 +872,7 @@ body.is-searching {
   }
 
   .context {
-    margin: 6px 0 0;
+    margin: t.$space-2 0 0;
   }
 }
 
@@ -983,7 +983,7 @@ body.is-searching {
 // them into blocks.
 .forecast {
   display: grid;
-  gap: 2px;
+  gap: t.$space-half;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1024,7 +1024,7 @@ body.is-searching {
 }
 
 .forecast-label {
-  margin-top: 2px;
+  margin-top: t.$space-half;
   font-size: t.$text-2xs;
   color: t.$color-text-subtle;
   white-space: nowrap;
@@ -1038,7 +1038,7 @@ body.is-searching {
   grid-template-rows: repeat(7, 10px);
   grid-auto-flow: column;
   grid-auto-columns: 10px;
-  gap: 2px;
+  gap: t.$space-half;
 }
 
 // One hue, light to dark, so the shade reads as an amount rather than a kind.
@@ -1057,7 +1057,7 @@ body.is-searching {
 .activity-legend {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: t.$space-half;
   font-size: t.$text-2xs;
   color: t.$color-text-subtle;
 
@@ -1200,7 +1200,7 @@ body.is-searching {
   }
 
   .filter-tab {
-    padding: 3px t.$space-2;
+    padding: t.$space-half t.$space-2;
     gap: t.$space-1;
     font-size: t.$text-sm;
   }

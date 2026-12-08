@@ -292,7 +292,7 @@ body {
   font-size: t.$text-xs;
   font-weight: 600;
   line-height: 1;
-  padding: 3px 6px;
+  padding: t.$space-half t.$space-1;
   border-radius: t.$radius-sm;
   background: t.$color-chip-bg;
   color: inherit;

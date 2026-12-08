@@ -25,13 +25,16 @@ $glyph-md: 40px;
 $glyph-lg: 48px;
 $glyph-xl: 64px;
 
-// Spacing scale — 4px base
+// Spacing scale — 4px base, with a half step for the inside of chips and the
+// gap between parts drawn as one thing.
+$space-half: 2px;
 $space-1: 4px;
 $space-2: 8px;
 $space-3: 12px;
 $space-4: 16px;
 $space-5: 24px;
 $space-6: 32px;
+$space-7: 48px;
 
 // Radii
 $radius-sm: 4px;

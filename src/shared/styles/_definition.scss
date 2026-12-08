@@ -76,7 +76,7 @@
   align-self: flex-start;
   align-items: baseline;
   gap: t.$space-2;
-  padding: 2px t.$space-2;
+  padding: t.$space-half t.$space-2;
   border-radius: t.$radius-pill;
   font-size: t.$text-xs;
   font-weight: 600;
@@ -135,7 +135,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: t.$space-half;
   border: none;
   border-radius: t.$radius-sm;
   background: none;
