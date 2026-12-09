@@ -2,7 +2,7 @@
 
 - **Purpose**: Detect Chinese text under the cursor / in a selection and show a popup.
 - **Key class**: `ChineseHoverPopupManager` — popup display and selection logic.
-- **Responsibilities**: inject styles; listen for `mousemove`/`mouseout`/`mouseup`
+- **Responsibilities**: listen for `mousemove`/`mouseout`/`mouseup`
   (throttled on the animation frame alone, cancelled on `destroy()`); skip
   hit-testing replaced elements that cannot hold a caret; ignore lookup
   replies for a word the cursor has already left; detect Chinese with
@@ -65,3 +65,12 @@
   heading and joins the same trail — a compound is read through its parts as
   much as a character is read through its components. A single-character word
   stays a plain heading, since it leads nowhere.
+- **Shadow root**: the popup is drawn in an open shadow root on a
+  `.chinese-hover-popup-host` element in the body, with `popup.scss` as a
+  `<style>` inside it. Host pages style their own buttons and text, and those
+  rules reached the popup when it sat in the page DOM. `:host { all: initial
+  !important }` stops inherited properties and rules aimed at the host itself.
+  Page events from inside the popup arrive retargeted to the host, so
+  `isInPopup` accepts the host or any node of the shadow tree. Unit tests
+  reach popup elements through `popupRoot()` in `src/popup/__tests__/`;
+  Playwright locators pierce the open root unaided.
