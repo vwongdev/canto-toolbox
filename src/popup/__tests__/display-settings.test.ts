@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
+import { popupRoot } from './popup-root.js';
 import type { DefinitionResult } from '../../shared/types.js';
 import { DEFAULT_SETTINGS, type Settings } from '../../shared/settings.js';
 
@@ -45,7 +46,7 @@ describe('the popup drawn with the reader\'s settings', () => {
   }
 
   const labels = () =>
-    Array.from(document.querySelectorAll('.definition-label'), el => el.textContent);
+    Array.from(popupRoot().querySelectorAll('.definition-label'), el => el.textContent);
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -72,21 +73,21 @@ describe('the popup drawn with the reader\'s settings', () => {
   it('heads the popup in the reader\'s script, naming the page\'s form beside it', async () => {
     await showWith({ script: 'traditional' });
 
-    expect(document.querySelector('.popup-word')!.textContent).toBe('學習');
-    expect(document.querySelector('.definition-variant')!.textContent).toBe('Simplified学习');
+    expect(popupRoot().querySelector('.popup-word')!.textContent).toBe('學習');
+    expect(popupRoot().querySelector('.definition-variant')!.textContent).toBe('Simplified学习');
   });
 
   it('keeps the characters that have entries followable in the other script', async () => {
     await showWith({ script: 'traditional' });
 
-    const characters = Array.from(document.querySelectorAll('.popup-word-char'));
+    const characters = Array.from(popupRoot().querySelectorAll('.popup-word-char'));
     expect(characters.map(node => node.tagName)).toEqual(['BUTTON', 'SPAN']);
   });
 
   it('withholds the readings until asked for', async () => {
     await showWith({ hideRomanisation: true });
 
-    expect(document.querySelector('.definition-pinyin')).toBeNull();
-    expect(document.querySelectorAll('.romanisation-reveal')).toHaveLength(2);
+    expect(popupRoot().querySelector('.definition-pinyin')).toBeNull();
+    expect(popupRoot().querySelectorAll('.romanisation-reveal')).toHaveLength(2);
   });
 });

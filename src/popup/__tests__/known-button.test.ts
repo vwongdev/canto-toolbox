@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
+import { popupRoot } from './popup-root.js';
 import type { DefinitionResult, WordStatus } from '../../shared/types.js';
 
 /** Matches `DWELL_MS` in the content script. */
@@ -44,8 +45,8 @@ describe('the Known button', () => {
     await vi.advanceTimersByTimeAsync(0);
   }
 
-  const known = () => document.querySelector<HTMLButtonElement>('.popup-known')!;
-  const study = () => document.querySelector<HTMLButtonElement>('.popup-study')!;
+  const known = () => popupRoot().querySelector<HTMLButtonElement>('.popup-known')!;
+  const study = () => popupRoot().querySelector<HTMLButtonElement>('.popup-study')!;
 
   beforeEach(() => {
     vi.useFakeTimers();

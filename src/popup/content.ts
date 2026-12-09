@@ -35,6 +35,9 @@ const STUDY_LABEL = '+ Study';
 const STUDY_ADDED_LABEL = 'Added';
 const KNOWN_LABEL = 'Known';
 
+/** Named in the page-coverage scan's own-UI list, which passes over it. */
+const POPUP_HOST_CLASS = 'chinese-hover-popup-host';
+
 const SELECTION_HIDE_DELAY_MS = 200;
 const SELECTION_TRACKING_DELAY_MS = 300;
 const SELECTION_PADDING_PX = 10;
@@ -71,6 +74,12 @@ export class ChineseHoverPopupManager {
   private lastHoveredWord: string | null = null;
   private lastHoveredOffset = -1;
   private currentPopup: HTMLElement | null = null;
+  /**
+   * The popup is drawn inside a shadow root so the host page's stylesheets,
+   * written for its own buttons and text, cannot reach it.
+   */
+  private readonly popupHost: HTMLElement;
+  private readonly popupRoot: ShadowRoot;
   /**
    * The words followed through to reach the one on screen, oldest first. A
    * fresh hover clears it; following a component pushes onto it.
@@ -124,6 +133,9 @@ export class ChineseHoverPopupManager {
   constructor(document: Document, client: PopupClient) {
     this.document = document;
     this.client = client;
+    this.popupHost = createElement({ className: POPUP_HOST_CLASS });
+    this.popupRoot = this.popupHost.attachShadow({ mode: 'open' });
+    this.popupRoot.appendChild(createElement({ tag: 'style', textContent: popupStyles }));
     this.boundMouseMove = (e) => this.handleMouseMove(e);
     this.boundMouseOut = (e) => this.handleMouseOut(e);
     this.boundMouseUp = (e) => this.handleSelection(e);
@@ -136,7 +148,6 @@ export class ChineseHoverPopupManager {
   }
 
   init(): void {
-    this.injectStyles();
     this.document.addEventListener('mousemove', this.boundMouseMove, true);
     this.document.addEventListener('mouseout', this.boundMouseOut, true);
     this.document.addEventListener('mouseup', this.boundMouseUp, true);
@@ -156,6 +167,7 @@ export class ChineseHoverPopupManager {
     }
     this.pendingMouseMove = null;
     this.hidePopup();
+    this.popupHost.remove();
   }
 
   /**
@@ -214,8 +226,7 @@ export class ChineseHoverPopupManager {
   private handleMouseOut(event: MouseEvent): void {
     if (this.currentSelection) return;
 
-    const relatedTarget = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
-    if (relatedTarget?.closest('#chinese-hover-popup')) return;
+    if (this.isInPopup(event.relatedTarget)) return;
     if (isHoldingPopup(event, this.document)) return;
 
     if (!this.isHoveringChinese && this.currentPopup && !this.currentPopup.matches(':hover')) {
@@ -232,8 +243,7 @@ export class ChineseHoverPopupManager {
       return;
     }
 
-    const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
-    if (element?.closest('#chinese-hover-popup')) {
+    if (this.isInPopup(target)) {
       this.isHoveringChinese = true;
       return;
     }
@@ -552,7 +562,8 @@ export class ChineseHoverPopupManager {
       }));
     }
 
-    this.document.body.appendChild(popup);
+    if (!this.popupHost.isConnected) this.document.body.appendChild(this.popupHost);
+    this.popupRoot.appendChild(popup);
     this.currentPopup = popup;
     this.placePopup(popup, x, y);
     this.popupResizeObserver.observe(popup);
@@ -656,12 +667,13 @@ export class ChineseHoverPopupManager {
     }, SELECTION_HIDE_DELAY_MS);
   }
 
-  private injectStyles(): void {
-    if (this.document.getElementById('chinese-hover-styles')) return;
-
-    const style = createElement<HTMLStyleElement>({ tag: 'style', id: 'chinese-hover-styles' });
-    style.textContent = popupStyles;
-    this.document.head.appendChild(style);
+  /**
+   * Events from inside the popup reach the page's listeners retargeted to its
+   * host, so either the host or a node of its shadow tree means the popup.
+   */
+  private isInPopup(target: EventTarget | null): boolean {
+    return target instanceof Node &&
+      (target === this.popupHost || target.getRootNode() === this.popupRoot);
   }
 }
 

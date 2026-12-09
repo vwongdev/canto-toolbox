@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
+import { popupRoot } from './popup-root.js';
 import type { DefinitionResult } from '../../shared/types.js';
 
 const DEFINITION: DefinitionResult = {
@@ -84,7 +85,7 @@ describe('dwell tracking', () => {
    */
   it('records the study when the page loses the pointer', async () => {
     await dwellAt(2);
-    document.getElementById('chinese-hover-popup')!
+    popupRoot().getElementById('chinese-hover-popup')!
       .dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: null }));
     await vi.advanceTimersByTimeAsync(400);
 
@@ -138,7 +139,7 @@ describe('dwell tracking', () => {
     pending[0]!({ definition: first });
     await Promise.resolve();
 
-    expect(document.getElementById('chinese-hover-popup')?.dataset.word).toBe('好字');
+    expect(popupRoot().getElementById('chinese-hover-popup')?.dataset.word).toBe('好字');
   });
 
   it('does not hit-test images', async () => {

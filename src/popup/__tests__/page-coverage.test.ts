@@ -207,7 +207,7 @@ describe('PageCoverageManager', () => {
     client.segment.mockClear();
 
     const popup = document.createElement('div');
-    popup.className = 'chinese-hover-popup';
+    popup.className = 'chinese-hover-popup-host';
     popup.textContent = '學習';
     document.body.appendChild(popup);
     await mutationsDelivered();

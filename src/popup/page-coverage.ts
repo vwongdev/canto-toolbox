@@ -64,7 +64,7 @@ const IDLE_TIMEOUT_MS = 2000;
  * the OCR overlay are the extension's own; the overlay's text is read out of a
  * picture, and a guess at a subtitle is not a word on the page.
  */
-const OWN_UI = '.chinese-hover-popup, .canto-ocr-overlay, .canto-ocr-badge, .canto-coverage-chip';
+const OWN_UI = '.chinese-hover-popup-host, .canto-ocr-overlay, .canto-ocr-badge, .canto-coverage-chip';
 
 const SKIPPED = [
   'script', 'style', 'noscript', 'template', 'textarea', 'select', 'option',

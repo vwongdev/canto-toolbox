@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
+import { popupRoot } from './popup-root.js';
 import type { DefinitionResult } from '../../shared/types.js';
 
 const WORD: DefinitionResult = {
@@ -58,8 +59,8 @@ function createClient(): PopupClient {
   };
 }
 
-const popupWord = () => document.querySelector('.popup-word')?.textContent;
-const backButton = () => document.querySelector('.popup-back') as HTMLButtonElement | null;
+const popupWord = () => popupRoot().querySelector('.popup-word')?.textContent;
+const backButton = () => popupRoot().querySelector('.popup-back') as HTMLButtonElement | null;
 
 /** Put the caret on `offset` of the page's only text node, as a hover would. */
 function hoverAt(offset: number): void {
@@ -79,7 +80,7 @@ describe('following a component from the popup', () => {
   let manager: ChineseHoverPopupManager;
 
   const componentChip = () =>
-    document.querySelector('.popup-etymology-component--link') as HTMLButtonElement | null;
+    popupRoot().querySelector('.popup-etymology-component--link') as HTMLButtonElement | null;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -154,7 +155,7 @@ describe('following a character of the headword', () => {
   let manager: ChineseHoverPopupManager;
 
   const headwordLink = () =>
-    document.querySelector('.popup-word-char--link') as HTMLButtonElement | null;
+    popupRoot().querySelector('.popup-word-char--link') as HTMLButtonElement | null;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -172,7 +173,7 @@ describe('following a character of the headword', () => {
   });
 
   it('offers only the characters the dictionaries hold an entry for', async () => {
-    const characters = Array.from(document.querySelectorAll('.popup-word-char'));
+    const characters = Array.from(popupRoot().querySelectorAll('.popup-word-char'));
 
     expect(characters.map(node => node.textContent)).toEqual(['好', '字']);
     expect(characters.map(node => node.tagName)).toEqual(['BUTTON', 'SPAN']);
@@ -207,7 +208,7 @@ describe('following a character of the headword', () => {
     headwordLink()!.click();
     await vi.advanceTimersByTimeAsync(0);
 
-    expect(document.querySelector('.popup-word-char')).toBeNull();
+    expect(popupRoot().querySelector('.popup-word-char')).toBeNull();
     expect(popupWord()).toBe('好');
   });
 });
@@ -235,7 +236,7 @@ describe('mix-ups in the popup', () => {
   });
 
   it('names the words this one was mistaken for and looks one up', async () => {
-    const mixup = document.querySelector<HTMLButtonElement>('.popup-mixup')!;
+    const mixup = popupRoot().querySelector<HTMLButtonElement>('.popup-mixup')!;
     expect(mixup.textContent).toBe('好');
 
     mixup.click();

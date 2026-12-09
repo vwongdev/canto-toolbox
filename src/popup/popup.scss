@@ -10,6 +10,14 @@
 // palette is planted on the popup itself rather than on the host's :root.
 @include theme.theme('.chinese-hover-popup');
 
+// The shadow root keeps the page's rules off the popup, but inherited
+// properties still cross into it from the host, and the page's own rules can
+// still style the host element. Important, so a host rule from the page cannot
+// win over it.
+:host {
+  all: initial !important;
+}
+
 .chinese-hover-popup {
   position: fixed;
   z-index: 999999;

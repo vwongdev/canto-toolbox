@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
+import { popupRoot } from './popup-root.js';
 import type { DefinitionResult } from '../../shared/types.js';
 
 const DEFINITION: DefinitionResult = {
@@ -33,7 +34,7 @@ describe('popup dismissal', () => {
   let manager: ChineseHoverPopupManager;
 
   function popup(): HTMLElement | null {
-    return document.getElementById('chinese-hover-popup');
+    return popupRoot().getElementById('chinese-hover-popup');
   }
 
   /** Put the caret on `offset` of the paragraph and move to (x, y). */
@@ -58,7 +59,7 @@ describe('popup dismissal', () => {
   }
 
   function hoverPopup(): void {
-    popup()!.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 40, bubbles: true }));
+    popup()!.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 40, bubbles: true, composed: true }));
   }
 
   /** Moves are coalesced onto the animation frame, so each test move waits one. */
