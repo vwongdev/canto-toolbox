@@ -7,8 +7,9 @@ import type { AddressInfo } from 'net';
 
 const EXTENSION_PATH = path.resolve(process.cwd(), 'dist');
 
-const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>zh</title></head>
-<body style="font-size:48px;line-height:2;padding:80px">
+const PAGE_HTML = `<!doctype html><html><head><meta charset="utf-8"><title>zh</title>
+<style>button { box-shadow: 0 2px 0 rgb(255, 0, 0) !important; }</style></head>
+<body style="font-size:48px;line-height:2;letter-spacing:5px;padding:80px">
 <p id="zh">你好世界</p>
 <p id="away" style="margin-top:200px">english only no han here</p>
 </body></html>`;
@@ -66,6 +67,22 @@ test('hovering Chinese text shows the definition popup', async () => {
   await expect(popup.locator('.popup-word')).toHaveText(/你/);
   // Mandarin + Cantonese sections both render
   await expect(popup.locator('.definition-section')).toHaveCount(2);
+
+  await page.close();
+});
+
+test("the page's styles do not reach the popup", async () => {
+  const page = await context.newPage();
+  await page.goto(baseUrl);
+
+  const box = (await page.locator('#zh').boundingBox())!;
+  await page.mouse.move(box.x + 8, box.y + box.height / 2);
+  await page.mouse.move(box.x + 12, box.y + box.height / 2);
+
+  const study = page.locator('#chinese-hover-popup .popup-study');
+  await expect(study).toBeVisible({ timeout: 15000 });
+  await expect(study).toHaveCSS('box-shadow', 'none');
+  await expect(study).toHaveCSS('letter-spacing', 'normal');
 
   await page.close();
 });
