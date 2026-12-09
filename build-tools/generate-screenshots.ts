@@ -17,6 +17,10 @@ const rootDir = join(__dirname, __dirname.includes('dist') ? '../../..' : '../..
 const VIEWPORT_WIDTH = 1280;
 const VIEWPORT_HEIGHT = 800;
 const WIKTIONARY_URL = 'https://en.wiktionary.org/wiki/咩';
+// The popup is drawn in a shadow root, which plain selectors do not enter.
+const POPUP_SELECTOR = 'pierce/#chinese-hover-popup';
+const POPUP_ATTEMPTS = 6;
+const POPUP_ATTEMPT_TIMEOUT_MS = 5000;
 
 // Sample statistics data for stats page screenshot
 const sampleStats: Statistics = {
@@ -44,7 +48,7 @@ function computeExtensionIdForPath(absPath: string): string {
 }
 
 async function waitForPopup(page: Page): Promise<void> {
-  await page.waitForSelector('#chinese-hover-popup', { timeout: 15000 });
+  await page.waitForSelector(POPUP_SELECTOR, { timeout: POPUP_ATTEMPT_TIMEOUT_MS });
   // Wait a bit for any animations to complete
   await new Promise(resolve => setTimeout(resolve, 200));
 }
@@ -135,13 +139,22 @@ async function injectSampleStatistics(page: Page, extensionId: string, stats: St
   await new Promise(resolve => setTimeout(resolve, 500));
 }
 
-async function waitForContentScript(page: Page): Promise<void> {
-  // Wait for the content script's injected styles as proof of loading
-  await page.waitForFunction(
-    () => document.getElementById('chinese-hover-styles') !== null,
-    { timeout: 10000 }
-  );
-  console.log('[Screenshots] Content script loaded');
+/**
+ * The content script leaves no mark on the page before its first popup, so the
+ * selection is retried until a popup shows: one made before the script loaded
+ * goes unseen.
+ */
+async function openPopup(page: Page): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    await triggerChinesePopup(page);
+    try {
+      await waitForPopup(page);
+      return;
+    } catch (error) {
+      if (attempt === POPUP_ATTEMPTS) throw error;
+      console.log(`[Screenshots] No popup yet, selecting again (attempt ${attempt + 1})...`);
+    }
+  }
 }
 
 /** Prepares the page with the hover popup visible (optionally with a given color scheme). */
@@ -162,13 +175,8 @@ async function prepareHoverPopup(
   console.log('[Screenshots] Navigating to Wiktionary...');
   await page.goto(url, { waitUntil: 'networkidle2' });
 
-  await waitForContentScript(page);
-
   console.log('[Screenshots] Selecting Chinese character...');
-  await triggerChinesePopup(page);
-
-  console.log('[Screenshots] Waiting for popup...');
-  await waitForPopup(page);
+  await openPopup(page);
 
   await expandCharacterBreakdowns(page);
 }
@@ -179,7 +187,7 @@ async function prepareHoverPopup(
  */
 async function expandCharacterBreakdowns(page: Page): Promise<void> {
   const opened = await page.$$eval(
-    '.popup-etymology-section.is-collapsed .popup-etymology-toggle',
+    'pierce/.popup-etymology-section.is-collapsed .popup-etymology-toggle',
     toggles => {
       toggles.forEach(toggle => (toggle as HTMLElement).click());
       return toggles.length;
@@ -215,7 +223,7 @@ async function captureHoverPopupScreenshot(page: Page, outputPath: string): Prom
   await prepareHoverPopup(page, 'light');
 
   console.log('[Screenshots] Capturing hover-popup.png (zoomed on popup, 1280×800)...');
-  const popup = await page.$('#chinese-hover-popup');
+  const popup = await page.$(POPUP_SELECTOR);
   if (!popup) throw new Error('Popup element not found');
   const box = await popup.boundingBox();
   await popup.dispose();
@@ -288,7 +296,7 @@ async function captureDarkModeScreenshot(page: Page, outputPath: string): Promis
   await prepareHoverPopup(page, 'dark');
 
   console.log('[Screenshots] Capturing dark-mode.png (zoomed on popup, 1280×800)...');
-  const popup = await page.$('#chinese-hover-popup');
+  const popup = await page.$(POPUP_SELECTOR);
   if (!popup) throw new Error('Popup element not found');
   const box = await popup.boundingBox();
   await popup.dispose();
