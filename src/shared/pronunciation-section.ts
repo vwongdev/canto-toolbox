@@ -72,11 +72,8 @@ function createSpeakButton(word: string, reading: Reading, label: string): HTMLE
 }
 
 /** Each syllable is coloured by tone; the mark or digit still carries it too. */
-function createRomanisationElement(
-  romanisation: string,
-  reading: Reading,
-): HTMLElement {
-  const children = toSyllables(romanisation, reading).map(syllable =>
+function createSyllableElements(romanisation: string, reading: Reading): HTMLElement[] {
+  return toSyllables(romanisation, reading).map(syllable =>
     createElement({
       tag: 'span',
       className: syllable.tone
@@ -85,6 +82,18 @@ function createRomanisationElement(
       textContent: syllable.text,
     })
   );
+}
+
+function createRomanisationElement(
+  romanisations: string[],
+  reading: Reading,
+): HTMLElement {
+  const children = romanisations.flatMap((romanisation, i) => [
+    ...(i > 0
+      ? [createElement({ tag: 'span', className: 'romanisation-separator', textContent: ' / ' })]
+      : []),
+    ...createSyllableElements(romanisation, reading),
+  ]);
 
   return createElement({
     className: `definition-${reading}`,
@@ -98,13 +107,13 @@ export function createPronunciationSection(
   pronunciationKey: Reading,
   { showPlaceholderWhenEmpty = false, word, hideRomanisation = false }: PronunciationSectionOptions = {}
 ): HTMLElement {
-  const grouped = groupEntriesByRomanisation(data?.entries || []);
+  const grouped = groupReadingsBySenses(groupEntriesByRomanisation(data?.entries || []));
 
-  const pronunciationGroups = Object.entries(grouped).map(([pronunciation, defs]) => {
-    const romanisation = createRomanisationElement(pronunciation, pronunciationKey);
+  const pronunciationGroups = grouped.map(({ romanisations, defs }) => {
+    const romanisation = createRomanisationElement(romanisations, pronunciationKey);
     // An entry with no reading has nothing to withhold.
     const groupChildren: HTMLElement[] = [
-      hideRomanisation && pronunciation
+      hideRomanisation && romanisations.some(Boolean)
         ? concealRomanisation(romanisation, pronunciationKey)
         : romanisation,
     ];
@@ -146,4 +155,28 @@ function groupEntriesByRomanisation(entries: Array<{ romanisation?: string; defi
     grouped[romanisation].push(...defs.filter(d => d && String(d).trim().length > 0));
   }
   return grouped;
+}
+
+/**
+ * CC-Canto gives each reading of a character its own line, often with the same
+ * senses (喎 repeats one list under six readings). Readings that share their
+ * senses are drawn once, together.
+ */
+function groupReadingsBySenses(
+  byRomanisation: Record<string, string[]>,
+): Array<{ romanisations: string[]; defs: string[] }> {
+  const groups: Array<{ romanisations: string[]; defs: string[] }> = [];
+  for (const [romanisation, defs] of Object.entries(byRomanisation)) {
+    const sameSenses = romanisation && defs.length > 0 && groups.find(group =>
+      group.romanisations.every(Boolean) &&
+      group.defs.length === defs.length &&
+      group.defs.every((def, i) => def === defs[i])
+    );
+    if (sameSenses) {
+      sameSenses.romanisations.push(romanisation);
+    } else {
+      groups.push({ romanisations: [romanisation], defs });
+    }
+  }
+  return groups;
 }

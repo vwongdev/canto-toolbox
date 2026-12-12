@@ -197,6 +197,11 @@
   font-family: t.$font-romanisation;
 }
 
+.romanisation-separator {
+  color: t.$color-text-subtle;
+  font-weight: 400;
+}
+
 // Stands where the reading will appear, at its height, so revealing it does
 // not shift the senses underneath.
 .romanisation-reveal {

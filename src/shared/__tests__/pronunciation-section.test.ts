@@ -40,6 +40,23 @@ describe('createPronunciationSection', () => {
     expect(el.querySelector('.definition-jyutping')).not.toBeNull();
   });
 
+  it('draws readings that share their senses as one group', () => {
+    const el = createPronunciationSection({
+      entries: [makeEntry('wo3', ['particle']), makeEntry('wo5', ['particle']), makeEntry('waa1', ['awry'])],
+    }, 'Cantonese', 'jyutping');
+    expect(Array.from(el.querySelectorAll('.definition-jyutping'), n => n.textContent))
+      .toEqual(['wo3 / wo5', 'waa1']);
+    expect(Array.from(el.querySelectorAll('.definition-item'), n => n.textContent))
+      .toEqual(['particle', 'awry']);
+  });
+
+  it('keeps readings with no senses apart', () => {
+    const el = createPronunciationSection({
+      entries: [makeEntry('dik1', []), makeEntry('dek1', [])],
+    }, 'Cantonese', 'jyutping');
+    expect(el.querySelectorAll('.pronunciation-group').length).toBe(2);
+  });
+
   it('merges definitions from the same romanisation group into one list', () => {
     const el = createPronunciationSection({
       entries: [makeEntry('hao3', ['good', 'well']), makeEntry('hao3', ['fine'])],
