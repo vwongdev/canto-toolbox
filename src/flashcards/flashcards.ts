@@ -29,7 +29,7 @@ import {
 import { previewSchedule } from '../shared/scheduler.js';
 import { withConfusion } from '../shared/statistics-utils.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
-import { GATE_QUERY_FLAG, recordUnlock } from '../shared/distraction-gate.js';
+import { GATE_QUERY_FLAG, GATE_READY_MESSAGE, recordUnlock } from '../shared/distraction-gate.js';
 
 const NOTHING_TRACKED =
   'No words to review yet.\nPress + Study in the popup to add a word, ' +
@@ -114,11 +114,19 @@ export class FlashcardManager {
 
   /** Called whenever the reader is through: a finished session or nothing to review. */
   private readonly onSessionDone: () => void;
+  /** Called once a session has cards, before the lookalikes it waits on are found. */
+  private readonly onSessionReady: () => void;
 
-  constructor(document: Document, client: FlashcardClient, onSessionDone: () => void = () => {}) {
+  constructor(
+    document: Document,
+    client: FlashcardClient,
+    onSessionDone: () => void = () => {},
+    onSessionReady: () => void = () => {},
+  ) {
     this.document = document;
     this.client = client;
     this.onSessionDone = onSessionDone;
+    this.onSessionReady = onSessionReady;
   }
 
   /**
@@ -137,13 +145,22 @@ export class FlashcardManager {
 
     void this.client.getStatistics().then(
       async statistics => {
+        const now = Date.now();
+        const session = selectSession(statistics, now, this.settings);
+        if (session.length === 0) {
+          renderEmptyState(this.document, emptyStateMessage(statistics, now));
+          this.onSessionDone();
+          return;
+        }
+        this.onSessionReady();
+
         // Lookalikes cannot be found without the dictionary, and a deck that
         // cannot reach it can still be reviewed.
         const confusables = await this.client
           .findConfusables(Object.keys(statistics).filter(word => !statistics[word]!.suppressed))
           .catch(() => ({}));
 
-        this.startSession(statistics, confusables);
+        this.startSession(statistics, session, confusables);
       },
       () => {
         renderEmptyState(this.document, NOTHING_TRACKED);
@@ -152,16 +169,7 @@ export class FlashcardManager {
     );
   }
 
-  private startSession(statistics: Statistics, confusables: Confusables): void {
-    const now = Date.now();
-    const session = selectSession(statistics, now, this.settings);
-
-    if (session.length === 0) {
-      renderEmptyState(this.document, emptyStateMessage(statistics, now));
-      this.onSessionDone();
-      return;
-    }
-
+  private startSession(statistics: Statistics, session: ReviewCard[], confusables: Confusables): void {
     this.confusables = confusables;
     this.statistics = statistics;
     this.sessionCards = session;
@@ -447,6 +455,8 @@ const flashcardManager = new FlashcardManager(
   document,
   flashcardClient,
   gated ? () => void recordUnlock().catch(() => {}) : undefined,
+  // The message says only that cards are coming, so any page may hear it.
+  gated ? () => window.parent.postMessage(GATE_READY_MESSAGE, '*') : undefined,
 );
 
 // The session is sized by the settings, so it is not built until they are read.

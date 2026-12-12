@@ -476,3 +476,36 @@ describe('FlashcardManager with the reader\'s settings', () => {
     expect(back.querySelectorAll('.romanisation-reveal')).toHaveLength(2);
   });
 });
+
+describe('FlashcardManager in front of a distraction site', () => {
+  let document: Document;
+
+  async function start(statistics: Awaited<ReturnType<FlashcardClient['getStatistics']>>) {
+    const done = vi.fn();
+    const ready = vi.fn();
+    // Lookalikes that never arrive: the signal must not wait on them.
+    const client = createClient({
+      getStatistics: vi.fn(async () => statistics),
+      findConfusables: vi.fn(() => new Promise<never>(() => {})),
+    });
+    new FlashcardManager(document, client, done, ready).init();
+    await flush();
+    return { done, ready };
+  }
+
+  beforeEach(() => {
+    document = new DOMParser().parseFromString(HTML, 'text/html');
+  });
+
+  it('says it has cards before waiting on the lookalikes', async () => {
+    const { done, ready } = await start({ 你好: { count: 5, firstSeen: 1, lastSeen: 2 } });
+    expect(ready).toHaveBeenCalledOnce();
+    expect(done).not.toHaveBeenCalled();
+  });
+
+  it('never says it has cards when nothing is due', async () => {
+    const { done, ready } = await start({});
+    expect(ready).not.toHaveBeenCalled();
+    expect(done).toHaveBeenCalledOnce();
+  });
+});

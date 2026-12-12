@@ -12,6 +12,13 @@ export const GATE_UNLOCKED_AT_KEY = 'distractionUnlockedAt';
 /** The query flag that tells the flashcards page it is standing in front of a site. */
 export const GATE_QUERY_FLAG = 'gate';
 
+/**
+ * Posted by the framed flashcards page once it has cards to show. Until then
+ * the cover stays invisible, so a deck with nothing due opens the site again
+ * without the cover ever being seen.
+ */
+export const GATE_READY_MESSAGE = 'canto-toolbox:gate-ready';
+
 /** `https://www.Reddit.com/r/x` and `reddit.com` both name `reddit.com`. */
 export function normaliseSite(entry: string): string {
   return entry

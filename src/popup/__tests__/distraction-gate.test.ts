@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DistractionGate } from '../distraction-gate.js';
-import { GATE_UNLOCKED_AT_KEY } from '../../shared/distraction-gate.js';
+import { GATE_READY_MESSAGE, GATE_UNLOCKED_AT_KEY } from '../../shared/distraction-gate.js';
 
 type StorageListener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => void;
 
@@ -61,6 +61,31 @@ describe('DistractionGate', () => {
 
     vi.advanceTimersByTime(5 * 60_000);
     expect(frame()).not.toBeNull();
+  });
+
+  it('keeps the cover invisible and the page scrollable until the frame has cards', async () => {
+    await start();
+    expect(frame()?.style.getPropertyValue('opacity')).toBe('0');
+    expect(document.documentElement.style.overflow).toBe('');
+
+    window.dispatchEvent(new MessageEvent('message', {
+      data: GATE_READY_MESSAGE,
+      origin: 'chrome-extension://test',
+      source: frame()!.contentWindow,
+    }));
+
+    expect(frame()?.style.getPropertyValue('opacity')).toBe('1');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('ignores a ready message the site posts itself', async () => {
+    await start();
+    window.dispatchEvent(new MessageEvent('message', {
+      data: GATE_READY_MESSAGE,
+      origin: 'https://www.reddit.com',
+      source: window,
+    }));
+    expect(frame()?.style.getPropertyValue('opacity')).toBe('0');
   });
 
   it('stays open while an earlier unlock is still running', async () => {

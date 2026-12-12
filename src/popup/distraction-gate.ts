@@ -1,5 +1,6 @@
 import {
   GATE_QUERY_FLAG,
+  GATE_READY_MESSAGE,
   GATE_UNLOCKED_AT_KEY,
   isDistractionSite,
   readUnlockedAt,
@@ -20,6 +21,8 @@ const OVERLAY_STYLE: Readonly<Record<string, string>> = {
   'z-index': '2147483647',
   background: 'Canvas',
   'color-scheme': 'light dark',
+  // Invisible, but already taking every click, until the frame has cards.
+  opacity: '0',
 };
 
 /**
@@ -37,6 +40,7 @@ export class DistractionGate {
   private unlockedAt: number | undefined;
   private unlockRead = false;
   private overlay: HTMLIFrameElement | undefined;
+  private revealed = false;
   private savedOverflow = '';
   private relockTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -46,6 +50,19 @@ export class DistractionGate {
   }
 
   init(): void {
+    const extensionOrigin = chrome.runtime.getURL('').replace(/\/$/, '');
+    this.document.defaultView?.addEventListener('message', event => {
+      // The site's own scripts can post too; only the framed page is believed.
+      if (
+        event.data === GATE_READY_MESSAGE &&
+        event.origin === extensionOrigin &&
+        this.overlay &&
+        event.source === this.overlay.contentWindow
+      ) {
+        this.reveal();
+      }
+    });
+
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local' || !(GATE_UNLOCKED_AT_KEY in changes)) return;
       const value: unknown = changes[GATE_UNLOCKED_AT_KEY]?.newValue;
@@ -104,18 +121,27 @@ export class DistractionGate {
       overlay.style.setProperty(property, value, 'important');
     }
 
+    this.document.documentElement.appendChild(overlay);
+    overlay.focus();
+    this.overlay = overlay;
+    this.revealed = false;
+  }
+
+  /** The scroll lock waits for this too: dropping the scrollbar shifts the page. */
+  private reveal(): void {
+    if (!this.overlay || this.revealed) return;
+    this.overlay.style.setProperty('opacity', '1', 'important');
     const root = this.document.documentElement;
     this.savedOverflow = root.style.overflow;
     root.style.setProperty('overflow', 'hidden', 'important');
-    root.appendChild(overlay);
-    overlay.focus();
-    this.overlay = overlay;
+    this.revealed = true;
   }
 
   private unlock(): void {
     if (!this.overlay) return;
     this.overlay.remove();
     this.overlay = undefined;
-    this.document.documentElement.style.overflow = this.savedOverflow;
+    if (this.revealed) this.document.documentElement.style.overflow = this.savedOverflow;
+    this.revealed = false;
   }
 }
