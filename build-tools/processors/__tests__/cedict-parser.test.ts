@@ -57,10 +57,11 @@ describe('parseCedictFormat', () => {
     expect(Object.keys(dict)).toEqual(['你好']);
   });
 
-  it('deduplicates identical (traditional, simplified, romanisation) entries', () => {
+  it('merges the senses of a reading listed on several lines', () => {
     const dict = parseCedictFormat(
-      ['你好 你好 [ni3 hao3] {nei5 hou2} /hello/', '你好 你好 [ni3 hao3] {nei5 hou2} /hi/'].join('\n')
+      ['呢排 呢排 [ne5 pai2] {ni1 paai4} /lately/', '呢排 呢排 [ne5 pai2] {ni1 paai4} /these days/lately/'].join('\n')
     );
-    expect(dict['你好']).toHaveLength(1);
+    expect(dict['呢排']).toHaveLength(1);
+    expect(dict['呢排']?.[0]?.definitions).toEqual(['lately', 'these days']);
   });
 });

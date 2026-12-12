@@ -20,10 +20,19 @@ function isDuplicate(existing: DictionaryEntry, newEntry: DictionaryEntry): bool
          existing.romanisation === newEntry.romanisation;
 }
 
+/**
+ * A source can split one reading across several lines (CC-Canto lists 呢排 on
+ * two), so a repeated reading adds its senses to the entry already kept.
+ */
 function addEntryToDict(dict: Dictionary, key: string, entry: DictionaryEntry): void {
   if (!dict[key]) dict[key] = [];
-  if (!dict[key].some(e => isDuplicate(e, entry))) {
+  const existing = dict[key].find(e => isDuplicate(e, entry));
+  if (!existing) {
     dict[key].push(entry);
+    return;
+  }
+  for (const definition of entry.definitions) {
+    if (!existing.definitions.includes(definition)) existing.definitions.push(definition);
   }
 }
 
