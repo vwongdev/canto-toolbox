@@ -1,8 +1,30 @@
 import { addDictionaryEntry } from './utils.js';
 import type { Dictionary, DictionaryEntry } from '../../src/shared/types.js';
 
+/**
+ * Senses are separated by a bare `/`. CC-Canto also writes `/` with a space
+ * beside it inside one sense ("surprise / agreement", "his/ her"), and that
+ * one is text.
+ */
+const SENSE_SEPARATOR = /(?<! )\/(?! )/;
+
+/** CC-Canto's tag for a Cantonese sense, which says nothing in a Cantonese dictionary. */
+const CANTONESE_TAG = /\(Cant\.\)/g;
+
+/** A closing full stop, kept after an ellipsis or an abbreviation such as "etc." or "sb.". */
+const TRAILING_FULL_STOP = /(?<![.\s])(?<!\b(?:etc|sb|sth|lit|fig|abbr|esp|approx|Co|Ltd|Inc|St|Dr|Mr|Mrs|Ms|Jr|vs|no))\.$/;
+
+function cleanSense(sense: string): string {
+  return sense
+    .replace(CANTONESE_TAG, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(TRAILING_FULL_STOP, '');
+}
+
 function parseDefinitions(definitionsStr: string): string[] {
-  return definitionsStr.split('/').filter(d => d.trim().length > 0);
+  const senses = definitionsStr.split(SENSE_SEPARATOR).map(cleanSense).filter(d => d.length > 0);
+  return [...new Set(senses)];
 }
 
 function createEntry(traditional: string, simplified: string, pinyin: string, jyutping: string, definitions: string[]): DictionaryEntry {
@@ -10,7 +32,7 @@ function createEntry(traditional: string, simplified: string, pinyin: string, jy
     traditional,
     simplified,
     romanisation: jyutping || pinyin || '',
-    definitions: definitions.filter(d => d && d.trim().length > 0)
+    definitions,
   };
 }
 

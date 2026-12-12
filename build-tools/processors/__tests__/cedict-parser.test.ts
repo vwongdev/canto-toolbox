@@ -64,4 +64,27 @@ describe('parseCedictFormat', () => {
     expect(dict['呢排']).toHaveLength(1);
     expect(dict['呢排']?.[0]?.definitions).toEqual(['lately', 'these days']);
   });
+
+  it('keeps a slash with a space beside it inside its sense', () => {
+    const dict = parseCedictFormat(
+      '喎 㖞 [wai1] {wo3} /a final particle to express surprise / agreement/to take his/ her life/ # adapted from cc-cedict'
+    );
+    expect(dict['喎']?.[0]?.definitions).toEqual([
+      'a final particle to express surprise / agreement',
+      'to take his/ her life',
+    ]);
+  });
+
+  it('drops the Cantonese tag, stray spaces, closing full stops and repeated senses', () => {
+    const dict = parseCedictFormat(
+      '字 字 [] {zi6} /(Cant.) to pierce/One dead and another injured./to pour out  tendency/etc./now.../to pierce/'
+    );
+    expect(dict['字']?.[0]?.definitions).toEqual([
+      'to pierce',
+      'One dead and another injured',
+      'to pour out tendency',
+      'etc.',
+      'now...',
+    ]);
+  });
 });
