@@ -22,6 +22,15 @@
   `www.`; a listed host covers its subdomains (`reddit.com` holds
   `old.reddit.com`, not `notreddit.com`). The settings store the normalised
   hosts, so the options page shows what will be matched.
+- **Invisible until there are cards**: the frame goes in at opacity 0, already
+  taking clicks, and the page keeps its scrollbar. Once the session has cards,
+  before the lookalikes it waits on are found, the frame posts
+  `GATE_READY_MESSAGE` to the page; only then does the cover show and the
+  scroll lock apply. A deck with nothing due unlocks without the cover ever
+  being seen, which matters because every expired unlock covers the tab again.
+  The message is believed only from the extension's origin and the gate's own
+  frame, so the site's scripts cannot fake it.
 - **Known limits**: the content script runs at `document_idle`, so the site
-  shows briefly before the overlay lands; an empty deck flashes the overlay
-  before it unlocks; media on the page keeps playing behind it.
+  shows briefly before the overlay lands, and stays visible but unclickable
+  while the frame reads the statistics; media on the page keeps playing
+  behind it.
