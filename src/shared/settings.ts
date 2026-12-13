@@ -67,6 +67,9 @@ export const SETTING_SPECS = {
   // arriving until the backlog is cleared.
   maxNewCards: integer(10, 0, 50),
   minCount: integer(MIN_COUNT, 1, 50),
+  // Percent of words FSRS aims for the reader to still recall when one comes
+  // due. Above 95 the reviews it costs climb steeply for little gain.
+  desiredRetention: integer(90, 80, 95),
   // Mandarin has always been the left-hand column.
   primaryLanguage: choice<PrimaryLanguage>('mandarin', ['mandarin', 'cantonese']),
   script: choice<ScriptPreference>('as-written', ['as-written', 'traditional', 'simplified']),

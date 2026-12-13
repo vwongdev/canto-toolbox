@@ -305,8 +305,9 @@ export class FlashcardManager {
     }
     const now = Date.now();
     const stat = this.statistics[card.word];
+    const retention = this.settings.desiredRetention / 100;
     this.pricedAt.set(card.word, now);
-    renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now)), now);
+    renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now), retention), now);
   }
 
   /** The card on screen, rebuilt from the session so its context travels with it. */

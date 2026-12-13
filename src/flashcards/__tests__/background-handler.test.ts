@@ -17,7 +17,7 @@ import { register } from '../background-handler.js';
 import { mutateStatistics } from '../../shared/statistics-store.js';
 import { recordReview } from '../../shared/review-log.js';
 import { FIRST_REVIEW, appendReviewHistory } from '../../shared/review-history.js';
-import { LEECH_LAPSES } from '../../shared/scheduler.js';
+import { LEECH_LAPSES, reviewCard } from '../../shared/scheduler.js';
 import type { BackgroundMessage, BackgroundResponse, Statistics } from '../../shared/types.js';
 
 type Listener = (
@@ -133,6 +133,22 @@ describe('flashcard background-handler update_flashcard', () => {
   it('leaves a word that still lapses rarely in the deck', async () => {
     const stats = await applied({ type: 'update_flashcard', word: '你好', rating: 'again' }, TRACKED);
     expect(stats['你好']!.suppressed).toBeUndefined();
+  });
+
+  it('schedules to the retention the reader set', async () => {
+    const reviewed: Statistics = {
+      你好: { ...TRACKED['你好']!, flashcard: reviewCard(undefined, 'good', new Date(0)) },
+    };
+    const dueWith = async (desiredRetention: number): Promise<number> => {
+      vi.mocked(chrome.storage.sync.get).mockResolvedValueOnce({ settings: { desiredRetention } } as never);
+      const stats = await applied(
+        { type: 'update_flashcard', word: '你好', rating: 'good', reviewedAt: 30 * 86_400_000 },
+        reviewed,
+      );
+      return stats['你好']!.flashcard!.srs!.due;
+    };
+
+    expect(await dueWith(95)).toBeLessThan(await dueWith(80));
   });
 
   it('dates the review to when its buttons were priced', async () => {

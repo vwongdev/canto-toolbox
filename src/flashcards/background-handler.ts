@@ -5,6 +5,7 @@ import { mutateStatistics } from '../shared/statistics-store.js';
 import { appendReviewHistory, historyEntry } from '../shared/review-history.js';
 import { recordReview } from '../shared/review-log.js';
 import { isLeech, reviewCard } from '../shared/scheduler.js';
+import { loadSettings } from '../shared/settings.js';
 import { applyWordStatus, withConfusion } from '../shared/statistics-utils.js';
 import type { FlashcardProgress, WordStatistics } from '../shared/types.js';
 
@@ -23,6 +24,7 @@ export function register(): void {
     update_flashcard: async (msg) => {
       let reviewed = false;
       let previousReview: number | undefined;
+      const retention = (await loadSettings()).desiredRetention / 100;
       const now = msg.reviewedAt === undefined ? new Date() : new Date(msg.reviewedAt);
 
       await mutateStatistics((existing) => {
@@ -31,7 +33,7 @@ export function register(): void {
         if (!stat) return stats;
 
         previousReview = stat.flashcard?.lastReviewed;
-        const progress = reviewCard(stat.flashcard, msg.rating, now);
+        const progress = reviewCard(stat.flashcard, msg.rating, now, retention);
         stats[msg.word] = { ...withLeechBuried(stat, progress), flashcard: progress };
         reviewed = true;
         return stats;
