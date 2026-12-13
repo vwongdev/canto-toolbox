@@ -49,7 +49,7 @@ export default tseslint.config(
   },
   ...['dictionary', 'popup', 'ocr', 'stats', 'flashcards', 'settings'].map((domain) => importsOnlyShared(domain)),
   importsOnlyShared('popup', { files: ['src/popup/content.ts'], allow: ['ocr/media-controller.js'] }),
-  importsOnlyShared('offscreen', { allow: ['dictionary/offscreen-handler.js', 'ocr/offscreen.js'] }),
+  importsOnlyShared('offscreen', { allow: ['dictionary/offscreen-handler.js', 'ocr/offscreen.js', 'stats/offscreen-optimiser.js'] }),
   importsOnlyShared('shared', { files: ['src/shared/**/*.ts'] }),
   {
     files: ['src/service-worker.ts'],

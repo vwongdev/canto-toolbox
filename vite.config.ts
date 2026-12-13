@@ -40,6 +40,11 @@ export default defineConfig({
       },
     },
   },
+  // fsrs-browser's thread pool starts workers from inside a worker, which only
+  // an ES-module worker build can bundle.
+  worker: {
+    format: 'es',
+  },
   publicDir: 'public'
 });
 

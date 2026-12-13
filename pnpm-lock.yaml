@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 dependencies:
+  fsrs-browser:
+    specifier: 6.6.0
+    version: 6.6.0
   onnxruntime-web:
     specifier: ^1.31.1
     version: 1.31.1
@@ -1957,6 +1960,10 @@ packages:
     requiresBuild: true
     dev: true
     optional: true
+
+  /fsrs-browser@6.6.0:
+    resolution: {integrity: sha512-Q79mC7dZCku1zqpEnO041pxlAAYoldTtxYg8zg8SbmtKsbD5xOokaLdiJSv99aqDIplySsfJnrYn/yyQhE4KhA==}
+    dev: false
 
   /get-caller-file@2.0.5:
     resolution: {integrity: sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==}
