@@ -171,6 +171,15 @@ export interface Statistics {
 /** Local calendar day (`YYYY-MM-DD`) → cards answered that day. */
 export type ReviewLog = Record<string, number>;
 
+/**
+ * One answered review: the word, minutes since the epoch, the FSRS grade
+ * (1 Again … 4 Easy), and whole days since the word's previous review, or -1
+ * for its first.
+ */
+export type ReviewHistoryEntry = [word: string, minute: number, grade: number, elapsedDays: number];
+
+export type ReviewHistory = ReviewHistoryEntry[];
+
 export interface WordFrequency {
   /** 1 is the commonest word in the corpus. */
   rank: number;

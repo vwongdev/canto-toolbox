@@ -2,6 +2,7 @@ import { registerHandlers } from '../shared/message-router.js';
 import { request } from '../shared/message-manager.js';
 import { ensureOffscreenDocument } from '../shared/offscreen-document.js';
 import { mutateStatistics } from '../shared/statistics-store.js';
+import { appendReviewHistory, historyEntry } from '../shared/review-history.js';
 import { recordReview } from '../shared/review-log.js';
 import { isLeech, reviewCard } from '../shared/scheduler.js';
 import { applyWordStatus, withConfusion } from '../shared/statistics-utils.js';
@@ -21,6 +22,7 @@ export function register(): void {
   registerHandlers({
     update_flashcard: async (msg) => {
       let reviewed = false;
+      let previousReview: number | undefined;
       const now = msg.reviewedAt === undefined ? new Date() : new Date(msg.reviewedAt);
 
       await mutateStatistics((existing) => {
@@ -28,6 +30,7 @@ export function register(): void {
         const stat = stats[msg.word];
         if (!stat) return stats;
 
+        previousReview = stat.flashcard?.lastReviewed;
         const progress = reviewCard(stat.flashcard, msg.rating, now);
         stats[msg.word] = { ...withLeechBuried(stat, progress), flashcard: progress };
         reviewed = true;
@@ -39,6 +42,9 @@ export function register(): void {
       if (reviewed) {
         await recordReview().catch((error: unknown) => {
           console.warn('[Flashcards] Failed to log review:', error);
+        });
+        await appendReviewHistory(historyEntry(msg.word, msg.rating, previousReview, now.getTime())).catch((error: unknown) => {
+          console.warn('[Flashcards] Failed to append review history:', error);
         });
       }
       return { success: true, type: 'update_flashcard' };

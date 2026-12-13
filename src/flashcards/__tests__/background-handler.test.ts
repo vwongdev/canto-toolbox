@@ -8,9 +8,15 @@ vi.mock('../../shared/review-log.js', () => ({
   recordReview: vi.fn(async () => {}),
 }));
 
+vi.mock('../../shared/review-history.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../shared/review-history.js')>(),
+  appendReviewHistory: vi.fn(async () => {}),
+}));
+
 import { register } from '../background-handler.js';
 import { mutateStatistics } from '../../shared/statistics-store.js';
 import { recordReview } from '../../shared/review-log.js';
+import { FIRST_REVIEW, appendReviewHistory } from '../../shared/review-history.js';
 import { LEECH_LAPSES } from '../../shared/scheduler.js';
 import type { BackgroundMessage, BackgroundResponse, Statistics } from '../../shared/types.js';
 
@@ -214,6 +220,36 @@ describe('flashcard background-handler record_confusion', () => {
     );
 
     expect(stats['晴']).toBeUndefined();
+  });
+});
+
+describe('flashcard background-handler review history', () => {
+  const DAY_MS = 86_400_000;
+
+  beforeEach(() => {
+    vi.mocked(chrome.runtime.onMessage.addListener).mockClear();
+    vi.mocked(mutateStatistics).mockReset();
+    vi.mocked(appendReviewHistory).mockClear();
+  });
+
+  it('appends a card\'s first review', async () => {
+    await applied({ type: 'update_flashcard', word: '你好', rating: 'good' }, TRACKED);
+    expect(appendReviewHistory).toHaveBeenCalledWith(['你好', expect.any(Number), 3, FIRST_REVIEW]);
+  });
+
+  it('appends the days since the card was last reviewed', async () => {
+    await applied({ type: 'update_flashcard', word: '你好', rating: 'again' }, {
+      你好: {
+        ...TRACKED['你好']!,
+        flashcard: { reviews: 3, consecutiveCorrect: 1, lastReviewed: Date.now() - 4 * DAY_MS },
+      },
+    });
+    expect(appendReviewHistory).toHaveBeenCalledWith(['你好', expect.any(Number), 1, 4]);
+  });
+
+  it('appends nothing for a word that is not tracked', async () => {
+    await applied({ type: 'update_flashcard', word: '沒有', rating: 'good' }, TRACKED);
+    expect(appendReviewHistory).not.toHaveBeenCalled();
   });
 });
 

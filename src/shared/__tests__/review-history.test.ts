@@ -1,0 +1,56 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import {
+  FIRST_REVIEW,
+  REVIEW_HISTORY_KEY,
+  appendReviewHistory,
+  historyEntry,
+} from '../review-history.js';
+import type { ReviewHistory } from '../types.js';
+
+const NOW = Date.UTC(2026, 8, 27, 12);
+const DAY_MS = 86_400_000;
+
+describe('historyEntry', () => {
+  it('marks a card\'s first review', () => {
+    expect(historyEntry('你好', 'good', undefined, NOW)).toEqual(['你好', NOW / 60_000, 3, FIRST_REVIEW]);
+  });
+
+  it('counts whole days since the previous review', () => {
+    expect(historyEntry('你好', 'again', NOW - 2.5 * DAY_MS, NOW)).toEqual(['你好', NOW / 60_000, 1, 2]);
+  });
+});
+
+describe('appendReviewHistory', () => {
+  let stored: ReviewHistory | undefined;
+
+  beforeEach(() => {
+    stored = undefined;
+    vi.mocked(chrome.storage.local.get).mockImplementation(
+      (async () => ({ [REVIEW_HISTORY_KEY]: stored })) as unknown as typeof chrome.storage.local.get,
+    );
+    vi.mocked(chrome.storage.local.set).mockImplementation(
+      (async (items: Record<string, unknown>) => {
+        stored = items[REVIEW_HISTORY_KEY] as ReviewHistory;
+      }) as unknown as typeof chrome.storage.local.set,
+    );
+  });
+
+  it('keeps every one of several reviews appended at once', async () => {
+    await Promise.all([
+      appendReviewHistory(['一', 1, 3, -1]),
+      appendReviewHistory(['二', 2, 1, 0]),
+      appendReviewHistory(['三', 3, 4, 5]),
+    ]);
+
+    expect(stored).toEqual([['一', 1, 3, -1], ['二', 2, 1, 0], ['三', 3, 4, 5]]);
+  });
+
+  it('keeps appending after a write fails', async () => {
+    vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('quota'));
+
+    await expect(appendReviewHistory(['一', 1, 3, -1])).rejects.toThrow('quota');
+    await appendReviewHistory(['二', 2, 3, 0]);
+
+    expect(stored).toEqual([['二', 2, 3, 0]]);
+  });
+});
