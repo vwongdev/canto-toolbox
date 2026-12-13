@@ -113,6 +113,15 @@
   record holds only each card's latest review, so past days cannot be
   recovered from it, and a log growing by the day has no place in sync's
   8 KB item. Writes are serialised so ratings in quick succession all count.
+- **Review history**: `REVIEW_HISTORY_KEY` (`reviewHistory`) in
+  `chrome.storage.local` only (`src/shared/review-history.ts`) — one
+  `[word, minutesSinceEpoch, grade 1–4, elapsedDays]` tuple per review,
+  appended by `update_flashcard`, `elapsedDays` −1 on a card's first review.
+  About 150 KB per 10,000 reviews and never pruned. The review log counts
+  days and the record keeps only the latest review, so neither can give the
+  true retention the stats page shows or the review history FSRS parameters
+  would be fitted from. A separate key from the review log, so a calendar
+  read never pulls the whole history. Appends are serialised like the log's.
 - **Dictionaries**: generated JSON under `public/data/`, fetched at runtime
   by the offscreen document — never written. Not `web_accessible_resources`,
   for the reason the OCR assets are not.

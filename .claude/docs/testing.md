@@ -64,7 +64,8 @@ global Chrome mock. The exceptions:
   decodes either
 - `src/shared/settings.ts` — `watchSettings` is driven through the
   `chrome.storage.onChanged` mock in `setup.ts`
-- `src/shared/review-log.ts` runs against the `chrome.storage.local` mock
+- `src/shared/review-log.ts` and `review-history.ts` run against the
+  `chrome.storage.local` mock
 - `src/dictionary/dictionary.ts` — `segmentRun` has its own file,
   `segmentation.test.ts`, with its own fixture
 - `src/ocr/capture.ts` — happy-dom has no canvas, so the tests stub it and
