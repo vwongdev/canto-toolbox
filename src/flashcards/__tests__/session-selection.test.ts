@@ -51,7 +51,30 @@ describe('selectSession', () => {
     ]);
   });
 
-  it('orders due reviews most overdue first', () => {
+  it('reviews the card likeliest forgotten before an older-due one', () => {
+    const DAY_MS = 24 * HOUR_MS;
+    const longInterval: WordStatistics = {
+      ...tracked(1),
+      flashcard: {
+        ...srs(-30 * DAY_MS),
+        lastReviewed: NOW - 120 * DAY_MS,
+        srs: { ...srs(-30 * DAY_MS).srs, stability: 365, scheduledDays: 90 },
+      },
+    };
+    const shortInterval: WordStatistics = {
+      ...tracked(1),
+      flashcard: {
+        ...srs(-HOUR_MS),
+        lastReviewed: NOW - 3 * DAY_MS,
+        srs: { ...srs(-HOUR_MS).srs, stability: 0.5, scheduledDays: 1 },
+      },
+    };
+    const stats: Statistics = { 記得: longInterval, 快忘: shortInterval };
+
+    expect(words(stats, NOW, { maxCards: 1, maxNewCards: 0, minCount: MIN_COUNT })).toEqual(['快忘']);
+  });
+
+  it('orders equally recallable due reviews most overdue first', () => {
     const stats: Statistics = {
       最近: scheduled(-HOUR_MS),
       很久: scheduled(-100 * HOUR_MS),

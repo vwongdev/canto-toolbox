@@ -1,4 +1,4 @@
-import { dueAt, isDue } from '../shared/scheduler.js';
+import { dueAt, isDue, retrievability } from '../shared/scheduler.js';
 import { confusionsOf, isEnrolled } from '../shared/statistics-utils.js';
 import { DEFAULT_SETTINGS, type Settings } from '../shared/settings.js';
 import { contextForReview } from '../shared/word-contexts.js';
@@ -46,6 +46,12 @@ function toCard(word: string, stat: WordStatistics): ReviewCard {
   };
 }
 
+interface DueCard {
+  card: ReviewCard;
+  due: number;
+  retrievability: number;
+}
+
 /**
  * The card this word offers the session: owed once its schedule is due, new
  * while it has none and has cleared the exposure gate.
@@ -55,10 +61,15 @@ function chooseCard(
   stat: WordStatistics,
   now: number,
   minCount: number,
-): { card: ReviewCard; due: number } | { card: ReviewCard; introduce: true } | null {
+): DueCard | { card: ReviewCard; introduce: true } | null {
   const progress = stat.flashcard;
   if (progress?.srs) {
-    return isDue(progress, now) ? { card: toCard(word, stat), due: dueAt(progress) } : null;
+    if (!isDue(progress, now)) return null;
+    return {
+      card: toCard(word, stat),
+      due: dueAt(progress),
+      retrievability: retrievability(progress, new Date(now)),
+    };
   }
   return isEnrolled(stat, minCount) ? { card: toCard(word, stat), introduce: true } : null;
 }
@@ -78,7 +89,19 @@ function compareNewWords(a: WordStatistics, b: WordStatistics): number {
 }
 
 /**
- * A session is the cards the scheduler says are owed, most overdue first,
+ * Which owed card to review first: the one the reader is likeliest to have
+ * forgotten. A long-interval card a few days late is still mostly remembered,
+ * while a short-interval one slips fast, so when the backlog outgrows the
+ * session the latter must not wait behind the former. Equal odds fall back
+ * to whichever fell due first.
+ */
+function compareDueCards(a: DueCard, b: DueCard): number {
+  return a.retrievability - b.retrievability || a.due - b.due;
+}
+
+/**
+ * A session is the cards the scheduler says are owed, least likely to be
+ * recalled first,
  * topped up with cards not yet introduced. Words already in the deck stay
  * eligible however rarely they are hovered; new ones still have to clear the
  * exposure gate, and retired ones are left out entirely. New cards have a cap
@@ -89,7 +112,7 @@ export function selectSession(
   now: number = Date.now(),
   { maxCards, maxNewCards, minCount }: SessionLimits = DEFAULT_SETTINGS,
 ): ReviewCard[] {
-  const due: Array<{ card: ReviewCard; due: number }> = [];
+  const due: DueCard[] = [];
   const fresh: Array<{ card: ReviewCard; stat: WordStatistics }> = [];
 
   for (const [word, stat] of Object.entries(statistics)) {
@@ -102,7 +125,7 @@ export function selectSession(
     else fresh.push({ card: chosen.card, stat });
   }
 
-  due.sort((a, b) => a.due - b.due);
+  due.sort(compareDueCards);
   fresh.sort((a, b) => compareNewWords(a.stat, b.stat));
 
   const reviews = due.slice(0, maxCards).map(entry => entry.card);
