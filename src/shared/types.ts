@@ -330,6 +330,7 @@ interface Protocol {
   ];
   get_statistics: [object, { statistics: Statistics }];
   get_review_log: [object, { log: ReviewLog }];
+  get_review_history: [object, { history: ReviewHistory }];
   update_flashcard: [
     {
       word: string;

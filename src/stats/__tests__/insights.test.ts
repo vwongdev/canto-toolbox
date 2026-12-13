@@ -5,6 +5,7 @@ import {
   bandCoverage,
   currentStreak,
   forecast,
+  trueRetention,
   BAND_SIZES,
 } from '../insights.js';
 import { bandForRank } from '../../shared/frequency.js';
@@ -140,5 +141,30 @@ describe('bandCoverage', () => {
     expect(coverage.common).toMatchObject({ known: 1, tracked: 1 });
     expect(coverage.uncommon).toMatchObject({ known: 1, tracked: 1, size: 10000 });
     expect(coverage.rare).toMatchObject({ known: 0, tracked: 0, size: undefined });
+  });
+});
+
+describe('trueRetention', () => {
+  const minute = (time: number) => Math.floor(time / 60_000);
+
+  it('counts reviews of cards studied before, recalled unless rated Again', () => {
+    const retention = trueRetention([
+      ['一', minute(NOW - DAY_MS), 3, 2],
+      ['二', minute(NOW - DAY_MS), 2, 5],
+      ['三', minute(NOW - HOUR_MS), 1, 1],
+      ['四', minute(NOW - HOUR_MS), 4, 0],
+    ], NOW);
+
+    expect(retention).toEqual({ reviews: 4, recalled: 3 });
+  });
+
+  it('leaves out first reviews and reviews older than the window', () => {
+    const retention = trueRetention([
+      ['一', minute(NOW - HOUR_MS), 1, -1],
+      ['二', minute(NOW - 31 * DAY_MS), 1, 3],
+      ['三', minute(NOW - 29 * DAY_MS), 3, 3],
+    ], NOW);
+
+    expect(retention).toEqual({ reviews: 1, recalled: 1 });
   });
 });

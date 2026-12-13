@@ -1,7 +1,9 @@
+import { FIRST_REVIEW } from '../shared/review-history.js';
 import { dayKey, shiftDay } from '../shared/review-log.js';
 import { isKnown } from '../shared/statistics-utils.js';
 import type {
   FrequencyBand,
+  ReviewHistory,
   ReviewLog,
   Statistics,
 } from '../shared/types.js';
@@ -101,6 +103,44 @@ export const ACTIVITY_LEVELS = 4;
 export function activityLevel(count: number, max: number): number {
   if (count <= 0 || max <= 0) return 0;
   return Math.min(ACTIVITY_LEVELS, Math.ceil((count / max) * ACTIVITY_LEVELS));
+}
+
+export const RETENTION_DAYS = 30;
+
+/** The recall rate FSRS schedules for by default, which this deck uses. */
+export const TARGET_RETENTION = 0.9;
+
+const AGAIN = 1;
+
+export interface Retention {
+  /** Reviews of cards that had been reviewed before. */
+  reviews: number;
+  /** Those not answered Again. */
+  recalled: number;
+}
+
+/**
+ * True retention: of the reviews in the last `days` of cards already studied,
+ * the share remembered. A card's first review is left out — the reader was
+ * meeting it, not recalling it — so the figure measures what the schedule
+ * promises, a recall rate near `TARGET_RETENTION`.
+ */
+export function trueRetention(
+  history: ReviewHistory,
+  now: number = Date.now(),
+  days: number = RETENTION_DAYS,
+): Retention {
+  const since = (now - days * 86_400_000) / 60_000;
+  let reviews = 0;
+  let recalled = 0;
+
+  for (const [, minute, grade, elapsedDays] of history) {
+    if (minute < since || elapsedDays === FIRST_REVIEW) continue;
+    reviews++;
+    if (grade !== AGAIN) recalled++;
+  }
+
+  return { reviews, recalled };
 }
 
 /**

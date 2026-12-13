@@ -21,9 +21,9 @@ import {
   type ListView,
   type StatsElements
 } from './stats-view.js';
-import { renderActivity, renderCoverage, renderForecast } from './insights-view.js';
+import { renderActivity, renderCoverage, renderForecast, renderRetention } from './insights-view.js';
 import { summarise } from './overview.js';
-import { bandCoverage, forecast } from './insights.js';
+import { bandCoverage, forecast, trueRetention } from './insights.js';
 import { DEFAULT_SORT, isSortKey } from './ordering.js';
 import { applyWordStatus } from '../shared/statistics-utils.js';
 import { contextsOf } from '../shared/word-contexts.js';
@@ -79,6 +79,7 @@ export class StatsManager {
   init(): void {
     this.loadStatistics();
     this.loadReviewLog();
+    this.loadReviewHistory();
     this.setupSearch();
     this.setupClearButton();
     this.setupFlashcardButton();
@@ -152,6 +153,14 @@ export class StatsManager {
     this.client.getReviewLog().then(
       log => renderActivity(this.document, log),
       () => renderActivity(this.document, undefined),
+    );
+  }
+
+  /** Fetched on its own for the same reason as the log. */
+  private loadReviewHistory(): void {
+    this.client.getReviewHistory().then(
+      history => renderRetention(this.document, trueRetention(history)),
+      () => renderRetention(this.document, undefined),
     );
   }
 

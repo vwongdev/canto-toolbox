@@ -50,6 +50,7 @@ describe('TransferControls', () => {
       lookupWord: vi.fn(async () => GOOD),
       setWordStatus: vi.fn(),
       getReviewLog: vi.fn(async () => ({})),
+      getReviewHistory: vi.fn(async () => []),
       searchWords: vi.fn(async () => []),
       studyWord: vi.fn(),
     };

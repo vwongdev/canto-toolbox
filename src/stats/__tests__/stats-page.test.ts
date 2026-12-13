@@ -5,7 +5,7 @@ import { StatsManager } from '../stats.js';
 import type { StatsClient } from '../stats-client.js';
 import type { StatsStorage } from '../stats-storage.js';
 import { SORT_LABELS } from '../ordering.js';
-import type { DefinitionResult, SearchHit, Statistics } from '../../shared/types.js';
+import type { DefinitionResult, ReviewHistory, SearchHit, Statistics } from '../../shared/types.js';
 import { DEFAULT_SETTINGS } from '../../shared/settings.js';
 import { PAGE_SIZE } from '../stats-view.js';
 
@@ -50,6 +50,7 @@ function createClient(): StatsClient {
   return {
     getStatistics: vi.fn(async () => STATISTICS),
     getReviewLog: vi.fn(async () => ({})),
+    getReviewHistory: vi.fn(async () => []),
     lookupWord: vi.fn(() => new Promise<DefinitionResult>(() => {})),
     setWordStatus: vi.fn(async () => {}),
     searchWords: vi.fn(async () => []),
@@ -747,6 +748,23 @@ describe('StatsManager insights', () => {
 
     expect(page.getElementById('activity-headline')!.textContent).toBe('1-day streak');
     expect(page.querySelectorAll('.activity-grid .activity-cell--4')).toHaveLength(1);
+  });
+
+  it('shows true retention against the target', async () => {
+    const minute = Math.floor(Date.now() / 60_000);
+    const page = await load({
+      ...createClient(),
+      getReviewHistory: vi.fn(async () => [
+        ['一', minute, 3, 2],
+        ['二', minute, 3, 2],
+        ['三', minute, 3, 2],
+        ['四', minute, 1, 2],
+        ['五', minute, 1, -1],
+      ] satisfies ReviewHistory),
+    });
+
+    expect(page.getElementById('retention-headline')!.textContent).toBe('75% recalled');
+    expect(page.querySelectorAll('#retention-body .meter-value')[1]!.textContent).toBe('90%');
   });
 
   it('keeps the rest of the page when the log fails to load', async () => {

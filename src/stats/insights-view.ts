@@ -8,8 +8,11 @@ import {
   ACTIVITY_LEVELS,
   ACTIVITY_WEEKS,
   FORECAST_DAYS,
+  RETENTION_DAYS,
+  TARGET_RETENTION,
   type BandCoverage,
   type ForecastDay,
+  type Retention,
 } from './insights.js';
 
 export const INSIGHT_IDS = {
@@ -17,6 +20,8 @@ export const INSIGHT_IDS = {
   forecastBody: 'forecast-body',
   activityHeadline: 'activity-headline',
   activityBody: 'activity-body',
+  retentionHeadline: 'retention-headline',
+  retentionBody: 'retention-body',
   coverageHeadline: 'coverage-headline',
   coverageBody: 'coverage-body',
 } as const;
@@ -213,6 +218,53 @@ function meterRow(label: string, fraction: number | undefined, value: string): H
       createElement({ className: 'meter-value', textContent: value }),
     ],
   });
+}
+
+function percent(fraction: number): string {
+  return `${Math.round(fraction * 100)}%`;
+}
+
+/**
+ * True retention beside the rate the schedule aims for. Reviews were not kept
+ * one by one before the history existed, so an empty one says so rather than
+ * reading as a reader who has forgotten everything.
+ */
+export function renderRetention(document: Document, retention: Retention | undefined): void {
+  const { retentionHeadline, retentionBody } = INSIGHT_IDS;
+
+  if (!retention) {
+    fillInsight(document, retentionHeadline, retentionBody, '', [
+      insightNote('Review history could not be loaded.', 'insight-empty'),
+    ]);
+    return;
+  }
+
+  if (retention.reviews === 0) {
+    fillInsight(document, retentionHeadline, retentionBody, 'No repeat reviews yet', [
+      insightNote(
+        `Retention counts reviews of cards you had studied before, from now on, over the last ${RETENTION_DAYS} days.`,
+        'insight-empty',
+      ),
+    ]);
+    return;
+  }
+
+  const rate = retention.recalled / retention.reviews;
+
+  fillInsight(
+    document,
+    retentionHeadline,
+    retentionBody,
+    `${percent(rate)} recalled`,
+    [
+      meterRow(`Last ${RETENTION_DAYS} days`, rate, percent(rate)),
+      meterRow('Target', TARGET_RETENTION, percent(TARGET_RETENTION)),
+      insightNote(
+        `${retention.recalled.toLocaleString()} of ${plural(retention.reviews, 'review')} of cards studied before ` +
+        'were answered other than Again. A card\'s first review is not counted.',
+      ),
+    ],
+  );
 }
 
 export function renderCoverage(document: Document, coverage: BandCoverage[]): void {
