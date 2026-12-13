@@ -18,7 +18,7 @@
     "size": "pnpm build:scripts && node build-tools/dist/build-tools/check-bundle-size.js",
     "test:e2e": "playwright test",
     "worktree:prepare": "sh build-tools/prepare-worktree.sh",
-    "lint": "eslint src/ build-tools/",
+    "lint": "eslint --cache --cache-strategy content src/ build-tools/",
     "postinstall": "[ -n \"$CI\" ] || playwright install chromium",
     "prepare": "husky"
   },

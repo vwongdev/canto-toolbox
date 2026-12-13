@@ -15,6 +15,7 @@ playwright-report/
 
 # Build artifacts
 *.tsbuildinfo
+.eslintcache
 *.log
 
 # IDE files
