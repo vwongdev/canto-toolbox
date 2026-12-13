@@ -184,3 +184,19 @@ describe('previewSchedule', () => {
     expect(progress).toEqual(before);
   });
 });
+
+describe('fitted weights', () => {
+  it('schedule a review differently from the defaults', () => {
+    const progress = drill(4, 'good');
+    const later = new Date(progress.srs!.due);
+    const weights = [
+      0.1026, 0.6259, 1.1165, 4.0156, 6.5104, 0.7219, 2.9015, 0.0739, 1.7582, 0.2894, 0.6809,
+      1.5737, 0.0554, 0.3709, 1.7116, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1,
+    ];
+
+    expect(reviewCard(progress, 'good', later, 0.9, weights).srs!.due)
+      .not.toBe(reviewCard(progress, 'good', later).srs!.due);
+    expect(previewSchedule(progress, later, 0.9, weights).good)
+      .toBe(reviewCard(progress, 'good', later, 0.9, weights).srs!.due);
+  });
+});

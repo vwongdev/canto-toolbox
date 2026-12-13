@@ -25,19 +25,27 @@ import type { FlashcardProgress, FlashcardRating, SrsState } from './types.js';
 /** Recall probability FSRS aims for when a word comes due; Anki's default. */
 export const DEFAULT_RETENTION = 0.9;
 
-const schedulers = new Map<number, FSRS>();
+const schedulers = new Map<string, FSRS>();
 
 /**
  * Fuzz spreads out the words met together in one reading session, which would
  * otherwise come due on the same days for as long as they are reviewed. It is
  * seeded from the review time and the card, so the same `now` gives the same
  * interval.
+ *
+ * `weights` are the reader's fitted FSRS parameters, when they have any
+ * (`schedule-parameters.ts`); FSRS's defaults otherwise.
  */
-function schedulerFor(retention: number): FSRS {
-  let scheduler = schedulers.get(retention);
+export function schedulerFor(retention: number, weights?: readonly number[]): FSRS {
+  const key = `${retention}|${weights?.join(',') ?? ''}`;
+  let scheduler = schedulers.get(key);
   if (!scheduler) {
-    scheduler = fsrs(generatorParameters({ enable_fuzz: true, request_retention: retention }));
-    schedulers.set(retention, scheduler);
+    scheduler = fsrs(generatorParameters({
+      enable_fuzz: true,
+      request_retention: retention,
+      ...(weights && { w: weights }),
+    }));
+    schedulers.set(key, scheduler);
   }
   return scheduler;
 }
@@ -106,7 +114,7 @@ function toSrsState(card: Card): SrsState {
 
 /**
  * Apply a rating and return the word's updated progress, scheduling included.
- * Given the `now` and `retention` that {@link previewSchedule} was given, the
+ * Given the `now`, `retention` and `weights` that {@link previewSchedule} was given, the
  * word comes due exactly when its button said.
  */
 export function reviewCard(
@@ -114,9 +122,10 @@ export function reviewCard(
   rating: FlashcardRating,
   now: Date = new Date(),
   retention: number = DEFAULT_RETENTION,
+  weights?: readonly number[],
 ): FlashcardProgress {
   const at = reviewTime(progress, now);
-  const { card } = schedulerFor(retention).next(toCard(progress, at), at, GRADES[rating]);
+  const { card } = schedulerFor(retention, weights).next(toCard(progress, at), at, GRADES[rating]);
   const correct = rating !== 'again';
 
   return {
@@ -138,9 +147,10 @@ export function previewSchedule(
   progress: FlashcardProgress | undefined,
   now: Date = new Date(),
   retention: number = DEFAULT_RETENTION,
+  weights?: readonly number[],
 ): Record<FlashcardRating, number> {
   const at = reviewTime(progress, now);
-  const scheduler = schedulerFor(retention);
+  const scheduler = schedulerFor(retention, weights);
   const card = toCard(progress, at);
   const preview = {} as Record<FlashcardRating, number>;
 

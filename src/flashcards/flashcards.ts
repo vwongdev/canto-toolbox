@@ -32,6 +32,7 @@ import {
 } from './flashcards-view.js';
 import { previewSchedule } from '../shared/scheduler.js';
 import { withConfusion } from '../shared/statistics-utils.js';
+import { watchScheduleParameters } from '../shared/schedule-parameters.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
 import { GATE_QUERY_FLAG, GATE_READY_MESSAGE, recordUnlock } from '../shared/distraction-gate.js';
 
@@ -132,6 +133,7 @@ export class FlashcardManager {
   /** Writes that failed, by key, waiting for the reader to retry them. */
   private readonly unsaved = new Map<string, Write>();
   private settings: Settings = DEFAULT_SETTINGS;
+  private weights: readonly number[] | undefined;
   /**
    * When each word's rating buttons were priced. FSRS fuzz is seeded from the
    * review time, so the rating is saved as of this moment to land on the
@@ -162,6 +164,11 @@ export class FlashcardManager {
    */
   applySettings(settings: Settings): void {
     this.settings = settings;
+  }
+
+  /** The reader's fitted FSRS weights, which the worker schedules with too. */
+  applyScheduleWeights(weights: readonly number[] | undefined): void {
+    this.weights = weights;
   }
 
   init(): void {
@@ -331,7 +338,7 @@ export class FlashcardManager {
     const stat = this.statistics[card.word];
     const retention = this.settings.desiredRetention / 100;
     this.pricedAt.set(card.word, now);
-    renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now), retention), now);
+    renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now), retention, this.weights), now);
   }
 
   /** The card on screen, rebuilt from the session so its context travels with it. */
@@ -560,7 +567,16 @@ const settingsRead = new Promise<void>(resolve => {
   });
 });
 
-const start = (): void => void settingsRead.then(() => flashcardManager.init());
+// A button priced before the weights arrive would promise an interval the
+// worker, which reads them per rating, does not give.
+const weightsRead = new Promise<void>(resolve => {
+  watchScheduleParameters(parameters => {
+    flashcardManager.applyScheduleWeights(parameters?.w);
+    resolve();
+  });
+});
+
+const start = (): void => void Promise.all([settingsRead, weightsRead]).then(() => flashcardManager.init());
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', start);
