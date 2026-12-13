@@ -97,9 +97,12 @@ export class TransferControls {
     if (this.busy) return;
     this.setBusy(true);
     try {
-      const statistics = await this.client.getStatistics();
+      const [statistics, reviewHistory] = await Promise.all([
+        this.client.getStatistics(),
+        this.client.getReviewHistory(),
+      ]);
       const now = new Date();
-      this.download(backupFilename(now), serialiseBackup(statistics, now), 'application/json');
+      this.download(backupFilename(now), serialiseBackup(statistics, now, reviewHistory), 'application/json');
       this.setStatus(`Backed up ${plural(Object.keys(statistics).length, 'word')}.`);
     } catch (error) {
       console.error('[Stats] Backup failed:', error);
@@ -136,7 +139,8 @@ export class TransferControls {
     this.setBusy(true);
     try {
       const backup = parseBackup(await file.text());
-      const outcome = await this.storage.restoreStatistics(backup);
+      const outcome = await this.storage.restoreStatistics(backup.statistics);
+      await this.storage.restoreReviewHistory(backup.reviewHistory);
       const total = Object.keys(outcome.statistics).length;
 
       let message = `Imported ${plural(outcome.imported, 'word')} (${outcome.added} new).`;

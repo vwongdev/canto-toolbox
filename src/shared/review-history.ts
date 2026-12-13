@@ -50,6 +50,24 @@ export async function readReviewHistory(): Promise<ReviewHistory> {
  */
 let pending: Promise<void> = Promise.resolve();
 
+/** Both histories, a review held by each kept once, in the order given. */
+export function mergeReviewHistory(existing: ReviewHistory, incoming: ReviewHistory): ReviewHistory {
+  const key = ([word, minute, grade]: ReviewHistoryEntry) => `${word}\u0000${minute}\u0000${grade}`;
+  const seen = new Set(existing.map(key));
+  const added = incoming.filter(entry => !seen.has(key(entry)));
+  return [...existing, ...added].sort((a, b) => a[1] - b[1]);
+}
+
+export async function restoreReviewHistory(incoming: ReviewHistory): Promise<void> {
+  if (incoming.length === 0) return;
+  const history = await readReviewHistory();
+  await chrome.storage.local.set({ [REVIEW_HISTORY_KEY]: mergeReviewHistory(history, incoming) });
+}
+
+export async function clearReviewHistory(): Promise<void> {
+  await chrome.storage.local.remove(REVIEW_HISTORY_KEY);
+}
+
 export function appendReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
   const write = pending.then(async () => {
     const history = await readReviewHistory();

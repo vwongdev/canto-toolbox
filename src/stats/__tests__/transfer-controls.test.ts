@@ -62,6 +62,7 @@ describe('TransferControls', () => {
         imported: Object.keys(backup).length,
         added: 1,
       })),
+      restoreReviewHistory: vi.fn(async () => {}),
     };
     onRestored = vi.fn();
 
@@ -94,6 +95,7 @@ describe('TransferControls', () => {
     expect(downloads[0]!.name).toMatch(/^canto-toolbox-backup-\d{4}-\d{2}-\d{2}\.json$/);
     const backup = JSON.parse(await downloads[0]!.blob.text());
     expect(backup.statistics).toEqual(STATISTICS);
+    expect(backup.reviewHistory).toEqual([]);
     expect(status()).toBe('Backed up 2 words.');
   });
 
@@ -122,6 +124,7 @@ describe('TransferControls', () => {
     await vi.waitFor(() => expect(onRestored).toHaveBeenCalled());
 
     expect(storage.restoreStatistics).toHaveBeenCalledWith({ 你好: { count: 3, firstSeen: 1, lastSeen: 2 } });
+    expect(storage.restoreReviewHistory).toHaveBeenCalledWith([]);
     expect(status()).toBe('Imported 1 word (1 new).');
   });
 

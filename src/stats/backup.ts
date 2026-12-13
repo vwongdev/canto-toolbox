@@ -1,4 +1,4 @@
-import type { Statistics } from '../shared/types.js';
+import type { ReviewHistory, Statistics } from '../shared/types.js';
 import { mergeStatistics } from '../shared/statistics-utils.js';
 import { isLinkable } from '../shared/word-contexts.js';
 
@@ -17,6 +17,13 @@ export interface Backup {
   /** ISO 8601, for the reader choosing between files — nothing reads it back. */
   exportedAt: string;
   statistics: Statistics;
+  /** Absent from backups made before the history was kept. */
+  reviewHistory?: ReviewHistory;
+}
+
+export interface ParsedBackup {
+  statistics: Statistics;
+  reviewHistory: ReviewHistory;
 }
 
 /** A file that cannot be restored, with a message fit to show the reader. */
@@ -24,12 +31,17 @@ export class BackupError extends Error {
   override name = 'BackupError';
 }
 
-export function serialiseBackup(statistics: Statistics, now: Date = new Date()): string {
+export function serialiseBackup(
+  statistics: Statistics,
+  now: Date = new Date(),
+  reviewHistory: ReviewHistory = [],
+): string {
   const backup: Backup = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
     statistics,
+    reviewHistory,
   };
   return JSON.stringify(backup, null, 2);
 }
@@ -140,14 +152,24 @@ function badWordField(stat: unknown): string | undefined {
   return undefined;
 }
 
+/** `[word, minute, grade 1–4, elapsedDays, state?]`, as `historyEntry` writes it. */
+const isHistoryEntry: Check = value =>
+  Array.isArray(value) &&
+  (value.length === 4 || value.length === 5) &&
+  isString(value[0]) &&
+  isNumber(value[1]) &&
+  [1, 2, 3, 4].includes(value[2] as number) &&
+  isNumber(value[3]) &&
+  (value[4] === undefined || isNumber(value[4]));
+
 /**
- * The statistics a backup file holds, or a `BackupError` saying why it cannot
+ * The statistics and review history a backup file holds, or a `BackupError` saying why it cannot
  * be restored. Every field the record defines is checked for its type, since
  * a restored word is read by the scheduler and the eviction ranking alike and
  * neither expects to meet a string where a date should be. Fields the record
  * does not define are carried through, the way a merge carries them.
  */
-export function parseBackup(text: string): Statistics {
+export function parseBackup(text: string): ParsedBackup {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -178,7 +200,15 @@ export function parseBackup(text: string): Statistics {
     }
   }
 
-  return parsed.statistics as Statistics;
+  const history = parsed.reviewHistory;
+  if (history !== undefined && !(Array.isArray(history) && history.every(isHistoryEntry))) {
+    throw new BackupError('This backup is damaged: its review history is malformed.');
+  }
+
+  return {
+    statistics: parsed.statistics as Statistics,
+    reviewHistory: (history ?? []) as ReviewHistory,
+  };
 }
 
 export interface RestoreOutcome {

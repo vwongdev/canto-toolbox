@@ -8,7 +8,7 @@ import {
   restoreBackup,
   serialiseBackup,
 } from '../backup.js';
-import type { FlashcardProgress, Statistics } from '../../shared/types.js';
+import type { FlashcardProgress, ReviewHistory, Statistics } from '../../shared/types.js';
 
 const REVIEWED: FlashcardProgress = {
   reviews: 3,
@@ -60,7 +60,12 @@ describe('serialiseBackup', () => {
   });
 
   it('round-trips every progress field through a restore', () => {
-    expect(parseBackup(serialiseBackup(STATISTICS))).toEqual(STATISTICS);
+    expect(parseBackup(serialiseBackup(STATISTICS)).statistics).toEqual(STATISTICS);
+  });
+
+  it('round-trips the review history', () => {
+    const history: ReviewHistory = [['好', 100, 3, -1, 0], ['好', 200, 1, 2]];
+    expect(parseBackup(serialiseBackup(STATISTICS, new Date(), history)).reviewHistory).toEqual(history);
   });
 });
 
@@ -120,7 +125,7 @@ describe('parseBackup', () => {
     const contexts = [{ text: '好嘢', source: { url: 'https://example.com/', title: '例子' }, seen: 1 }];
     const statistics = { ...STATISTICS, 好: { ...STATISTICS['好'], contexts } };
 
-    const parsed = parseBackup(envelope({ statistics }));
+    const parsed = parseBackup(envelope({ statistics })).statistics;
     expect(parsed['你好']!.context).toBe('你好，歡迎光臨');
     expect(parsed['好']!.contexts).toEqual(contexts);
   });
@@ -140,7 +145,16 @@ describe('parseBackup', () => {
   // A field a later version adds is carried, the way a merge carries it.
   it('keeps fields the record does not define', () => {
     const statistics = { 好: { ...STATISTICS['好'], tags: ['hsk1'] } };
-    expect(parseBackup(envelope({ statistics }))['好']).toHaveProperty('tags', ['hsk1']);
+    expect(parseBackup(envelope({ statistics })).statistics['好']).toHaveProperty('tags', ['hsk1']);
+  });
+
+  it('reads a backup made before the review history as having none', () => {
+    expect(parseBackup(envelope({ statistics: STATISTICS })).reviewHistory).toEqual([]);
+  });
+
+  it('rejects a malformed review history', () => {
+    expect(rejection(envelope({ statistics: STATISTICS, reviewHistory: [['好', 100, 9, 0]] })))
+      .toMatch(/review history/);
   });
 });
 

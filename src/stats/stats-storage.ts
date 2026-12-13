@@ -1,11 +1,13 @@
 import { StatisticsStore, statisticsStore } from '../shared/statistics-store.js';
-import type { Statistics } from '../shared/types';
+import { clearReviewHistory, restoreReviewHistory } from '../shared/review-history.js';
+import type { ReviewHistory, Statistics } from '../shared/types';
 import { restoreBackup, type RestoreOutcome } from './backup.js';
 
 export interface StatsStorage {
   getStatistics(): Promise<Statistics>;
   clearStatistics(): Promise<void>;
   restoreStatistics(backup: Statistics): Promise<RestoreOutcome>;
+  restoreReviewHistory(history: ReviewHistory): Promise<void>;
 }
 
 export class StatsStorageClient implements StatsStorage {
@@ -15,9 +17,14 @@ export class StatsStorageClient implements StatsStorage {
     return this.store.read();
   }
 
-  /** Both areas are emptied — a read reconciles them, so clearing one is not enough. */
+  /**
+   * Both areas are emptied — a read reconciles them, so clearing one is not
+   * enough — and the review history with them, since it names every word
+   * reviewed. The per-day review log holds no words and stays for the calendar.
+   */
   async clearStatistics(): Promise<void> {
     await this.store.clear();
+    await clearReviewHistory();
   }
 
   /** Merged into the record through the one write path every feature shares. */
@@ -28,6 +35,11 @@ export class StatsStorageClient implements StatsStorage {
       return outcome.statistics;
     });
     return outcome!;
+  }
+
+  /** Merged, so reviews already recorded here are kept beside the backup's. */
+  async restoreReviewHistory(history: ReviewHistory): Promise<void> {
+    await restoreReviewHistory(history);
   }
 }
 

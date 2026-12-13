@@ -6,6 +6,7 @@ import {
   REVIEW_STATE,
   appendReviewHistory,
   historyEntry,
+  mergeReviewHistory,
 } from '../review-history.js';
 import type { ReviewHistory } from '../types.js';
 
@@ -19,6 +20,15 @@ describe('historyEntry', () => {
 
   it('counts whole days since the previous review', () => {
     expect(historyEntry('你好', 'again', NOW - 2.5 * DAY_MS, NOW, REVIEW_STATE)).toEqual(['你好', NOW / 60_000, 1, 2, REVIEW_STATE]);
+  });
+});
+
+describe('mergeReviewHistory', () => {
+  it('keeps a review held by both once, in time order', () => {
+    expect(mergeReviewHistory(
+      [['一', 1, 3, -1], ['二', 3, 1, 0]],
+      [['二', 3, 1, 0], ['三', 2, 4, 5]],
+    )).toEqual([['一', 1, 3, -1], ['三', 2, 4, 5], ['二', 3, 1, 0]]);
   });
 });
 

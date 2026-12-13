@@ -91,7 +91,7 @@ export class StatsManager {
       this.document,
       this.client,
       this.storage,
-      () => this.loadStatistics(),
+      () => { this.loadStatistics(); this.loadReviewHistory(); },
       () => this.view.minCount,
     ).init();
   }
@@ -368,6 +368,8 @@ export class StatsManager {
     this.view.sort = DEFAULT_SORT;
     this.view.page = 0;
     this.loadStatistics();
+    this.retention = undefined;
+    this.loadReviewHistory();
   }
 
   private setupFlashcardButton(): void {

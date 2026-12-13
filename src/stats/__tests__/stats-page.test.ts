@@ -63,6 +63,7 @@ const storage: StatsStorage = {
   getStatistics: vi.fn(async () => STATISTICS),
   clearStatistics: vi.fn(async () => {}),
   restoreStatistics: vi.fn(),
+  restoreReviewHistory: vi.fn(),
 };
 
 describe('StatsManager overview', () => {
