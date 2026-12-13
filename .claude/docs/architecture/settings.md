@@ -27,8 +27,9 @@
   Candidates.
 - **Display**: `primaryLanguage` orders the two columns; `script` picks the
   headword form through `headwordFor`, with `findScriptVariant` then naming the
-  page's own form beside it (the stats row and flashcard fronts still show the
-  word as it was tracked); `hideRomanisation` puts each reading behind a
+  page's own form beside it; flashcard fronts take the same form, held unseen
+  until the lookup returns and the next card's looked up ahead (the stats row
+  still shows the word as it was tracked); `hideRomanisation` puts each reading behind a
   "Show Pinyin" / "Show Jyutping" button in the shared pronunciation section.
 - **Entry point**: the gear in the stats page's header calls
   `chrome.runtime.openOptionsPage()`; the manifest registers the page as
