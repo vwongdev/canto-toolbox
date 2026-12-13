@@ -66,7 +66,9 @@ Do **not** do any of this by hand:
 - tags `v<version>`, pushes both, and creates the GitHub release with the zip
 - uploads that zip to the Chrome Web Store and submits it for review, through
   `publish-chrome.yml`. The store's review, not the workflow, decides when the
-  version goes live
+  version goes live. If the previous version is still pending review and the
+  user wants this one in its place, dispatch with `-f cancel_pending=true`:
+  the pending submission is cancelled before the upload
 
 ## Failure notes
 

@@ -152,6 +152,13 @@ and `CWS_REFRESH_TOKEN` (OAuth keys created per
 `publish-chrome.yml` with a `tag` to retry an upload for a release that
 already exists.
 
+Both workflows take `cancel_pending` (off by default). With it on,
+`publish-chrome.yml` asks the store API v2 for the item's submitted revision
+and, if it is `PENDING_REVIEW`, calls `cancelSubmission` before uploading, so
+the new version replaces the one waiting for review. The cancelled version
+loses its place in the review queue. The call needs no scope or secret beyond
+what publishing already uses.
+
 ## Key Build Gotchas
 
 - **Dictionary submodules must be initialized** before `pnpm build:dict` will work. If `public/data/` holds only `radicals.json`, run `git submodule update --init --recursive`.
