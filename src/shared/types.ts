@@ -95,7 +95,7 @@ export interface SrsState {
 
 export interface FlashcardProgress {
   reviews: number;
-  /** Reviews answered Good or Easy, for the accuracy the stats page reports. */
+  /** Reviews answered Hard, Good or Easy, for the accuracy the stats page reports. */
   correct?: number;
   consecutiveCorrect: number;
   lastRating?: FlashcardRating;

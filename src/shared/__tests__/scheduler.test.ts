@@ -60,6 +60,13 @@ describe('reviewCard', () => {
     expect(lapsed.reviews).toBe(3);
   });
 
+  it('counts Hard as a recall, as the session summary does', () => {
+    const progress = reviewCard(reviewCard(undefined, 'good', NOW), 'hard', NOW);
+
+    expect(progress.correct).toBe(2);
+    expect(progress.consecutiveCorrect).toBe(2);
+  });
+
   it('survives the JSON round trip through storage', () => {
     const progress = reviewCard(undefined, 'good', NOW);
     const restored = JSON.parse(JSON.stringify(progress)) as FlashcardProgress;

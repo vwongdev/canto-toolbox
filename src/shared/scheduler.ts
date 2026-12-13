@@ -73,7 +73,7 @@ export function reviewCard(
   now: Date = new Date(),
 ): FlashcardProgress {
   const { card } = scheduler.next(toCard(progress, now), now, GRADES[rating]);
-  const correct = rating === 'good' || rating === 'easy';
+  const correct = rating !== 'again';
 
   return {
     reviews: card.reps,
