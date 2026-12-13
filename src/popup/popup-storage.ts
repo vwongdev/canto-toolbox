@@ -1,6 +1,7 @@
 import { MAX_TRACKED_WORDS, StatisticsStore, evictionRank, statisticsStore } from '../shared/statistics-store.js';
 import { createBatchedDebounce } from '../shared/debounce.js';
 import { BoundedMap } from '../shared/bounded-map.js';
+import { pullForward } from '../shared/scheduler.js';
 import { applyWordStatus } from '../shared/statistics-utils.js';
 import { MAX_CONTEXT_CHARS } from '../shared/context-sentence.js';
 import { addContext, contextsOf, sourceFrom } from '../shared/word-contexts.js';
@@ -152,6 +153,7 @@ export class PopupStorageClient implements PopupStorage {
         if (sightings > 0) {
           entry.count += sightings;
           entry.lastSeen = now;
+          if (entry.flashcard) entry.flashcard = pullForward(entry.flashcard, now);
         }
 
         const seen = details.get(word);

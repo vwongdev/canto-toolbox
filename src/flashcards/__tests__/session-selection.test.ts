@@ -74,6 +74,25 @@ describe('selectSession', () => {
     expect(words(stats, NOW, { maxCards: 1, maxNewCards: 0, minCount: MIN_COUNT })).toEqual(['快忘']);
   });
 
+  it('reviews a word looked up while reading before the backlog', () => {
+    const DAY_MS = 24 * HOUR_MS;
+    const lookedUp: WordStatistics = {
+      ...tracked(1),
+      flashcard: {
+        ...srs(-HOUR_MS),
+        lastReviewed: NOW - 10 * DAY_MS,
+        srs: { ...srs(-HOUR_MS).srs, stability: 365, scheduledDays: 90 },
+      },
+    };
+    const overdue: WordStatistics = {
+      ...tracked(1),
+      flashcard: { ...srs(-10 * DAY_MS), lastReviewed: NOW - 15 * DAY_MS },
+    };
+    const stats: Statistics = { 很久: overdue, 查過: lookedUp };
+
+    expect(words(stats, NOW, { maxCards: 1, maxNewCards: 0, minCount: MIN_COUNT })).toEqual(['查過']);
+  });
+
   it('orders equally recallable due reviews most overdue first', () => {
     const stats: Statistics = {
       最近: scheduled(-HOUR_MS),

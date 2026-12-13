@@ -1,4 +1,4 @@
-import { dueAt, isDue, retrievability } from '../shared/scheduler.js';
+import { dueAt, isDue, isPulledForward, retrievability } from '../shared/scheduler.js';
 import { confusionsOf, isEnrolled } from '../shared/statistics-utils.js';
 import { DEFAULT_SETTINGS, type Settings } from '../shared/settings.js';
 import { contextForReview } from '../shared/word-contexts.js';
@@ -68,7 +68,9 @@ function chooseCard(
     return {
       card: toCard(word, stat),
       due: dueAt(progress),
-      retrievability: retrievability(progress, new Date(now)),
+      // A lookup while reading is the evidence that the forgetting curve
+      // still rates the word as remembered, so it goes ahead of the backlog.
+      retrievability: isPulledForward(progress) ? 0 : retrievability(progress, new Date(now)),
     };
   }
   return isEnrolled(stat, minCount) ? { card: toCard(word, stat), introduce: true } : null;

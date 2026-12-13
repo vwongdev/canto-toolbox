@@ -166,6 +166,34 @@ export function isLeech(progress: FlashcardProgress | undefined, leechBase?: num
     : lapses - leechBase >= LEECH_LAPSES / 2;
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * A word dwelled on while reading, after it has left the learning steps, most
+ * likely failed to come back on its own: the most honest recall test the
+ * extension ever sees. It is made due now so the next session asks about it,
+ * rather than months on. No rating reaches FSRS — a hover is not a graded
+ * answer, and the reader may only have wanted the Cantonese reading — so the
+ * session's answer is what reschedules it.
+ */
+export function pullForward(progress: FlashcardProgress, now: number): FlashcardProgress {
+  const srs = progress.srs;
+  if (!srs || srs.state !== State.Review || srs.due <= now) return progress;
+  return { ...progress, srs: { ...srs, due: now } };
+}
+
+/**
+ * Whether the card was made due early by {@link pullForward}. A review sets
+ * `due` exactly `scheduledDays` after the review, so an earlier `due` can only
+ * have come from a lookup, and the card's own record says so without another
+ * field to store.
+ */
+export function isPulledForward(progress: FlashcardProgress | undefined): boolean {
+  const srs = progress?.srs;
+  if (srs?.state !== State.Review || progress?.lastReviewed === undefined) return false;
+  return srs.due < progress.lastReviewed + srs.scheduledDays * DAY_MS;
+}
+
 /** Never-reviewed words are due immediately. */
 export function dueAt(progress: FlashcardProgress | undefined): number {
   return progress?.srs?.due ?? 0;

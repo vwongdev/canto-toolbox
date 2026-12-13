@@ -210,6 +210,42 @@ describe('PopupStorageClient', () => {
     });
   });
 
+  describe('lookups of reviewed words', () => {
+    const DAY_MS = 86_400_000;
+
+    function card(state: number) {
+      const now = Date.now();
+      return {
+        reviews: 3,
+        consecutiveCorrect: 3,
+        lastReviewed: now - DAY_MS,
+        srs: { due: now + 30 * DAY_MS, stability: 30, difficulty: 5, scheduledDays: 31, learningSteps: 0, lapses: 0, state },
+      };
+    }
+
+    async function dwelled(stat: Statistics[string]) {
+      const { client, local } = setup({ 謝謝: stat });
+      client.updateStatistics('謝謝');
+      await vi.runAllTimersAsync();
+      await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
+      return (local.words() as Statistics)['謝謝']!;
+    }
+
+    it('makes a word in review due now when it is dwelled on', async () => {
+      const stat = await dwelled({ count: 1, firstSeen: 1, lastSeen: 2, flashcard: card(2) });
+
+      expect(stat.flashcard!.srs!.due).toBeLessThanOrEqual(Date.now());
+      expect(stat.flashcard!.srs!.stability).toBe(30);
+    });
+
+    it('leaves a word still in its learning steps on its schedule', async () => {
+      const learning = card(1);
+      const stat = await dwelled({ count: 1, firstSeen: 1, lastSeen: 2, flashcard: learning });
+
+      expect(stat.flashcard!.srs!.due).toBe(learning.srs.due);
+    });
+  });
+
   describe('sentences', () => {
     async function sighted(existing: Statistics, context: string, url = 'https://example.com/a') {
       const { client, local } = setup(existing);
