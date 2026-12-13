@@ -108,7 +108,10 @@
   commonest, is read as Good, 3–5 as Hard, 1–2 as Again. Each word is filed
   under the form the record already holds, else in the reader's `script`
   setting (`inScript` asks the dictionary which of Pleco's two forms is
-  traditional; `as-written` or an unplaced card keeps Pleco's headword), and pinned
+  traditional; `as-written` or an unplaced card keeps Pleco's headword). A
+  placed card's word held only in the other script is first moved into the
+  chosen one (`moveToScript`), so re-importing after changing the setting
+  converts an earlier import; a word held in both forms is left alone. Each is pinned
   — with a fresh `statusAt` where the record holds it unpinned, so the merge
   takes the pin — except a word retired here. The result merges as a
   restore does; no review history is written, since its dates are invented.
