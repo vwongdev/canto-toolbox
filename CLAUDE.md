@@ -26,14 +26,14 @@ Run `pnpm build` to build the extension.
 
 ## Verifying Changes
 - `pnpm test` — Vitest unit/integration suite (run after every code change)
-- `pnpm test:e2e` — Playwright end-to-end against `dist/`, headless (~15s). After
+- `pnpm test:e2e` — Playwright end-to-end against `dist/`, headless (~8s). After
   changing `src/`, rebuild first with
-  `pnpm exec vite build` (~5s).
+  `pnpm exec vite build` (~1s).
   `E2E_HEADED=1` shows the browser
 - The Playwright MCP server (`.mcp.json`) is available to drive the browser
   interactively when debugging UI behaviour
 
-A husky `pre-commit` hook runs `pnpm lint && pnpm typecheck && pnpm test`, so
+A husky `pre-commit` hook runs `pnpm lint`, `pnpm typecheck` and `pnpm test` in parallel, so
 committing from a shell that has not loaded the dev environment fails.
 
 ## Codebase Map

@@ -85,7 +85,8 @@ deliberately, as a new version can need a new browser build.
 
 Husky installs two hooks (via the `prepare` script):
 
-- **`pre-commit`** — runs `pnpm lint && pnpm typecheck && pnpm test`. It first
+- **`pre-commit`** — runs `pnpm lint`, `pnpm typecheck` and `pnpm test` in parallel
+  (lint caches its results in `.eslintcache`). It first
   checks that `pnpm` is on `PATH`, so committing from a shell that has not
   loaded the dev environment fails with a pointer to `nix develop` rather than a
   confusing error.
