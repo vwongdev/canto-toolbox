@@ -101,8 +101,10 @@
   when an import starts (`#import-pleco` from the popup). `pleco-import.ts`
   takes the cards with a score row in Pleco's first score file, strips its
   `@` syllable marks, and replays each card's review digits through
-  `reviewCard`: Pleco keeps only the first and last review times, so the
-  reviews between are spread evenly. Its 1–6 grades are undocumented; 6, the
+  `reviewCard`, with the reader's `desiredRetention` and fitted weights
+  (`Scheduling`, read by `importPleco`) as a review here would use: Pleco
+  keeps only the first and last review times, so the reviews between are
+  spread evenly. Its 1–6 grades are undocumented; 6, the
   commonest, is read as Good, 3–5 as Hard, 1–2 as Again. Each word is filed
   under the form the record already holds, else Pleco's headword, and pinned
   — with a fresh `statusAt` where the record holds it unpinned, so the merge
