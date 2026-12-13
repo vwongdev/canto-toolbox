@@ -3,7 +3,8 @@ import { MAX_TRACKED_WORDS } from '../shared/statistics-store.js';
 import type { StatsClient } from './stats-client.js';
 import type { StatsStorage } from './stats-storage.js';
 import { isActionPopup } from './action-popup.js';
-import { BackupError, backupFilename, parseBackup, serialiseBackup } from './backup.js';
+import { BackupError, backupFilename, parseBackup, serialiseBackup, type RestoreOutcome } from './backup.js';
+import { PlecoImportError, readPlecoCards } from './pleco-import.js';
 import {
   collectCards,
   toAnki,
@@ -17,6 +18,8 @@ export const TRANSFER_IDS = {
   backupBtn: 'backup-btn',
   restoreBtn: 'restore-btn',
   restoreInput: 'restore-input',
+  plecoImportBtn: 'import-pleco-btn',
+  plecoImportInput: 'import-pleco-input',
   exportScope: 'export-scope',
   ankiBtn: 'export-anki-btn',
   plecoBtn: 'export-pleco-btn',
@@ -25,6 +28,9 @@ export const TRANSFER_IDS = {
 
 /** The fragment a popup opens the page with to say the reader came to restore. */
 export const RESTORE_HASH = '#restore';
+
+/** The same for an import from Pleco. */
+export const PLECO_IMPORT_HASH = '#import-pleco';
 
 const STATS_PAGE = 'src/stats/stats.html';
 
@@ -45,14 +51,20 @@ export class TransferControls {
     const el = (id: string) => this.document.getElementById(id);
 
     el(TRANSFER_IDS.backupBtn)?.addEventListener('click', () => void this.backup());
-    el(TRANSFER_IDS.restoreBtn)?.addEventListener('click', () => void this.chooseBackup());
+    el(TRANSFER_IDS.restoreBtn)?.addEventListener('click', () => void this.chooseFile(TRANSFER_IDS.restoreInput, RESTORE_HASH));
     el(TRANSFER_IDS.restoreInput)?.addEventListener('change', () => void this.restore());
+    el(TRANSFER_IDS.plecoImportBtn)?.addEventListener('click',
+      () => void this.chooseFile(TRANSFER_IDS.plecoImportInput, PLECO_IMPORT_HASH));
+    el(TRANSFER_IDS.plecoImportInput)?.addEventListener('change', () => void this.importPleco());
     el(TRANSFER_IDS.ankiBtn)?.addEventListener('click', () => void this.exportCards('anki'));
     el(TRANSFER_IDS.plecoBtn)?.addEventListener('click', () => void this.exportCards('pleco'));
 
-    if (this.document.defaultView?.location.hash === RESTORE_HASH) {
+    const hash = this.document.defaultView?.location.hash;
+    if (hash === RESTORE_HASH || hash === PLECO_IMPORT_HASH) {
       el(TRANSFER_IDS.details)?.setAttribute('open', '');
-      this.setStatus('Press Restore to choose the backup file.');
+      this.setStatus(hash === RESTORE_HASH
+        ? 'Press Restore to choose the backup file.'
+        : 'Press Import from Pleco to choose the Pleco backup file.');
     }
   }
 
@@ -66,7 +78,10 @@ export class TransferControls {
   /** One job at a time: a second export while the first is still looking up would race it. */
   private setBusy(busy: boolean): void {
     this.busy = busy;
-    for (const id of [TRANSFER_IDS.backupBtn, TRANSFER_IDS.restoreBtn, TRANSFER_IDS.ankiBtn, TRANSFER_IDS.plecoBtn]) {
+    for (const id of [
+      TRANSFER_IDS.backupBtn, TRANSFER_IDS.restoreBtn, TRANSFER_IDS.plecoImportBtn,
+      TRANSFER_IDS.ankiBtn, TRANSFER_IDS.plecoBtn,
+    ]) {
       const button = this.document.getElementById(id);
       if (button instanceof HTMLButtonElement) button.disabled = busy;
     }
@@ -112,19 +127,19 @@ export class TransferControls {
     }
   }
 
-  private async chooseBackup(): Promise<void> {
+  private async chooseFile(inputId: string, hash: string): Promise<void> {
     if (this.busy) return;
 
     // A popup closes the moment a file picker takes focus, so the chosen file
     // would arrive at a page that no longer exists.
     if (await isActionPopup()) {
-      void chrome.tabs.create({ url: chrome.runtime.getURL(STATS_PAGE) + RESTORE_HASH });
+      void chrome.tabs.create({ url: chrome.runtime.getURL(STATS_PAGE) + hash });
       this.document.defaultView?.close();
       return;
     }
 
     // Still inside the click's user activation, which survives the await above.
-    const input = this.document.getElementById(TRANSFER_IDS.restoreInput);
+    const input = this.document.getElementById(inputId);
     if (input instanceof HTMLInputElement) {
       input.value = '';
       input.click();
@@ -145,15 +160,7 @@ export class TransferControls {
       await this.storage.restoreReviewHistory(backup.reviewHistory).catch((error: unknown) => {
         console.warn('[Stats] Failed to restore review history:', error);
       });
-      const total = Object.keys(outcome.statistics).length;
-
-      let message = `Imported ${plural(outcome.imported, 'word')} (${outcome.added} new).`;
-      if (total > MAX_TRACKED_WORDS) {
-        message += ` The record now holds ${total}, over the ${MAX_TRACKED_WORDS}-word limit —`
-          + ' the least studied will be dropped as new words are tracked.';
-      }
-      this.setStatus(message);
-      this.onRestored();
+      this.reportImport(outcome);
     } catch (error) {
       if (!(error instanceof BackupError)) console.error('[Stats] Restore failed:', error);
       this.setStatus(
@@ -163,6 +170,48 @@ export class TransferControls {
     } finally {
       this.setBusy(false);
     }
+  }
+
+  private async importPleco(): Promise<void> {
+    const input = this.document.getElementById(TRANSFER_IDS.plecoImportInput);
+    const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
+    if (!file || this.busy) return;
+
+    this.setBusy(true);
+    try {
+      const { openDatabase } = await import('./pleco-database.js');
+      const db = await openDatabase(new Uint8Array(await file.arrayBuffer()));
+      let cards;
+      try {
+        cards = readPlecoCards(db);
+      } finally {
+        db.close();
+      }
+      if (cards.length === 0) {
+        this.setStatus('This Pleco backup has no reviewed cards to import.');
+        return;
+      }
+      this.reportImport(await this.storage.importPleco(cards));
+    } catch (error) {
+      if (!(error instanceof PlecoImportError)) console.error('[Stats] Pleco import failed:', error);
+      this.setStatus(
+        error instanceof PlecoImportError ? error.message : 'Could not import: ' + errorMessage(error),
+        true,
+      );
+    } finally {
+      this.setBusy(false);
+    }
+  }
+
+  private reportImport(outcome: RestoreOutcome): void {
+    const total = Object.keys(outcome.statistics).length;
+    let message = `Imported ${plural(outcome.imported, 'word')} (${outcome.added} new).`;
+    if (total > MAX_TRACKED_WORDS) {
+      message += ` The record now holds ${total}, over the ${MAX_TRACKED_WORDS}-word limit —`
+        + ' the least studied will be dropped as new words are tracked.';
+    }
+    this.setStatus(message);
+    this.onRestored();
   }
 
   private async exportCards(format: 'anki' | 'pleco'): Promise<void> {

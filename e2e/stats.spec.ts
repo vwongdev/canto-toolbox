@@ -2,6 +2,7 @@ import { test, expect, chromium, BrowserContext, Page } from '@playwright/test';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import initSqlJs from 'sql.js';
 
 const EXTENSION_PATH = path.resolve(process.cwd(), 'dist');
 
@@ -147,6 +148,45 @@ test('clear button empties the statistics', async () => {
   await page.click('#clear-btn');
 
   await expect(page.locator('#empty-state')).toBeVisible({ timeout: 15000 });
+  await page.close();
+});
+
+/** A Pleco backup holding the one reviewed card 白天, as Pleco's own tables give it. */
+async function plecoBackup(): Promise<Buffer> {
+  const SQL = await initSqlJs();
+  const db = new SQL.Database();
+  db.run(`
+    CREATE TABLE pleco_flash_cards (id INTEGER PRIMARY KEY, lang INTEGER, hw TEXT, althw TEXT, pron TEXT, defn TEXT);
+    CREATE TABLE pleco_flash_scorefiles (id INTEGER PRIMARY KEY, name TEXT, sort INTEGER);
+    CREATE TABLE pleco_flash_scores_1 (card INTEGER PRIMARY KEY, history TEXT, reviewed INTEGER,
+      firstreviewedtime INTEGER, lastreviewedtime INTEGER);
+    INSERT INTO pleco_flash_scorefiles VALUES (1, 'Default', 1);
+    INSERT INTO pleco_flash_cards VALUES (1, 4096, '白@天', '白@天', 'bai2@tian1', '');
+    INSERT INTO pleco_flash_scores_1 VALUES (1, '566', 3, 1788783615, 1790807513);
+  `);
+  return Buffer.from(db.export());
+}
+
+test('imports reviewed cards from a Pleco backup into the deck', async () => {
+  const helper = await openStatsPage();
+  await clearStorage(helper);
+  await helper.close();
+
+  const page = await openStatsPage();
+  await page.click('#transfer summary');
+  await page.setInputFiles('#import-pleco-input', {
+    name: 'flashbackup.pqb',
+    mimeType: 'application/octet-stream',
+    buffer: await plecoBackup(),
+  });
+
+  await expect(page.locator('#transfer-status')).toHaveText('Imported 1 word (1 new).', { timeout: 15000 });
+  const word = await page.evaluate(async () => {
+    const { statistics } = await chrome.runtime.sendMessage({ type: 'get_statistics' });
+    return statistics['白天'];
+  });
+  expect(word.pinned).toBe(true);
+  expect(word.flashcard.reviews).toBe(3);
   await page.close();
 });
 

@@ -6,6 +6,13 @@ import { serialiseBackup } from '../backup.js';
 import type { StatsClient } from '../stats-client.js';
 import type { StatsStorage } from '../stats-storage.js';
 import type { DefinitionResult, Statistics } from '../../shared/types.js';
+import type { PlecoCard } from '../pleco-import.js';
+import { plecoBackup } from './pleco-fixture.js';
+
+vi.mock('../pleco-database.js', async () => {
+  const { default: initSqlJs } = await import('sql.js');
+  return { openDatabase: async (bytes: Uint8Array) => new (await initSqlJs()).Database(bytes) };
+});
 
 const HTML = readFileSync('src/stats/stats.html', 'utf-8')
   .replace(/<link\b[^>]*>/g, '')
@@ -34,11 +41,11 @@ describe('TransferControls', () => {
   const status = () => byId('transfer-status').textContent;
   const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
-  function chooseFile(text: string): void {
-    const input = byId<HTMLInputElement>('restore-input');
+  function chooseFile(text: string | Uint8Array, inputId = 'restore-input'): void {
+    const input = byId<HTMLInputElement>(inputId);
     Object.defineProperty(input, 'files', {
       configurable: true,
-      value: [new File([text], 'backup.json', { type: 'application/json' })],
+      value: [new File([text as BlobPart], 'backup', { type: 'application/octet-stream' })],
     });
     input.dispatchEvent(new Event('change'));
   }
@@ -63,6 +70,11 @@ describe('TransferControls', () => {
         added: 1,
       })),
       restoreReviewHistory: vi.fn(async () => {}),
+      importPleco: vi.fn(async (cards: PlecoCard[]) => ({
+        statistics: STATISTICS,
+        imported: cards.length,
+        added: cards.length,
+      })),
     };
     onRestored = vi.fn();
 
@@ -145,6 +157,26 @@ describe('TransferControls', () => {
     expect(byId('transfer-status').classList.contains('is-error')).toBe(true);
     expect(storage.restoreStatistics).not.toHaveBeenCalled();
     expect(onRestored).not.toHaveBeenCalled();
+  });
+
+  it('imports the reviewed cards of a Pleco backup', async () => {
+    const db = await plecoBackup([
+      { hw: '白@天', althw: '白@天', history: '66', first: 1_788_783_615, last: 1_788_870_015 },
+      { hw: '八', althw: '八' },
+    ]);
+    chooseFile(db.export(), 'import-pleco-input');
+    await vi.waitFor(() => expect(onRestored).toHaveBeenCalled());
+
+    expect(vi.mocked(storage.importPleco).mock.calls[0]![0].map(card => card.headword)).toEqual(['白天']);
+    expect(status()).toBe('Imported 1 word (1 new).');
+  });
+
+  it('refuses a file that is not a Pleco backup and writes nothing', async () => {
+    chooseFile('{"hello": "world"}', 'import-pleco-input');
+    await vi.waitFor(() => expect(status()).toBe('This file is not a Pleco flashcard backup.'));
+
+    expect(byId('transfer-status').classList.contains('is-error')).toBe(true);
+    expect(storage.importPleco).not.toHaveBeenCalled();
   });
 
   it('opens the file picker when the page is a tab', async () => {

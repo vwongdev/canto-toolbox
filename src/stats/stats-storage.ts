@@ -2,12 +2,14 @@ import { StatisticsStore, statisticsStore } from '../shared/statistics-store.js'
 import { clearReviewHistory, restoreReviewHistory } from '../shared/review-history.js';
 import type { ReviewHistory, Statistics } from '../shared/types';
 import { restoreBackup, type RestoreOutcome } from './backup.js';
+import { plecoStatistics, type PlecoCard } from './pleco-import.js';
 
 export interface StatsStorage {
   getStatistics(): Promise<Statistics>;
   clearStatistics(): Promise<void>;
   restoreStatistics(backup: Statistics): Promise<RestoreOutcome>;
   restoreReviewHistory(history: ReviewHistory): Promise<void>;
+  importPleco(cards: PlecoCard[]): Promise<RestoreOutcome>;
 }
 
 export class StatsStorageClient implements StatsStorage {
@@ -32,6 +34,20 @@ export class StatsStorageClient implements StatsStorage {
     const clearedAt = await this.store.clearedAt();
     await this.store.mutate((existing) => {
       outcome = restoreBackup(existing, backup, clearedAt);
+      return outcome.statistics;
+    });
+    return outcome!;
+  }
+
+  /**
+   * Merged as a backup is. The cards are filed against the record inside the
+   * write, so a word's form and pin follow what the record holds right then.
+   */
+  async importPleco(cards: PlecoCard[]): Promise<RestoreOutcome> {
+    let outcome: RestoreOutcome | undefined;
+    const clearedAt = await this.store.clearedAt();
+    await this.store.mutate((existing) => {
+      outcome = restoreBackup(existing, plecoStatistics(cards, existing), clearedAt);
       return outcome.statistics;
     });
     return outcome!;
