@@ -140,7 +140,11 @@ export class TransferControls {
     try {
       const backup = parseBackup(await file.text());
       const outcome = await this.storage.restoreStatistics(backup.statistics);
-      await this.storage.restoreReviewHistory(backup.reviewHistory);
+      // The words are already in; a history that fails to follow costs the
+      // retention figure its older reviews, not the restore.
+      await this.storage.restoreReviewHistory(backup.reviewHistory).catch((error: unknown) => {
+        console.warn('[Stats] Failed to restore review history:', error);
+      });
       const total = Object.keys(outcome.statistics).length;
 
       let message = `Imported ${plural(outcome.imported, 'word')} (${outcome.added} new).`;

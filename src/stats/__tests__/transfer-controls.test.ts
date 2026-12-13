@@ -128,6 +128,16 @@ describe('TransferControls', () => {
     expect(status()).toBe('Imported 1 word (1 new).');
   });
 
+  it('reports the words imported when only the review history fails to restore', async () => {
+    vi.mocked(storage.restoreReviewHistory).mockRejectedValue(new Error('quota'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    chooseFile(serialiseBackup({ 你好: { count: 3, firstSeen: 1, lastSeen: 2 } }));
+    await vi.waitFor(() => expect(onRestored).toHaveBeenCalled());
+
+    expect(status()).toBe('Imported 1 word (1 new).');
+  });
+
   it('refuses a file that is not a backup and writes nothing', async () => {
     chooseFile('{"hello": "world"}');
     await vi.waitFor(() => expect(status()).toBe('This file is not a Canto Toolbox backup.'));
