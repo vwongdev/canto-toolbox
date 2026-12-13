@@ -2,6 +2,7 @@ import type { DefinitionResult } from '../shared/types.js';
 import { MAX_TRACKED_WORDS } from '../shared/statistics-store.js';
 import type { StatsClient } from './stats-client.js';
 import type { StatsStorage } from './stats-storage.js';
+import { isActionPopup } from './action-popup.js';
 import { BackupError, backupFilename, parseBackup, serialiseBackup } from './backup.js';
 import {
   collectCards,
@@ -26,16 +27,6 @@ export const TRANSFER_IDS = {
 export const RESTORE_HASH = '#restore';
 
 const STATS_PAGE = 'src/stats/stats.html';
-
-/**
- * Whether the page is the action popup rather than a tab. A popup has no tab
- * of its own, and it closes the moment a file picker takes focus — the chosen
- * file would arrive at a page that no longer exists.
- */
-async function isActionPopup(): Promise<boolean> {
-  if (!chrome.tabs?.getCurrent) return false;
-  return (await chrome.tabs.getCurrent()) === undefined;
-}
 
 export class TransferControls {
   private busy = false;
@@ -121,6 +112,8 @@ export class TransferControls {
   private async chooseBackup(): Promise<void> {
     if (this.busy) return;
 
+    // A popup closes the moment a file picker takes focus, so the chosen file
+    // would arrive at a page that no longer exists.
     if (await isActionPopup()) {
       void chrome.tabs.create({ url: chrome.runtime.getURL(STATS_PAGE) + RESTORE_HASH });
       this.document.defaultView?.close();
