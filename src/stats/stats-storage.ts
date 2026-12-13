@@ -23,8 +23,7 @@ export class StatsStorageClient implements StatsStorage {
    * reviewed. The per-day review log holds no words and stays for the calendar.
    */
   async clearStatistics(): Promise<void> {
-    await this.store.clear();
-    await clearReviewHistory();
+    await clearReviewHistory(await this.store.clear());
   }
 
   /** Merged into the record through the one write path every feature shares. */

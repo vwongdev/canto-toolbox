@@ -5,6 +5,7 @@ import {
   REVIEW_HISTORY_KEY,
   REVIEW_STATE,
   appendReviewHistory,
+  applyStatisticsClear,
   historyEntry,
   mergeReviewHistory,
 } from '../review-history.js';
@@ -29,6 +30,33 @@ describe('mergeReviewHistory', () => {
       [['一', 1, 3, -1], ['二', 3, 1, 0]],
       [['二', 3, 1, 0], ['三', 2, 4, 5]],
     )).toEqual([['一', 1, 3, -1], ['三', 2, 4, 5], ['二', 3, 1, 0]]);
+  });
+});
+
+describe('applyStatisticsClear', () => {
+  let items: Record<string, unknown>;
+
+  beforeEach(() => {
+    items = {};
+    vi.mocked(chrome.storage.local.get).mockImplementation(
+      (async (keys: string[]) => Object.fromEntries(keys.map(key => [key, items[key]]))) as unknown as typeof chrome.storage.local.get,
+    );
+    vi.mocked(chrome.storage.local.set).mockImplementation(
+      (async (next: Record<string, unknown>) => { Object.assign(items, next); }) as unknown as typeof chrome.storage.local.set,
+    );
+  });
+
+  it('drops reviews from before a clear made on another device, once', async () => {
+    const clearedAt = 100 * 60_000;
+    items[REVIEW_HISTORY_KEY] = [['一', 50, 3, -1], ['二', 150, 3, 2]];
+
+    await applyStatisticsClear(clearedAt);
+    expect(items[REVIEW_HISTORY_KEY]).toEqual([['二', 150, 3, 2]]);
+
+    // A backup restored after the clear brings older reviews back to keep.
+    items[REVIEW_HISTORY_KEY] = [['一', 50, 3, -1], ['二', 150, 3, 2]];
+    await applyStatisticsClear(clearedAt);
+    expect(items[REVIEW_HISTORY_KEY]).toEqual([['一', 50, 3, -1], ['二', 150, 3, 2]]);
   });
 });
 

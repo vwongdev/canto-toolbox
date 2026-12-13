@@ -251,12 +251,22 @@ export class StatisticsStore {
    * clearing one is not enough — and record when, so the reader's other
    * devices drop their own copies rather than syncing them back.
    */
-  async clear(): Promise<void> {
+  async clear(): Promise<number> {
     const clearedAt = Date.now();
     await Promise.all([
       this.clearArea(this.sync, clearedAt),
       this.clearArea(this.local, clearedAt),
     ]);
+    return clearedAt;
+  }
+
+  /** The latest clear either area records, 0 if none. */
+  async clearedAt(): Promise<number> {
+    const [sync, local] = await Promise.all([
+      this.sync.get(CLEARED_AT_KEY),
+      this.local.get(CLEARED_AT_KEY),
+    ]);
+    return Math.max(clearedAtIn(sync ?? {}), clearedAtIn(local ?? {}));
   }
 
   private async clearArea(area: chrome.storage.StorageArea, clearedAt: number): Promise<void> {

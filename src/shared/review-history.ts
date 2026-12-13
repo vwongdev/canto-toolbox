@@ -12,6 +12,14 @@ import type { FlashcardRating, ReviewHistory, ReviewHistoryEntry } from './types
  */
 export const REVIEW_HISTORY_KEY = 'reviewHistory';
 
+/**
+ * The statistics clear this device's history last applied. The history is
+ * local-only, so a clear made on another device reaches it through the
+ * statistics' `CLEARED_AT_KEY`, and is applied once: a backup restored after
+ * it brings older reviews back, and those are kept.
+ */
+export const HISTORY_CLEARED_AT_KEY = 'reviewHistoryClearedAt';
+
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 
@@ -64,8 +72,25 @@ export async function restoreReviewHistory(incoming: ReviewHistory): Promise<voi
   await chrome.storage.local.set({ [REVIEW_HISTORY_KEY]: mergeReviewHistory(history, incoming) });
 }
 
-export async function clearReviewHistory(): Promise<void> {
+export async function clearReviewHistory(clearedAt: number): Promise<void> {
   await chrome.storage.local.remove(REVIEW_HISTORY_KEY);
+  await chrome.storage.local.set({ [HISTORY_CLEARED_AT_KEY]: clearedAt });
+}
+
+/** Drops the reviews from before a statistics clear this history has not yet applied. */
+export function applyStatisticsClear(clearedAt: number): Promise<void> {
+  const write = pending.then(async () => {
+    const stored = await chrome.storage.local.get([HISTORY_CLEARED_AT_KEY]);
+    const applied = stored[HISTORY_CLEARED_AT_KEY];
+    if (clearedAt <= (typeof applied === 'number' ? applied : 0)) return;
+
+    const since = clearedAt / MINUTE_MS;
+    const history = (await readReviewHistory()).filter(([, minute]) => minute >= since);
+    await chrome.storage.local.set({ [REVIEW_HISTORY_KEY]: history, [HISTORY_CLEARED_AT_KEY]: clearedAt });
+  });
+
+  pending = write.catch(() => {});
+  return write;
 }
 
 export function appendReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
