@@ -160,10 +160,10 @@ describe('parseBackup', () => {
 
 describe('restoreBackup', () => {
   it('adds words the record does not have', () => {
-    const outcome = restoreBackup({ 字: { count: 1, firstSeen: 5, lastSeen: 6 } }, STATISTICS);
+    const outcome = restoreBackup({ 字: { count: 1, firstSeen: 5, lastSeen: 6 } }, STATISTICS, 1000);
 
     expect(Object.keys(outcome.statistics).sort()).toEqual(['你好', '好', '字'].sort());
-    expect(outcome.statistics['你好']).toEqual(STATISTICS['你好']);
+    expect(outcome.statistics['你好']).toEqual({ ...STATISTICS['你好'], restoredAt: 1000 });
     expect(outcome.imported).toBe(2);
     expect(outcome.added).toBe(2);
   });

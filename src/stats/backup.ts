@@ -142,6 +142,7 @@ function badWordField(stat: unknown): string | undefined {
       pinned: isBoolean,
       statusAt: isNumber,
       leechBase: isNumber,
+      restoredAt: isNumber,
     },
   );
   if (bad !== undefined) return bad;
@@ -229,10 +230,11 @@ export interface RestoreOutcome {
  * the more recently answered card — and this device keeps the say over a word
  * both hold that it has retired or chosen, since that is its latest decision.
  */
-export function restoreBackup(existing: Statistics, backup: Statistics): RestoreOutcome {
+export function restoreBackup(existing: Statistics, backup: Statistics, now: number = Date.now()): RestoreOutcome {
   const words = Object.keys(backup);
+  const restored = Object.fromEntries(words.map(word => [word, { ...backup[word]!, restoredAt: now }]));
   return {
-    statistics: mergeStatistics(backup, existing),
+    statistics: mergeStatistics(restored, existing),
     imported: words.length,
     added: words.filter(word => !Object.prototype.hasOwnProperty.call(existing, word)).length,
   };

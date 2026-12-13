@@ -162,6 +162,12 @@ export interface WordStatistics {
    * says which the reader made last.
    */
   statusAt?: number;
+  /**
+   * Epoch ms the word was last restored from a backup. Counts as activity, so
+   * a restore made after clearing the record is not dropped as part of the
+   * clear — here or on the reader's other devices.
+   */
+  restoredAt?: number;
 }
 
 export interface Statistics {

@@ -223,6 +223,10 @@ function mergeWord(sync: WordStatistics, local: WordStatistics): WordStatistics 
   if (decider.statusAt !== undefined) merged.statusAt = decider.statusAt;
   else delete merged.statusAt;
 
+  const restoredAt = Math.max(sync.restoredAt ?? -1, local.restoredAt ?? -1);
+  if (restoredAt >= 0) merged.restoredAt = restoredAt;
+  else delete merged.restoredAt;
+
   // Where a leech's count starts over is part of the decision to put it back.
   if (decider.leechBase !== undefined) merged.leechBase = decider.leechBase;
   else delete merged.leechBase;

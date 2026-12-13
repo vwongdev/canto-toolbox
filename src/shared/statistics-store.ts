@@ -177,9 +177,9 @@ async function writeDifference(
   if (Object.keys(changed).length > 0) await area.set(changed);
 }
 
-/** The last time anything happened to the word: a sighting, a review or a decision. */
+/** The last time anything happened to the word: a sighting, a review, a decision or a restore. */
 function lastActivity(entry: WordStatistics): number {
-  return Math.max(entry.lastSeen, lastReviewedAt(entry) ?? 0, entry.statusAt ?? 0);
+  return Math.max(entry.lastSeen, lastReviewedAt(entry) ?? 0, entry.statusAt ?? 0, entry.restoredAt ?? 0);
 }
 
 /**

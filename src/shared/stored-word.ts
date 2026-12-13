@@ -44,6 +44,7 @@ const NUMBERS = {
   rank: 'q',
   statusAt: 'a',
   leechBase: 'e',
+  restoredAt: 'o',
 } as const;
 
 const OTHERS = {
