@@ -33,6 +33,8 @@ export interface PlecoCard {
   grades: string;
   firstReviewed: number;
   lastReviewed: number;
+  /** Set where the dictionary confirmed `headword` is in the reader's chosen script. */
+  placed?: true;
 }
 
 /**
@@ -135,10 +137,27 @@ export async function inScript(
     const entry = [...definition?.mandarin.entries ?? [], ...definition?.cantonese.entries ?? []].find(e =>
       (e.traditional === card.headword && e.simplified === card.alternate)
       || (e.traditional === card.alternate && e.simplified === card.headword));
-    return entry && entry[script] === card.alternate
-      ? { ...card, headword: card.alternate, alternate: card.headword }
-      : card;
+    if (!entry) return card;
+    return entry[script] === card.alternate
+      ? { ...card, headword: card.alternate, alternate: card.headword, placed: true }
+      : { ...card, placed: true };
   }));
+}
+
+/**
+ * The record with each placed card's word moved into the reader's chosen
+ * script, so an earlier import's other form does not outlive the setting. A
+ * word held in both forms is left as it is: two records cannot be merged into
+ * one without losing one's reviews.
+ */
+export function moveToScript(existing: Statistics, cards: PlecoCard[]): Statistics {
+  const moved = { ...existing };
+  for (const card of cards) {
+    if (!card.placed || !holds(moved, card.alternate) || holds(moved, card.headword)) continue;
+    moved[card.headword] = moved[card.alternate]!;
+    delete moved[card.alternate];
+  }
+  return moved;
 }
 
 function holds(statistics: Statistics, word: string): boolean {

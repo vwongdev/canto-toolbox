@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import initSqlJs from 'sql.js';
 import type { DefinitionResult } from '../../shared/types.js';
 import {
-  PlecoImportError, inScript, plecoProgress, plecoStatistics, readPlecoCards, type PlecoCard,
+  PlecoImportError, inScript, moveToScript, plecoProgress, plecoStatistics, readPlecoCards, type PlecoCard,
 } from '../pleco-import.js';
 import { plecoBackup } from './pleco-fixture.js';
 
@@ -114,14 +114,33 @@ describe('inScript', () => {
 
   it('leads with the traditional form when the reader chose traditional', async () => {
     const [scripted] = await inScript([love], 'traditional', lookup);
-    expect(scripted).toMatchObject({ headword: '愛', alternate: '爱' });
+    expect(scripted).toMatchObject({ headword: '愛', alternate: '爱', placed: true });
   });
 
   it('keeps Pleco order for the script it already leads with', async () => {
-    expect(await inScript([love], 'simplified', lookup)).toEqual([love]);
+    expect(await inScript([love], 'simplified', lookup)).toEqual([{ ...love, placed: true }]);
   });
 
   it('keeps Pleco order for a card the dictionary cannot place', async () => {
     expect(await inScript([love], 'traditional', async () => undefined)).toEqual([love]);
+  });
+});
+
+describe('moveToScript', () => {
+  const unplaced = card({ headword: '愛', alternate: '爱' });
+  const placed: PlecoCard = { ...unplaced, placed: true };
+  const stat = { count: 3, firstSeen: 1, lastSeen: 2 };
+
+  it('moves a word held in the other script', () => {
+    expect(moveToScript({ 爱: stat }, [placed])).toEqual({ 愛: stat });
+  });
+
+  it('leaves a word held in both forms', () => {
+    const both = { 爱: stat, 愛: { ...stat, count: 1 } };
+    expect(moveToScript(both, [placed])).toEqual(both);
+  });
+
+  it('leaves a word the dictionary did not place', () => {
+    expect(moveToScript({ 爱: stat }, [unplaced])).toEqual({ 爱: stat });
   });
 });

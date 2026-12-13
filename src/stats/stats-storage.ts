@@ -2,7 +2,7 @@ import { StatisticsStore, statisticsStore } from '../shared/statistics-store.js'
 import { clearReviewHistory, restoreReviewHistory } from '../shared/review-history.js';
 import type { DefinitionResult, ReviewHistory, Statistics } from '../shared/types';
 import { restoreBackup, type RestoreOutcome } from './backup.js';
-import { inScript, plecoStatistics, type PlecoCard } from './pleco-import.js';
+import { inScript, moveToScript, plecoStatistics, type PlecoCard } from './pleco-import.js';
 import { loadScheduleParameters } from '../shared/schedule-parameters.js';
 import { loadSettings } from '../shared/settings.js';
 
@@ -47,8 +47,10 @@ export class StatsStorageClient implements StatsStorage {
   /**
    * Merged as a backup is. The cards are filed against the record inside the
    * write, so a word's form and pin follow what the record holds right then;
-   * a word new to the record takes the reader's chosen script. They are scheduled with the reader's retention and fitted weights, as a
-   * review here would be: an interval set at import stays until the card is
+   * a word new to the record takes the reader's chosen script, and one an
+   * earlier import filed in the other script is moved into it. They are
+   * scheduled with the reader's retention and fitted weights, as a review here
+   * would be: an interval set at import stays until the card is
    * next reviewed.
    */
   async importPleco(
@@ -63,7 +65,8 @@ export class StatsStorageClient implements StatsStorage {
     ]);
     const scheduling = { retention: settings.desiredRetention / 100, weights: parameters?.w };
     const scripted = await inScript(cards, settings.script, lookup);
-    await this.store.mutate((existing) => {
+    await this.store.mutate((record) => {
+      const existing = moveToScript(record, scripted);
       outcome = restoreBackup(existing, plecoStatistics(scripted, existing, Date.now(), scheduling), clearedAt);
       return outcome.statistics;
     });
