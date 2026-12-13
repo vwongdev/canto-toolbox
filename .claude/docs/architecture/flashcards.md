@@ -14,7 +14,8 @@
 - `flashcards.ts` runs the session; `flashcards-view.ts` renders the screens and
   card faces and owns the element ids.
 - `selectSession` (`session.ts`) takes the cards the scheduler says are due,
-  most overdue first, then tops the session up with cards not yet introduced —
+  lowest retrievability first (ties most overdue first), so a backlog larger
+  than the session drops the cards the reader still remembers, then tops the session up with cards not yet introduced —
   ordered by corpus rank, so the commonest word met is taught first — capped at
   the reader's new-card limit within their session size (`SessionLimits`,
   from settings). Retired words are skipped. With nothing due, the empty
