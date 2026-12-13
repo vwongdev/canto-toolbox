@@ -112,6 +112,18 @@ ai(agents): Add doc-reviewer subagent
 - Prefer kebab-case
 - Include issue number if applicable: `fix-123-description`
 
+## Merging
+
+Main has no merge commits, whether work arrives through a pull request or as
+a local branch (such as one from a parallel session):
+
+- A pull request is squash-merged, its message rewritten to the format above
+- A local branch is rebased onto main with
+  `git rebase --committer-date-is-author-date`, keeping its commits, then
+  fast-forwarded: `git merge --ff-only`
+- Never run `git merge` without `--ff-only` on main. The `commit-msg` hook
+  passes merge commits unchecked, so nothing else catches one
+
 ## Commit Guidelines
 
 1. Make atomic commits - each commit should represent a single logical change
