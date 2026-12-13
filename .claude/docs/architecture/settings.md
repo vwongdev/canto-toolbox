@@ -1,7 +1,8 @@
 # Settings (`src/settings/`, `src/shared/settings.ts`)
 
 - **What they are**: the reader's preferences — session size, new cards per
-  session, the enrolment threshold, which reading leads, which script the
+  session, the enrolment threshold, the recall rate FSRS aims for
+  (`desiredRetention`, percent, 80–95), which reading leads, which script the
   headword is drawn in, whether romanisation waits for a press, and whether
   unknown words are marked on the page, and which sites wait behind a review
   (`distraction-gate.md`). Every default reproduces what the
@@ -16,7 +17,8 @@
 - **Reaching consumers**: pure code never reads storage. The content script,
   stats page and flashcards page each call `watchSettings()` at start-up, which
   delivers the stored value and then every change (`chrome.storage.onChanged`),
-  and hand the values on: `selectSession` takes `SessionLimits`,
+  and hand the values on (the one exception: the flashcard worker handler
+  calls `loadSettings()` per rating for `desiredRetention`): `selectSession` takes `SessionLimits`,
   `isEnrolled` / `getFlashcardStage` take the threshold (the stats page carries
   it on its `ListView`, and hands it to the deck export), and the shared definition components take
   `DisplaySettings`. A change applies from the next popup, card or opened row;

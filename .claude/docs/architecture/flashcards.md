@@ -31,6 +31,13 @@
   and rating it again would have FSRS recompute stability over an interval of
   roughly zero. A drill's rating buttons show no intervals, since nothing is
   rescheduled. "I know this" (or `K`) retires the word outright.
+- **Fuzz and retention**: the scheduler is built with `enable_fuzz`, so words
+  introduced together drift onto different days, and with the reader's
+  `desiredRetention` (one cached `FSRS` per value). Fuzz is seeded from the
+  review time, so the page notes when it priced a card's buttons and sends
+  that as `reviewedAt` with the rating: the worker reviews as of that moment,
+  and the word comes due exactly when its button said. A rating sent before
+  the buttons were priced is reviewed as of its arrival.
 - **Failed saves**: ratings and retirements go through `save`, keyed per word
   (`rating:` / `status:`). A write that fails is kept and counted in a
   `#save-notice` ("Couldn't save N changes.") with a Retry that resends each.
