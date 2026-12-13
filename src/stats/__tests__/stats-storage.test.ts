@@ -70,17 +70,11 @@ describe('StatsStorageClient.restoreStatistics', () => {
     };
     const { client } = makeClient({}, existing);
 
-    const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now);
     const outcome = await client.restoreStatistics(backup);
 
-    const written = {
-      字: { count: 4, firstSeen: 1, lastSeen: 6, restoredAt: now },
-      好: { ...backup['好'], restoredAt: now },
-    };
+    const written = { 字: { count: 4, firstSeen: 1, lastSeen: 6 }, 好: backup['好'] };
     expect(outcome).toEqual({ statistics: written, imported: 2, added: 1 });
     expect(await client.getStatistics()).toEqual(written);
-    vi.restoreAllMocks();
   });
 
   it('brings back words older than a clear made before the restore', async () => {

@@ -1,4 +1,5 @@
 import type { ReviewHistory, Statistics } from '../shared/types.js';
+import { lastActivity } from '../shared/statistics-store.js';
 import { mergeStatistics } from '../shared/statistics-utils.js';
 import { isLinkable } from '../shared/word-contexts.js';
 
@@ -229,10 +230,22 @@ export interface RestoreOutcome {
  * as they do between the two areas — the higher count, the earliest sighting,
  * the more recently answered card — and this device keeps the say over a word
  * both hold that it has retired or chosen, since that is its latest decision.
+ *
+ * Only words with no activity since the last clear are stamped `restoredAt`:
+ * the stamp is what keeps the clear from dropping them, and any other word
+ * would carry it into the sync share for nothing.
  */
-export function restoreBackup(existing: Statistics, backup: Statistics, now: number = Date.now()): RestoreOutcome {
+export function restoreBackup(
+  existing: Statistics,
+  backup: Statistics,
+  clearedAt: number = 0,
+  now: number = Date.now(),
+): RestoreOutcome {
   const words = Object.keys(backup);
-  const restored = Object.fromEntries(words.map(word => [word, { ...backup[word]!, restoredAt: now }]));
+  const restored = Object.fromEntries(words.map(word => {
+    const stat = backup[word]!;
+    return [word, lastActivity(stat) < clearedAt ? { ...stat, restoredAt: now } : stat];
+  }));
   return {
     statistics: mergeStatistics(restored, existing),
     imported: words.length,

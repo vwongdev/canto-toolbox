@@ -29,8 +29,9 @@ export class StatsStorageClient implements StatsStorage {
   /** Merged into the record through the one write path every feature shares. */
   async restoreStatistics(backup: Statistics): Promise<RestoreOutcome> {
     let outcome: RestoreOutcome | undefined;
+    const clearedAt = await this.store.clearedAt();
     await this.store.mutate((existing) => {
-      outcome = restoreBackup(existing, backup);
+      outcome = restoreBackup(existing, backup, clearedAt);
       return outcome.statistics;
     });
     return outcome!;

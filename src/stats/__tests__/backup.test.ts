@@ -160,12 +160,24 @@ describe('parseBackup', () => {
 
 describe('restoreBackup', () => {
   it('adds words the record does not have', () => {
-    const outcome = restoreBackup({ 字: { count: 1, firstSeen: 5, lastSeen: 6 } }, STATISTICS, 1000);
+    const outcome = restoreBackup({ 字: { count: 1, firstSeen: 5, lastSeen: 6 } }, STATISTICS);
 
     expect(Object.keys(outcome.statistics).sort()).toEqual(['你好', '好', '字'].sort());
-    expect(outcome.statistics['你好']).toEqual({ ...STATISTICS['你好'], restoredAt: 1000 });
+    expect(outcome.statistics['你好']).toEqual(STATISTICS['你好']);
     expect(outcome.imported).toBe(2);
     expect(outcome.added).toBe(2);
+  });
+
+  it('stamps a restore time only on words older than the last clear', () => {
+    const backup: Statistics = {
+      旧: { count: 1, firstSeen: 1, lastSeen: 10 },
+      新: { count: 1, firstSeen: 1, lastSeen: 30 },
+    };
+
+    const restored = restoreBackup({}, backup, 20, 1000).statistics;
+
+    expect(restored['旧']).toHaveProperty('restoredAt', 1000);
+    expect(restored['新']).not.toHaveProperty('restoredAt');
   });
 
   it('never loses a word that only the record holds', () => {

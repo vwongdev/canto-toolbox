@@ -178,7 +178,7 @@ async function writeDifference(
 }
 
 /** The last time anything happened to the word: a sighting, a review, a decision or a restore. */
-function lastActivity(entry: WordStatistics): number {
+export function lastActivity(entry: WordStatistics): number {
   return Math.max(entry.lastSeen, lastReviewedAt(entry) ?? 0, entry.statusAt ?? 0, entry.restoredAt ?? 0);
 }
 
