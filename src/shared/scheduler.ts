@@ -1,4 +1,14 @@
-import { createEmptyCard, fsrs, roundTo, Rating, State, type Card, type Grade } from 'ts-fsrs';
+import {
+  createEmptyCard,
+  fsrs,
+  generatorParameters,
+  roundTo,
+  Rating,
+  State,
+  type Card,
+  type FSRS,
+  type Grade,
+} from 'ts-fsrs';
 import type { FlashcardProgress, FlashcardRating, SrsState } from './types.js';
 
 /**
@@ -11,7 +21,26 @@ import type { FlashcardProgress, FlashcardRating, SrsState } from './types.js';
  * dates and rounded reals — because every tracked word's progress shares a
  * single `chrome.storage` item.
  */
-const scheduler = fsrs();
+
+/** Recall probability FSRS aims for when a word comes due; Anki's default. */
+export const DEFAULT_RETENTION = 0.9;
+
+const schedulers = new Map<number, FSRS>();
+
+/**
+ * Fuzz spreads out the words met together in one reading session, which would
+ * otherwise come due on the same days for as long as they are reviewed. It is
+ * seeded from the review time and the card, so the same `now` gives the same
+ * interval.
+ */
+function schedulerFor(retention: number): FSRS {
+  let scheduler = schedulers.get(retention);
+  if (!scheduler) {
+    scheduler = fsrs(generatorParameters({ enable_fuzz: true, request_retention: retention }));
+    schedulers.set(retention, scheduler);
+  }
+  return scheduler;
+}
 
 const GRADES: Readonly<Record<FlashcardRating, Grade>> = {
   again: Rating.Again,
@@ -36,6 +65,15 @@ const MASTERED_RETRIEVABILITY = 0.7;
 export const LEECH_LAPSES = 8;
 
 const PRECISION = 4;
+
+/**
+ * FSRS rejects a review dated before the last one. A device whose clock has
+ * gone backwards must not take the review down with it.
+ */
+function reviewTime(progress: FlashcardProgress | undefined, now: Date): Date {
+  const last = progress?.lastReviewed;
+  return last !== undefined && last > now.getTime() ? new Date(last) : now;
+}
 
 function toCard(progress: FlashcardProgress | undefined, now: Date): Card {
   const srs = progress?.srs;
@@ -66,13 +104,19 @@ function toSrsState(card: Card): SrsState {
   };
 }
 
-/** Apply a rating and return the word's updated progress, scheduling included. */
+/**
+ * Apply a rating and return the word's updated progress, scheduling included.
+ * Given the `now` and `retention` that {@link previewSchedule} was given, the
+ * word comes due exactly when its button said.
+ */
 export function reviewCard(
   progress: FlashcardProgress | undefined,
   rating: FlashcardRating,
   now: Date = new Date(),
+  retention: number = DEFAULT_RETENTION,
 ): FlashcardProgress {
-  const { card } = scheduler.next(toCard(progress, now), now, GRADES[rating]);
+  const at = reviewTime(progress, now);
+  const { card } = schedulerFor(retention).next(toCard(progress, at), at, GRADES[rating]);
   const correct = rating !== 'again';
 
   return {
@@ -80,7 +124,7 @@ export function reviewCard(
     correct: (progress?.correct ?? 0) + (correct ? 1 : 0),
     consecutiveCorrect: correct ? (progress?.consecutiveCorrect ?? 0) + 1 : 0,
     lastRating: rating,
-    lastReviewed: now.getTime(),
+    lastReviewed: at.getTime(),
     srs: toSrsState(card),
   };
 }
@@ -93,12 +137,10 @@ export function reviewCard(
 export function previewSchedule(
   progress: FlashcardProgress | undefined,
   now: Date = new Date(),
+  retention: number = DEFAULT_RETENTION,
 ): Record<FlashcardRating, number> {
-  // FSRS rejects a review dated before the last one. A device whose clock has
-  // gone backwards must not take the answer screen down with it.
-  const last = progress?.lastReviewed;
-  const at = last !== undefined && last > now.getTime() ? new Date(last) : now;
-
+  const at = reviewTime(progress, now);
+  const scheduler = schedulerFor(retention);
   const card = toCard(progress, at);
   const preview = {} as Record<FlashcardRating, number>;
 
@@ -139,7 +181,8 @@ export function retrievability(
   now: Date = new Date(),
 ): number {
   if (!progress?.srs) return 0;
-  return scheduler.retrievability(toCard(progress, now), now);
+  // The forgetting curve does not depend on the retention target.
+  return schedulerFor(DEFAULT_RETENTION).retrievability(toCard(progress, now), now);
 }
 
 /**

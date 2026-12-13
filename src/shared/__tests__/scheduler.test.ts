@@ -116,6 +116,31 @@ describe('isMastered', () => {
   });
 });
 
+describe('scheduling options', () => {
+  it('brings a word back sooner the higher the retention asked for', () => {
+    const progress = drill(4);
+    const at = new Date(progress.srs!.due);
+
+    const relaxed = reviewCard(progress, 'good', at, 0.8).srs!.due;
+    const strict = reviewCard(progress, 'good', at, 0.95).srs!.due;
+
+    expect(strict).toBeLessThan(relaxed);
+  });
+
+  // Words met in one reading session are introduced together; without fuzz
+  // they would keep coming due on the same days.
+  it('spreads the same card reviewed at slightly different times', () => {
+    const progress = drill(4);
+    const due = progress.srs!.due;
+
+    const intervals = new Set(
+      Array.from({ length: 20 }, (_, i) => reviewCard(progress, 'good', new Date(due + i)).srs!.scheduledDays),
+    );
+
+    expect(intervals.size).toBeGreaterThan(1);
+  });
+});
+
 describe('previewSchedule', () => {
   it('prices the four ratings further and further out', () => {
     const progress = drill(3);
@@ -138,6 +163,16 @@ describe('previewSchedule', () => {
     const before = new Date(progress.lastReviewed! - DAY_MS);
 
     expect(() => previewSchedule(progress, before)).not.toThrow();
+  });
+
+  it('prices each rating at exactly the interval the review then sets', () => {
+    const progress = drill(4);
+    const at = new Date(progress.srs!.due + DAY_MS);
+    const preview = previewSchedule(progress, at, 0.85);
+
+    for (const rating of ['again', 'hard', 'good', 'easy'] as const) {
+      expect(reviewCard(progress, rating, at, 0.85).srs!.due).toBe(preview[rating]);
+    }
   });
 
   it('records nothing', () => {

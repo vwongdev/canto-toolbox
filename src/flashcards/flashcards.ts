@@ -124,6 +124,12 @@ export class FlashcardManager {
   /** Writes that failed, by key, waiting for the reader to retry them. */
   private readonly unsaved = new Map<string, Write>();
   private settings: Settings = DEFAULT_SETTINGS;
+  /**
+   * When each word's rating buttons were priced. FSRS fuzz is seeded from the
+   * review time, so the rating is saved as of this moment to land on the
+   * interval its button showed.
+   */
+  private readonly pricedAt = new Map<string, number>();
 
   /** Called whenever the reader is through: a finished session or nothing to review. */
   private readonly onSessionDone: () => void;
@@ -299,6 +305,7 @@ export class FlashcardManager {
     }
     const now = Date.now();
     const stat = this.statistics[card.word];
+    this.pricedAt.set(card.word, now);
     renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now)), now);
   }
 
@@ -373,7 +380,9 @@ export class FlashcardManager {
 
     if (!this.scheduled.has(card.word)) {
       this.scheduled.add(card.word);
-      this.save(`rating:${card.word}`, () => this.client.updateFlashcard(card.word, rating));
+      const reviewedAt = this.pricedAt.get(card.word);
+      this.pricedAt.delete(card.word);
+      this.save(`rating:${card.word}`, () => this.client.updateFlashcard(card.word, rating, reviewedAt));
     }
 
     this.showNextCard();

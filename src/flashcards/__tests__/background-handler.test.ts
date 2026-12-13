@@ -129,6 +129,14 @@ describe('flashcard background-handler update_flashcard', () => {
     expect(stats['你好']!.suppressed).toBeUndefined();
   });
 
+  it('dates the review to when its buttons were priced', async () => {
+    const stats = await applied(
+      { type: 'update_flashcard', word: '你好', rating: 'good', reviewedAt: 1_000 },
+      TRACKED,
+    );
+    expect(stats['你好']!.flashcard?.lastReviewed).toBe(1_000);
+  });
+
   it('ignores a rating for a word that is not tracked', async () => {
     const stats = await applied({ type: 'update_flashcard', word: '沒有', rating: 'good' }, TRACKED);
     expect(stats['沒有']).toBeUndefined();

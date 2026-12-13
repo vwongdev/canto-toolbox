@@ -325,6 +325,8 @@ interface Protocol {
     {
       word: string;
       rating: FlashcardRating;
+      /** When the buttons were priced, so the word comes due when they said. */
+      reviewedAt?: number;
     },
     object,
   ];

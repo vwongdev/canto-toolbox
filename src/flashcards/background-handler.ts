@@ -21,13 +21,14 @@ export function register(): void {
   registerHandlers({
     update_flashcard: async (msg) => {
       let reviewed = false;
+      const now = msg.reviewedAt === undefined ? new Date() : new Date(msg.reviewedAt);
 
       await mutateStatistics((existing) => {
         const stats = { ...existing };
         const stat = stats[msg.word];
         if (!stat) return stats;
 
-        const progress = reviewCard(stat.flashcard, msg.rating);
+        const progress = reviewCard(stat.flashcard, msg.rating, now);
         stats[msg.word] = { ...withLeechBuried(stat, progress), flashcard: progress };
         reviewed = true;
         return stats;

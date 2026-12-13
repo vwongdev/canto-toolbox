@@ -98,10 +98,23 @@ describe('FlashcardManager keyboard shortcuts', () => {
     await press(' ');
     await press('4');
 
-    expect(client.updateFlashcard).toHaveBeenCalledWith(
-      word,
-      'easy',
-    );
+    expect(client.updateFlashcard).toHaveBeenCalledWith(word, 'easy', expect.any(Number));
+  });
+
+  // Fuzz is seeded from the review time, so a rating saved as of the click
+  // would land on a different interval from the one its button showed.
+  it('saves the rating as of when its buttons were priced', async () => {
+    await start();
+    const word = currentWord();
+    const now = vi.spyOn(Date, 'now');
+
+    now.mockReturnValue(1_000_000);
+    await press(' ');
+    now.mockReturnValue(1_060_000);
+    await press('3');
+    now.mockRestore();
+
+    expect(client.updateFlashcard).toHaveBeenCalledWith(word, 'good', 1_000_000);
   });
 
   it('rates Good on Space once the answer is visible', async () => {
@@ -111,10 +124,7 @@ describe('FlashcardManager keyboard shortcuts', () => {
     await press(' ');
     await press(' ');
 
-    expect(client.updateFlashcard).toHaveBeenCalledWith(
-      word,
-      'good',
-    );
+    expect(client.updateFlashcard).toHaveBeenCalledWith(word, 'good', expect.any(Number));
   });
 
   // Four buttons asking the reader to grade themselves mean nothing until they
@@ -497,7 +507,7 @@ describe('FlashcardManager mix-ups on the answer', () => {
     await flush();
 
     expect(client.recordConfusion).toHaveBeenCalledWith(word, other);
-    expect(client.updateFlashcard).toHaveBeenCalledWith(word, 'again');
+    expect(client.updateFlashcard).toHaveBeenCalledWith(word, 'again', expect.any(Number));
   });
 });
 
@@ -620,7 +630,7 @@ describe('FlashcardManager saves that fail', () => {
     await click('retry-save-btn');
 
     expect(updateFlashcard).toHaveBeenCalledTimes(2);
-    expect(updateFlashcard).toHaveBeenLastCalledWith(word, 'good');
+    expect(updateFlashcard).toHaveBeenLastCalledWith(word, 'good', expect.any(Number));
     expect(isVisible('save-notice')).toBe(false);
   });
 
