@@ -114,6 +114,22 @@ body {
   color: t.$color-text-subtle;
 }
 
+.save-notice {
+  position: fixed;
+  bottom: t.$space-5;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: t.$space-2 t.$space-5;
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  font-size: t.$text-sm;
+  color: t.$color-text;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border-bold;
+  border-radius: t.$radius-pill;
+}
+
 .retired-undo {
   padding: 0;
   border: none;
