@@ -17,6 +17,10 @@
   request fields and its success-response fields. `BackgroundMessage`,
   `BackgroundResponse` and `ResponseFor` are derived from it, so `request()`
   and `registerHandlers()` are typed for the new message with no other edit.
+- Fitting FSRS weights (`optimise_schedule`) is forwarded as `fsrs_train`:
+  the service worker cannot start a Web Worker, and the optimiser blocks on
+  threads, which only a worker may. `src/stats/offscreen-optimiser.ts`
+  starts one per fit and terminates it after.
 - Lookups, segmentation, search and confusables are forwarded to the
   offscreen document, which holds the parsed maps. The worker adds what only
   the record knows: a `withStatus` lookup (the popup's alone — the pages

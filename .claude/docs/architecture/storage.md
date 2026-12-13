@@ -79,6 +79,13 @@
   quotas in the headroom the statistics share's budget leaves, and preferences
   are what a reader expects to follow them between machines. The statistics
   store only touches word keys, so clearing statistics keeps the settings.
+- **Fitted schedule**: one `chrome.storage.sync` item, `scheduleParameters`
+  (`schedule-parameters.ts`): FSRS-6's 21 weights fitted to the reader's
+  reviews, with when, on how many reviews, and the log loss before and after.
+  Sync, beside the settings, because a review on any device must be
+  scheduled by the same weights; the fit needs the local review history, so
+  it runs on one device and the result follows. A record that is not whole
+  (wrong weight count, a missing figure) reads as absent: default weights.
 - **Write batching**: `popup-storage.ts` accumulates counts with
   `createBatchedDebounce` and writes them through a `BoundedMap` capped at
   `MAX_TRACKED_WORDS` (20,000 — not a storage limit, but a bound on what every

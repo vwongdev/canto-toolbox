@@ -42,6 +42,13 @@
   that as `reviewedAt` with the rating: the worker reviews as of that moment,
   and the word comes due exactly when its button said. A rating sent before
   the buttons were priced is reviewed as of its arrival.
+- **Fitted weights**: when the reader has fitted FSRS to their history (stats
+  page, `stats.md`), `reviewCard` and `previewSchedule` take the stored
+  `scheduleParameters.w`, and `schedulerFor` caches one `FSRS` per retention
+  and weights. The worker reads them per rating; the page watches them and
+  builds no session until they are read, so a button is never priced with
+  weights the worker does not use. `retrievability` — session order,
+  `mastered`, known words — still uses the default curve.
 - **Leeches**: a card that lapses `LEECH_LAPSES` times buries its word (sets
   `suppressed`, the same flag as retiring it). Lapses never reset, so putting a
   buried leech back — Retired off, or Study this — records the current count

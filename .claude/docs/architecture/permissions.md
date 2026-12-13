@@ -22,3 +22,11 @@
   `scripting` or `activeTab` permission.
 - `content_security_policy.extension_pages` allows `'wasm-unsafe-eval'`, which
   an extension page needs to instantiate the OCR runtime's WebAssembly.
+- `cross_origin_embedder_policy: require-corp` and
+  `cross_origin_opener_policy: same-origin` make every extension page
+  cross-origin isolated. fsrs-browser's optimiser runs on threads over shared
+  WebAssembly memory, which Chrome allows only in an isolated context, and
+  the manifest keys are the only way to set it for the offscreen document.
+  The content script runs in the host page and is unaffected; the review
+  framed over a distraction site is the embedded side, which isolation does
+  not restrict.
