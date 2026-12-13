@@ -106,7 +106,9 @@
   keeps only the first and last review times, so the reviews between are
   spread evenly. Its 1–6 grades are undocumented; 6, the
   commonest, is read as Good, 3–5 as Hard, 1–2 as Again. Each word is filed
-  under the form the record already holds, else Pleco's headword, and pinned
+  under the form the record already holds, else in the reader's `script`
+  setting (`inScript` asks the dictionary which of Pleco's two forms is
+  traditional; `as-written` or an unplaced card keeps Pleco's headword), and pinned
   — with a fresh `statusAt` where the record holds it unpinned, so the merge
   takes the pin — except a word retired here. The result merges as a
   restore does; no review history is written, since its dates are invented.
