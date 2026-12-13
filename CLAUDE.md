@@ -33,7 +33,7 @@ This project has automated coverage — do not assume verification is manual.
 - `pnpm test` — Vitest unit/integration suite (run after every code change)
 - `pnpm test:e2e` — Playwright end-to-end against `dist/`, headless (~15s). After
   changing `src/`, rebuild first with
-  `NODE_OPTIONS=--max-old-space-size=8192 pnpm exec vite build` (~5s).
+  `pnpm exec vite build` (~5s).
   `E2E_HEADED=1` shows the browser
 - The Playwright MCP server (`.mcp.json`) is available to drive the browser
   interactively when debugging UI behaviour

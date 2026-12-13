@@ -14,7 +14,7 @@
       "Bash(pnpm build:ocr)",
       "Bash(pnpm bench)",
       "Bash(pnpm worktree:prepare)",
-      "Bash(NODE_OPTIONS=--max-old-space-size=8192 pnpm exec vite build)"
+      "Bash(pnpm exec vite build)"
     ]
   }
 }

@@ -44,7 +44,7 @@ This runs:
 1. `tsc -p build-tools/tsconfig.json` — compiles build-tool scripts to `build-tools/dist/`
 2. `node build-tools/dist/build-tools/build-dictionaries.js` — processes raw dictionary submodule data into `public/data/{mandarin,cantonese,etymology,frequency}.json`
 3. `node build-tools/dist/build-tools/fetch-ocr-assets.js` — downloads the pinned PP-OCRv6 tiny model and copies the ONNX runtime into `public/ocr/`
-4. `vite build` — bundles the extension into `dist/` (requires `--max-old-space-size=8192` due to large dictionary imports)
+4. `vite build` — bundles the extension into `dist/`
 
 Output goes to `dist/`. This directory is the unpacked Chrome extension, about
 46 MB — 27 MB of dictionaries and 20 MB of OCR assets.
@@ -55,7 +55,7 @@ If you only changed extension source (`src/`), skip dictionary and OCR asset
 processing:
 
 ```sh
-NODE_OPTIONS=--max-old-space-size=8192 vite build
+pnpm exec vite build
 ```
 
 The OCR assets only need re-fetching when `fetch-ocr-assets.ts` changes or
@@ -65,7 +65,7 @@ what is already there and downloads nothing otherwise.
 If you changed `build-tools/` but not dictionaries:
 
 ```sh
-pnpm build:scripts && NODE_OPTIONS=--max-old-space-size=8192 vite build
+pnpm build:scripts && pnpm exec vite build
 ```
 
 ### Git worktrees
@@ -75,7 +75,7 @@ no `node_modules`, no initialized submodules and none of the generated assets.
 
 ```sh
 pnpm worktree:prepare
-NODE_OPTIONS=--max-old-space-size=8192 pnpm exec vite build
+pnpm exec vite build
 ```
 
 `worktree:prepare` (`build-tools/prepare-worktree.sh`) installs dependencies
@@ -231,7 +231,6 @@ already exists.
 ## Key Build Gotchas
 
 - **Dictionary submodules must be initialized** before `pnpm build:dict` will work. If `public/data/` holds only `radicals.json`, run `git submodule update --init --recursive`.
-- **A raised memory limit may be needed** for the Vite build step, because the dictionary JSON files are large. `pnpm build` does *not* set it — CI passes `NODE_OPTIONS=--max-old-space-size=8192` explicitly, and so should a local build that runs out of heap.
 - **`public/data/` is generated** — do not manually edit `mandarin.json`, `cantonese.json`, `etymology.json` or `frequency.json`. Changes belong in `build-tools/processors/`.
 - **`public/ocr/` is generated too** — the models come from Hugging Face with pinned SHA-256 digests, so `pnpm build:ocr` needs network access the first time and fails loudly if a file has changed upstream. To move to a different model, update the URLs *and* the digests in `build-tools/fetch-ocr-assets.ts`.
 - **Hugging Face rate-limits shared addresses**, which is why the fetch is sequential and retries 429/5xx with backoff, and why CI and the release workflow both restore `public/ocr/models` from an `actions/cache` keyed on the digests. A cache hit is byte-identical by construction, so changing a model changes the key. A 429 there says nothing about the build — it is the runner's neighbours.
