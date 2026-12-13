@@ -1,0 +1,35 @@
+name: Bug report
+description: Something in the extension does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The page you were on, and the word or image involved.
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension version
+      description: Shown at chrome://extensions/
+    validations:
+      required: true
+  - type: input
+    id: chrome-version
+    attributes:
+      label: Chrome version and OS
+      description: Shown at chrome://version/
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or console errors
+      description: Optional. Errors appear in the page's DevTools console, or under "Errors" at chrome://extensions/.

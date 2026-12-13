@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest something the extension could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The reading or study task, and where the extension falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help

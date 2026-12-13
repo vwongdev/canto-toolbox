@@ -1,0 +1,32 @@
+name: Wrong or missing definition
+description: A word shows the wrong definition, reading or breakdown, or none at all
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Definitions come from CC-CEDICT (Mandarin) and CC-Canto (Cantonese). An error in the entry itself is best reported upstream as well, so it reaches every app that uses them.
+  - type: input
+    id: word
+    attributes:
+      label: Word
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is wrong
+      options:
+        - Mandarin definition or Pinyin
+        - Cantonese definition or Jyutping
+        - Character breakdown or etymology
+        - Word not found or split wrongly
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What it shows and what it should show
+    validations:
+      required: true
