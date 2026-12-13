@@ -28,9 +28,11 @@
   padding: t.$space-3 t.$space-4;
   // The popup is read *over* the page it covers, so it is sized to hold two
   // readings side by side and no wider. At 500-1200px it took two thirds of a
-  // laptop viewport to answer a question about one word.
-  min-width: 360px;
-  max-width: 560px;
+  // laptop viewport to answer a question about one word. In a window narrower
+  // than that (side panel, split view) it shrinks to keep the 10px margin that
+  // popup-position.ts holds on each side.
+  min-width: min(360px, calc(100vw - 20px));
+  max-width: min(560px, calc(100vw - 20px));
   width: auto;
   height: auto;
   max-height: 70vh;
