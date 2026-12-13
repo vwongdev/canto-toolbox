@@ -62,7 +62,10 @@
   review or decision since the latest clear either area records, and the next
   write removes them from storage and brings local's own record of the clear
   up to date. Each device's clock times its own words, so a skewed clock
-  shifts the cut-off by the skew.
+  shifts the cut-off by the skew. A restore stamps each word it brings in
+  with `restoredAt` (short name `o`, merged as the later of the two), which
+  counts as activity: words from a backup made before a clear survive it,
+  on every device.
 - **Migration**: the first read or write in each context folds the legacy
   `wordStatistics` item — local's and sync's, reconciled as before — into the
   per-word layout, then removes it. Concurrent first calls share that one
@@ -120,6 +123,10 @@
   review, appended by `update_flashcard`, `elapsedDays` −1 on a card's first
   review and `state` the card's FSRS state before it (entries from before
   that field have four). Cleared with the statistics and carried in backups.
+  Another device's clear reaches the history when the stats page asks for
+  it (`get_review_history`): reviews from before it are dropped once, and
+  `reviewHistoryClearedAt` records the clear applied, so a backup restored
+  afterwards keeps its older reviews.
   About 150 KB per 10,000 reviews and never pruned. The review log counts
   days and the record keeps only the latest review, so neither can give the
   true retention the stats page shows or the review history FSRS parameters
