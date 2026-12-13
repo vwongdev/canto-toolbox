@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { PopupStorageClient } from '../popup-storage.js';
 import { MAX_TRACKED_WORDS, StatisticsStore } from '../../shared/statistics-store.js';
 import { asItems, fakeArea } from '../../__tests__/fake-storage.js';
@@ -12,6 +12,9 @@ function setup(existing: Statistics = {}) {
 }
 
 describe('PopupStorageClient', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
   describe('updateStatistics', () => {
     it('does not throw for a valid word', () => {
       expect(() => setup().client.updateStatistics('好')).not.toThrow();
@@ -36,6 +39,7 @@ describe('PopupStorageClient', () => {
       });
 
       client.updateStatistics('好');
+      await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
 
       expect(Object.keys(local.mocks.set.mock.calls[0]![0])).toEqual(['w:好']);
@@ -58,6 +62,7 @@ describe('PopupStorageClient', () => {
       client.updateStatistics('觸發');
       // The word that triggered the flush is itself evicted, so the flush may
       // only remove.
+      await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.remove).toHaveBeenCalled());
       return local.words() as Statistics;
     }
@@ -133,6 +138,7 @@ describe('PopupStorageClient', () => {
     async function written(existing: Statistics, act: (client: PopupStorageClient) => void) {
       const { client, local } = setup(existing);
       act(client);
+      await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
 
       return local.words() as Statistics;
@@ -208,6 +214,7 @@ describe('PopupStorageClient', () => {
     async function sighted(existing: Statistics, context: string, url = 'https://example.com/a') {
       const { client, local } = setup(existing);
       client.updateStatistics('謝謝', { context, source: { url, title: '新聞' } });
+      await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
       return (local.words() as Statistics)['謝謝']!;
     }
