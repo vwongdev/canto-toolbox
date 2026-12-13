@@ -507,6 +507,14 @@ body.is-searching {
     border: 1px dashed currentColor;
     color: t.$color-text-muted;
   }
+
+  // Buried for being forgotten, not for being known: the same outline as a
+  // retirement, in the danger colour, so it is not read as a word mastered.
+  &--leech {
+    padding: calc(#{t.$space-half} - 1px) calc(#{t.$space-2} - 1px);
+    border: 1px dashed currentColor;
+    color: t.$color-danger;
+  }
 }
 
 .stat-word-row {

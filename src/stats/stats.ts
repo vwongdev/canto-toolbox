@@ -47,7 +47,7 @@ export class StatsManager {
   private cachedStatistics: Statistics | null = null;
   private controlsReady = false;
   private view: ListView =
-    { stages: new Set(), bands: new Set(), showRetired: false, sort: DEFAULT_SORT, page: 0 };
+    { stages: new Set(), bands: new Set(), showRetired: false, leechesOnly: false, sort: DEFAULT_SORT, page: 0 };
   private settings: Settings = DEFAULT_SETTINGS;
   private searchHits: SearchHit[] = [];
   /** Counts searches sent, so a slow reply to an older query cannot overwrite a newer one. */
@@ -169,6 +169,7 @@ export class StatsManager {
     this.view.stages.clear();
     this.view.bands.clear();
     this.view.showRetired = true;
+    this.view.leechesOnly = false;
     this.view.page = 0;
     if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
   }
@@ -282,12 +283,14 @@ export class StatsManager {
     this.setupTabs(elements, elements.bandTabsEl, 'band');
 
     // Its own listener rather than a third `setupTabs` row: the stage and band
-    // pills toggle membership of a set, and this one toggles a flag.
+    // pills toggle membership of a set, and these each toggle a flag.
     elements.statusTabsEl.addEventListener('click', (e: Event) => {
       if (!(e.target instanceof HTMLElement)) return;
-      if (!e.target.closest('[data-status="retired"]')) return;
+      const status = e.target.closest<HTMLElement>('[data-status]')?.dataset.status;
+      if (status === 'retired') this.view.showRetired = !this.view.showRetired;
+      else if (status === 'leech') this.view.leechesOnly = !this.view.leechesOnly;
+      else return;
 
-      this.view.showRetired = !this.view.showRetired;
       this.view.page = 0;
       if (this.cachedStatistics) this.render(elements, this.cachedStatistics);
     });
@@ -351,6 +354,7 @@ export class StatsManager {
     this.view.stages.clear();
     this.view.bands.clear();
     this.view.showRetired = false;
+    this.view.leechesOnly = false;
     this.view.sort = DEFAULT_SORT;
     this.view.page = 0;
     this.loadStatistics();

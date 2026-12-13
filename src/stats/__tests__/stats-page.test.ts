@@ -8,6 +8,7 @@ import { SORT_LABELS } from '../ordering.js';
 import type { DefinitionResult, ReviewHistory, SearchHit, Statistics } from '../../shared/types.js';
 import { DEFAULT_SETTINGS } from '../../shared/settings.js';
 import { PAGE_SIZE } from '../stats-view.js';
+import { LEECH_LAPSES } from '../../shared/scheduler.js';
 
 /** Let the client's promises settle and the page draw what they returned. */
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
@@ -839,5 +840,81 @@ describe('StatsManager pages', () => {
 
     expect(rows()).toEqual(['w101', 'w102', 'w103', 'w104']);
     expect(document.getElementById('stats-pager')!.hidden).toBe(true);
+  });
+});
+
+describe('StatsManager leeches', () => {
+  const LEECH: Statistics = {
+    ...STATISTICS,
+    遺忘: {
+      count: 6,
+      firstSeen: 1,
+      lastSeen: 400,
+      rank: 900,
+      suppressed: true,
+      confusedWith: { 遺失: 2 },
+      flashcard: {
+        reviews: 20,
+        correct: 8,
+        consecutiveCorrect: 0,
+        srs: {
+          due: NOW + HOUR_MS,
+          stability: 1,
+          difficulty: 9,
+          scheduledDays: 1,
+          learningSteps: 0,
+          lapses: LEECH_LAPSES,
+          state: 2,
+        },
+      },
+    },
+  };
+
+  let document: Document;
+
+  function listedWords(): string[] {
+    return Array.from(document.querySelectorAll('#stats-list .stat-word'), el => el.textContent ?? '');
+  }
+
+  function click(selector: string): void {
+    document.querySelector(selector)!.dispatchEvent(new Event('click', { bubbles: true }));
+  }
+
+  function row(word: string): HTMLElement {
+    return document.querySelector(`#stats-list .stat-item[data-word="${word}"]`) as HTMLElement;
+  }
+
+  beforeEach(async () => {
+    document = new DOMParser().parseFromString(HTML, 'text/html');
+    const client: StatsClient = {
+      ...createClient(),
+      getStatistics: vi.fn(async () => LEECH),
+      lookupWord: vi.fn(async word => ({
+        word,
+        mandarin: { entries: [] },
+        cantonese: { entries: [] },
+        etymology: [{ character: '遺', decomposition: '⿺辶貴', radical: '辶' }],
+      })),
+    };
+    new StatsManager(document, client, storage).init();
+    await settle();
+  });
+
+  it('lists only the leeches once their pill is pressed, retired words hidden or not', () => {
+    expect(document.getElementById('count-leech')!.textContent).toBe('1');
+
+    click('[data-status="leech"]');
+
+    expect(listedWords()).toEqual(['遺忘']);
+  });
+
+  // The reader retired 退休 because they know it; 遺忘 was buried because they
+  // kept forgetting it, and one badge for both said the opposite of that.
+  it('marks a leech apart from a word the reader retired', () => {
+    click('[data-status="retired"]');
+
+    expect(row('遺忘').querySelector('.stage-badge--leech')!.textContent).toBe('Leech');
+    expect(row('遺忘').querySelector('.stage-badge--retired')).toBeNull();
+    expect(row('退休').querySelector('.stage-badge--retired')!.textContent).toBe('Retired');
   });
 });

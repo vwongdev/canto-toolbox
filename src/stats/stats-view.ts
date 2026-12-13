@@ -9,7 +9,7 @@ import type {
   Statistics,
   WordStatus,
 } from '../shared/types.js';
-import { getFlashcardStage } from '../shared/statistics-utils.js';
+import { getFlashcardStage, isBuriedLeech } from '../shared/statistics-utils.js';
 import { createElement, setMultilineText } from '../shared/dom-element.js';
 import { CHEVRON_SVG, createIcon } from '../shared/icons.js';
 import { createDefinitionElement } from '../shared/definition-section.js';
@@ -90,6 +90,8 @@ export interface ListView {
    * uses to decide what to study next.
    */
   showRetired: boolean;
+  /** Narrows the list to words buried as leeches, which it shows retired or not. */
+  leechesOnly: boolean;
   sort: SortKey;
   /** Zero-based. Anything that changes which words match starts it over. */
   page: number;
@@ -190,9 +192,9 @@ export function showError(loadingEl: HTMLElement, message: string): void {
 }
 
 /**
- * Stage and band counts are tallied over the words the retired filter lets
+ * Stage and band counts are tallied over the words the status filters let
  * through, so a pill never promises rows the list will not show. The retired
- * count is the exception: it says what pressing it would reveal.
+ * and leech counts are the exception: each says what pressing it would reveal.
  */
 export function updateFilterCounts(
   elements: StatsElements,
@@ -204,12 +206,12 @@ export function updateFilterCounts(
   const bands: Record<FrequencyBand, number> =
     { core: 0, common: 0, frequent: 0, uncommon: 0, rare: 0 };
   let retired = 0;
+  let leeches = 0;
 
   for (const stat of Object.values(statistics)) {
-    if (stat.suppressed) {
-      retired++;
-      if (!view.showRetired) continue;
-    }
+    if (stat.suppressed) retired++;
+    if (isBuriedLeech(stat)) leeches++;
+    if (!matchesStatus(stat, view)) continue;
 
     stages[stageOf(stat, view)]++;
     bands[bandOf(stat)]++;
@@ -224,6 +226,7 @@ export function updateFilterCounts(
   }
 
   setTabCount(elements.statusTabsEl, 'retired', retired);
+  setTabCount(elements.statusTabsEl, 'leech', leeches);
 }
 
 /**
@@ -253,7 +256,10 @@ function updateTabStates(tabsEl: HTMLElement, key: string, active: ReadonlySet<s
 export function updateFilterTabStates(elements: StatsElements, view: ListView): void {
   updateTabStates(elements.filterTabsEl, 'stage', view.stages as ReadonlySet<string>);
   updateTabStates(elements.bandTabsEl, 'band', view.bands as ReadonlySet<string>);
-  updateTabStates(elements.statusTabsEl, 'status', new Set(view.showRetired ? ['retired'] : []));
+  updateTabStates(elements.statusTabsEl, 'status', new Set([
+    ...(view.showRetired ? ['retired'] : []),
+    ...(view.leechesOnly ? ['leech'] : []),
+  ]));
   elements.sortSelectEl.value = view.sort;
 }
 
@@ -279,8 +285,13 @@ function setFilterReset(emptyStateEl: HTMLElement, clearFilters: (() => void) | 
   );
 }
 
+function matchesStatus(stat: WordStatistics, view: ListView): boolean {
+  if (view.leechesOnly) return isBuriedLeech(stat);
+  return !stat.suppressed || view.showRetired;
+}
+
 function matchesView(stat: WordStatistics, view: ListView): boolean {
-  if (stat.suppressed && !view.showRetired) return false;
+  if (!matchesStatus(stat, view)) return false;
   if (view.stages.size > 0 && !view.stages.has(stageOf(stat, view))) return false;
   if (view.bands.size > 0 && !view.bands.has(bandOf(stat))) return false;
   return true;
@@ -305,6 +316,10 @@ function noMatchMessage(view: ListView): string {
   const stages = [...view.stages].map(stage => STAGE_LABELS[stage]).join(' or ');
   const bands = [...view.bands].map(band => BAND_LABELS[band]).join(' or ');
 
+  if (view.leechesOnly) {
+    if (!stages && !bands) return 'No word has been buried as a leech.';
+    return `No leeches${stages ? ` at ${stages}` : ''}${bands ? ` in ${bands}` : ''}.`;
+  }
   if (stages && bands) return `No ${stages} words in ${bands} yet.`;
   if (stages) return `No ${stages} words yet.`;
   if (bands) return `No ${bands} words yet.`;
@@ -516,11 +531,22 @@ function createStageBadge(stage: FlashcardStage): HTMLElement {
  * since a status only the open panel admits to is one the reader has to hunt
  * for a word at a time.
  */
-function createRetiredBadge(): HTMLElement {
+const STATUS_BADGE_SELECTOR = '.stage-badge--retired, .stage-badge--leech';
+
+/**
+ * A leech is retired too, but by the deck rather than the reader, and because
+ * it kept being forgotten rather than because it is known — so it carries its
+ * own badge in place of the reader's Retired.
+ */
+function createStatusBadge(stat: WordStatistics): HTMLElement | undefined {
+  if (stat.suppressed !== true) return undefined;
+
+  const leech = isBuriedLeech(stat);
   return createElement({
     tag: 'span',
-    className: 'stage-badge stage-badge--retired',
-    textContent: 'Retired',
+    className: `stage-badge stage-badge--${leech ? 'leech' : 'retired'}`,
+    textContent: leech ? 'Leech' : 'Retired',
+    ...(leech && { attributes: { title: 'Buried automatically after being forgotten too often' } }),
   });
 }
 
@@ -629,15 +655,12 @@ function findRow(container: HTMLElement, word: string): HTMLElement | undefined 
 
 function repaintRow(item: HTMLElement, stat: WordStatistics, view: ListView): boolean {
   item
-    .querySelector('.stage-badge:not(.stage-badge--retired)')
+    .querySelector(`.stage-badge:not(${STATUS_BADGE_SELECTOR})`)
     ?.replaceWith(createStageBadge(stageOf(stat, view)));
 
-  const retiredBadge = item.querySelector('.stage-badge--retired');
-  if (stat.suppressed === true) {
-    if (!retiredBadge) item.querySelector('.stat-word-row')?.appendChild(createRetiredBadge());
-  } else {
-    retiredBadge?.remove();
-  }
+  item.querySelector(STATUS_BADGE_SELECTOR)?.remove();
+  const statusBadge = createStatusBadge(stat);
+  if (statusBadge) item.querySelector('.stat-word-row')?.appendChild(statusBadge);
 
   const study = item.querySelector<HTMLButtonElement>('[data-action="study"]');
   const know = item.querySelector<HTMLButtonElement>('[data-action="retire"]');
@@ -661,7 +684,7 @@ function createStatItem(
   return createRow(word, {
     badges: [
       createStageBadge(stage),
-      ...(stat.suppressed === true ? [createRetiredBadge()] : []),
+      ...[createStatusBadge(stat)].filter(badge => badge !== undefined),
     ],
     details: [
       createElement({
