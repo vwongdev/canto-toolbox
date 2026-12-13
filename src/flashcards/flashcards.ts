@@ -15,6 +15,7 @@ import {
   updateProgress,
   getCurrentWord,
   renderFront,
+  showFrontHeadword,
   revealFrontSentence,
   renderBack,
   renderBackLoading,
@@ -34,6 +35,7 @@ import { previewSchedule } from '../shared/scheduler.js';
 import { withConfusion } from '../shared/statistics-utils.js';
 import { watchScheduleParameters } from '../shared/schedule-parameters.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
+import { headwordFor } from '../shared/definition-section.js';
 import { GATE_QUERY_FLAG, GATE_READY_MESSAGE, recordUnlock } from '../shared/distraction-gate.js';
 
 const NOTHING_TRACKED =
@@ -227,7 +229,19 @@ export class FlashcardManager {
     updateProgress(this.document, done, this.totalCount);
 
     this.sentenceHinted = false;
-    renderFront(this.document, card, this.settings.sentenceOnFront);
+    const { script } = this.settings;
+    const cached = this.definitions.get(card.word);
+    const headword = script === 'as-written' ? card.word : cached && (headwordFor(cached, script) ?? card.word);
+    renderFront(this.document, card, this.settings.sentenceOnFront, headword);
+    if (script === 'as-written') return;
+
+    if (headword === undefined) {
+      this.withDefinition(card, definition =>
+        showFrontHeadword(this.document, (definition && headwordFor(definition, script)) || card.word));
+    }
+    // Looked up now so the next front is drawn in the chosen script at once.
+    const next = this.reviewQueue[0];
+    if (next) void this.definitionOf(next.word);
   }
 
   private showSentence(): void {

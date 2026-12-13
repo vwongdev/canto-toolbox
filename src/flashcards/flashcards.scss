@@ -209,6 +209,10 @@ body {
   text-align: center;
 }
 
+.card-characters-pending {
+  visibility: hidden;
+}
+
 .card-ask {
   color: t.$color-text-subtle;
   font-size: t.$text-base;

@@ -139,8 +139,16 @@ function createFrontSentence(card: ReviewCard & { context: ContextSighting }): H
 /**
  * The card front: the word alone, with the sentence it was met in either shown
  * outright, when the reader has asked for sentence cards, or one press away.
+ * `headword` is the word in the reader's chosen script; while it is still
+ * being looked up the word holds its place unseen, so the tracked form never
+ * shows first.
  */
-export function renderFront(document: Document, card: ReviewCard, sentenceShown = false): void {
+export function renderFront(
+  document: Document,
+  card: ReviewCard,
+  sentenceShown = false,
+  headword: string | undefined = card.word,
+): void {
   const cardFront = document.getElementById(ELEMENT_IDS.cardFront);
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
 
@@ -148,7 +156,11 @@ export function renderFront(document: Document, card: ReviewCard, sentenceShown 
     const { context } = card;
     cardFront.replaceChildren(
       createElement({ tag: 'span', className: 'card-ask', textContent: 'What does it mean?' }),
-      createElement({ className: 'card-characters', textContent: card.word, attributes: { lang: 'zh' } }),
+      createElement({
+        className: headword === undefined ? 'card-characters card-characters-pending' : 'card-characters',
+        textContent: headword ?? card.word,
+        attributes: { lang: 'zh' },
+      }),
       ...(context === undefined ? [] : [
         sentenceShown
           ? createFrontSentence({ ...card, context })
@@ -299,6 +311,14 @@ export function renderRatingIntervals(
     const name = rating.charAt(0).toUpperCase() + rating.slice(1);
     button.setAttribute('aria-label', `${name}, next review in ${describeInterval(due[rating] - now)}`);
   });
+}
+
+/** The front's word, once its form in the reader's chosen script is known. */
+export function showFrontHeadword(document: Document, headword: string): void {
+  const characters = document.getElementById(ELEMENT_IDS.cardFront)?.querySelector('.card-characters');
+  if (!characters) return;
+  characters.textContent = headword;
+  characters.classList.remove('card-characters-pending');
 }
 
 /** Strip the intervals for a drill, which the scheduler will not hear. */

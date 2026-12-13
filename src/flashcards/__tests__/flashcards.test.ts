@@ -567,6 +567,25 @@ describe('FlashcardManager with the reader\'s settings', () => {
     expect(document.getElementById('show-sentence-btn')).toBeNull();
   });
 
+  it('shows the front in the reader\'s chosen script', async () => {
+    const manager = new FlashcardManager(document, createClient({
+      getStatistics: vi.fn(async () => ({ 再见: { count: 5, firstSeen: 1, lastSeen: 2 } })),
+      lookupWord: vi.fn(async () => ({
+        word: '再见',
+        mandarin: { entries: [{ traditional: '再見', simplified: '再见', romanisation: 'zai4 jian4', definitions: ['goodbye'] }] },
+        cantonese: { entries: [] },
+      })),
+    }));
+    manager.applySettings({ ...DEFAULT_SETTINGS, script: 'traditional' });
+    manager.init();
+    await flush();
+    await flush();
+
+    const characters = document.querySelector('#card-front .card-characters')!;
+    expect(characters.textContent).toBe('再見');
+    expect(characters.classList.contains('card-characters-pending')).toBe(false);
+  });
+
   it('withholds the reading on the answer when the reader hides it', async () => {
     await start({ hideRomanisation: true });
 
