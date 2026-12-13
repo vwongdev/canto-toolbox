@@ -3,6 +3,8 @@
 - **Purpose**: Detect Chinese text under the cursor / in a selection and show a popup.
 - **Key class**: `ChineseHoverPopupManager` — popup display and selection logic.
 - **Responsibilities**: listen for `mousemove`/`mouseout`/`mouseup`
+  (and `keyup`/`pointerdown`/`selectionchange` for keyboard and touch
+  selections)
   (throttled on the animation frame alone, cancelled on `destroy()`); skip
   hit-testing replaced elements that cannot hold a caret; ignore lookup
   replies for a word the cursor has already left; detect Chinese with
@@ -28,6 +30,16 @@
   window switch cannot leave the popup stuck. It is ignored while a mouse
   button is down (Shift-drag extends a selection) and while a text field or
   `contenteditable` has focus, where Shift is typing.
+- **Keyboard and touch selections**: a selection made without a mouse —
+  Shift+arrows, caret browsing (F7), a touch long-press — ends with no
+  `mouseup`, so it is looked up from `selectionchange` once the selection
+  pauses (`SELECTION_LOOKUP_DELAY_MS`), and at once when Shift is released.
+  `selectionchange` is acted on only after a keydown or a touch
+  `pointerdown`; a mouse `pointerdown` turns it off, so a mouse selection
+  keeps its single lookup on `mouseup`. A selection already on screen is not
+  looked up again, so a Shift-click followed by releasing Shift costs one
+  lookup. Releasing Shift with nothing selected does nothing, which leaves
+  Shift-hold alone.
 - **Escape closes it**, cancelling any pending lookup and the dwell with it —
   a word dismissed was not studied. The key is not consumed, since the page
   may use Escape too.
