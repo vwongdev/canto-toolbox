@@ -2,4 +2,12 @@ if ! command -v pnpm >/dev/null 2>&1; then
   echo "✗ pnpm not found in PATH — run 'direnv allow' in the repo root, or commit from within 'nix develop'."
   exit 1
 fi
-pnpm lint && pnpm typecheck && pnpm test
+pnpm lint & lint=$!
+pnpm typecheck & typecheck=$!
+pnpm test & test=$!
+
+status=0
+wait "$lint" || status=1
+wait "$typecheck" || status=1
+wait "$test" || status=1
+exit "$status"
