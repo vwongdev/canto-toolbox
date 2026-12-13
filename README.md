@@ -33,7 +33,7 @@ Also:
 
 - **Read images and video**: turn the Chinese in a picture or paused frame into hoverable text
 - **Spot unknown words**: optionally underline what you haven't learned, with a page score like "82% known"
-- **Offline and private**: no accounts or API calls; progress syncs across Chrome and exports to Anki or Pleco
+- **Offline and private**: no accounts or API calls; progress syncs across Chrome and exports to Anki or Pleco ([privacy policy](PRIVACY.md))
 
 ## Installation
 
