@@ -10,6 +10,10 @@ on:
       tag:
         required: true
         type: string
+      cancel_pending:
+        required: false
+        type: boolean
+        default: false
     secrets:
       CWS_EXTENSION_ID:
         required: true
@@ -27,6 +31,11 @@ on:
         description: 'Released tag to publish (e.g. v1.23.0)'
         required: true
         type: string
+      cancel_pending:
+        description: 'Cancel a version still pending review and publish this one in its place'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -58,6 +67,34 @@ jobs:
             exit 1
           fi
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      # The store reviews one submission at a time. Cancelling the pending one
+      # lets this version take its place, at the cost of the review it had
+      # already queued for, so it is opt-in.
+      - name: Cancel the submission pending review
+        if: inputs.cancel_pending
+        env:
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+        run: |
+          TOKEN=$(curl -sfS https://oauth2.googleapis.com/token \
+            --data-urlencode "client_id=$CLIENT_ID" \
+            --data-urlencode "client_secret=$CLIENT_SECRET" \
+            --data-urlencode "refresh_token=$REFRESH_TOKEN" \
+            --data-urlencode grant_type=refresh_token | jq -r .access_token)
+          echo "::add-mask::$TOKEN"
+          ITEM="https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
+          STATE=$(curl -sfS -H "Authorization: Bearer $TOKEN" "$ITEM:fetchStatus" \
+            | jq -r '.submittedItemRevisionStatus.state // "NONE"')
+          echo "Submitted revision: $STATE"
+          if [ "$STATE" = PENDING_REVIEW ]; then
+            curl -sfS -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+              -d '{}' "$ITEM:cancelSubmission" > /dev/null
+            echo "Cancelled the submission pending review"
+          fi
 
       - name: Upload and publish
         env:

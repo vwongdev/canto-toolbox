@@ -12,6 +12,11 @@ on:
           - minor
           - major
         default: patch
+      cancel_pending:
+        description: 'Cancel a version still pending store review and publish this one in its place'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -133,6 +138,7 @@ jobs:
     uses: ./.github/workflows/publish-chrome.yml
     with:
       tag: v${{ needs.release.outputs.version }}
+      cancel_pending: ${{ inputs.cancel_pending }}
     secrets:
       CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
       CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
