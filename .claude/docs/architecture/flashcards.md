@@ -28,6 +28,13 @@
   **once per session**: a requeued answer or a "Review Again" round is a drill,
   and rating it again would have FSRS recompute stability over an interval of
   roughly zero. "I know this" (or `K`) retires the word outright.
+- **Failed saves**: ratings and retirements go through `save`, keyed per word
+  (`rating:` / `status:`). A write that fails is kept and counted in a
+  `#save-notice` ("Couldn't save N changes.") with a Retry that resends each.
+  The notice sits outside the screens so a failure on the last card shows over
+  the finished one. A later write to the same key supersedes a failed one, so
+  undoing a retirement whose save failed does not retry the retirement. A
+  failed rating stays in `scheduled`: the retry, not a requeued drill, resends it.
 - Definitions render via the shared `definition-section`, fetched when the
   answer is revealed and cached for the session.
 - The page reads the settings before it builds a session, since they size it.
