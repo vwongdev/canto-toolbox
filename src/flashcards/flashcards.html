@@ -35,7 +35,8 @@
       <button id="undo-retire-btn" class="retired-undo" type="button">Undo</button>
     </div>
 
-    <div id="card" class="card">
+    <!-- Polite live region: each new card, and its answer, is read out once drawn. -->
+    <div id="card" class="card" aria-live="polite">
       <div id="card-front" class="card-front"></div>
       <div id="card-back" class="card-back" style="display: none;"></div>
     </div>

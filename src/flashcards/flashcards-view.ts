@@ -130,7 +130,18 @@ export function renderFront(document: Document, card: ReviewCard): void {
   setShown(document, ELEMENT_IDS.ratingBtns, false);
 
   const cardEl = document.getElementById(ELEMENT_IDS.card);
-  if (cardEl) cardEl.dataset.currentWord = card.word;
+  if (cardEl) {
+    cardEl.dataset.currentWord = card.word;
+    cardEl.removeAttribute('aria-busy');
+  }
+  // The button pressed last is hidden now, and focus would fall back to the page.
+  document.getElementById(ELEMENT_IDS.showAnswerBtn)?.focus();
+}
+
+function finishBack(document: Document): void {
+  document.getElementById(ELEMENT_IDS.card)?.removeAttribute('aria-busy');
+  setShown(document, ELEMENT_IDS.ratingBtns, true);
+  document.querySelector<HTMLElement>(`#${ELEMENT_IDS.ratingBtns} [data-rating="good"]`)?.focus();
 }
 
 /**
@@ -163,6 +174,7 @@ export function renderBackLoading(document: Document): void {
     cardBack.textContent = 'Loading…';
     cardBack.style.display = '';
   }
+  document.getElementById(ELEMENT_IDS.card)?.setAttribute('aria-busy', 'true');
   setShown(document, ELEMENT_IDS.showAnswerContainer, false);
 }
 
@@ -173,7 +185,7 @@ export function renderBackError(document: Document): void {
       createElement({ className: 'flashcard-error', textContent: 'Definition not found' })
     );
   }
-  setShown(document, ELEMENT_IDS.ratingBtns, true);
+  finishBack(document);
 }
 
 const MINUTE_MS = 60_000;
@@ -181,18 +193,33 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const MONTH_MS = 30 * DAY_MS;
 
+type IntervalUnit = 'minute' | 'hour' | 'day' | 'month';
+
+const UNIT_SUFFIX: Record<IntervalUnit, string> = { minute: 'm', hour: 'h', day: 'd', month: 'mo' };
+
+function intervalParts(ms: number): [number, IntervalUnit] {
+  const ahead = Math.max(ms, 0);
+
+  if (ahead < HOUR_MS) return [Math.max(Math.round(ahead / MINUTE_MS), 1), 'minute'];
+  if (ahead < DAY_MS) return [Math.round(ahead / HOUR_MS), 'hour'];
+  if (ahead < MONTH_MS) return [Math.round(ahead / DAY_MS), 'day'];
+  return [Math.round(ahead / MONTH_MS), 'month'];
+}
+
 /**
  * How far off a review is, in the fewest characters that still say it. This
  * sits on a button between a word and a keyboard hint, so "10m" earns its
  * place where "in 10 minutes" would not.
  */
 function formatInterval(ms: number): string {
-  const ahead = Math.max(ms, 0);
+  const [value, unit] = intervalParts(ms);
+  return `${value}${UNIT_SUFFIX[unit]}`;
+}
 
-  if (ahead < HOUR_MS) return `${Math.max(Math.round(ahead / MINUTE_MS), 1)}m`;
-  if (ahead < DAY_MS) return `${Math.round(ahead / HOUR_MS)}h`;
-  if (ahead < MONTH_MS) return `${Math.round(ahead / DAY_MS)}d`;
-  return `${Math.round(ahead / MONTH_MS)}mo`;
+/** The same interval in words, for a screen reader, which would read "3d" as letters. */
+function describeInterval(ms: number): string {
+  const [value, unit] = intervalParts(ms);
+  return new Intl.NumberFormat('en', { style: 'unit', unit, unitDisplay: 'long' }).format(value);
 }
 
 /**
@@ -216,6 +243,9 @@ export function renderRatingIntervals(
     const interval = existing ?? createElement({ tag: 'span', className: 'btn-interval' });
     interval.textContent = formatInterval(due[rating] - now);
     if (!existing) button.appendChild(interval);
+
+    const name = rating.charAt(0).toUpperCase() + rating.slice(1);
+    button.setAttribute('aria-label', `${name}, next review in ${describeInterval(due[rating] - now)}`);
   });
 }
 
@@ -249,5 +279,5 @@ export function renderBack(
     cardBack.style.display = '';
   }
   setShown(document, ELEMENT_IDS.showAnswerContainer, false);
-  setShown(document, ELEMENT_IDS.ratingBtns, true);
+  finishBack(document);
 }
