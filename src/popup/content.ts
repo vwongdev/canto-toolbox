@@ -19,6 +19,7 @@ import {
   extractContext,
   getChineseWordAtCursor,
   hasActiveSelection,
+  isEditable,
   isHoldingPopup,
   textBlockOf,
 } from './page-text.js';
@@ -43,6 +44,9 @@ const SELECTION_TRACKING_DELAY_MS = 300;
 const SELECTION_PADDING_PX = 10;
 /** Shift+arrows change the selection a character at a time, so wait for a pause. */
 const SELECTION_LOOKUP_DELAY_MS = 150;
+/** Keys that move a caret or extend a selection by it. */
+const CARET_KEY = /^(Arrow(Left|Right|Up|Down)|Home|End|Page(Up|Down))$/;
+const MODIFIER_KEY = /^(Shift|Control|Alt|Meta)$/;
 
 /** What each pending timer is waiting to do. */
 type TimerName = 'selection' | 'selectionLookup' | 'track';
@@ -308,14 +312,19 @@ export class ChineseHoverPopupManager {
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
-    this.selectingWithoutMouse = true;
+    // Ctrl/Cmd+caret keys and Ctrl+A can select the whole page, and a field's
+    // own selection is editing; a modifier alone is the start of a chord.
+    if (!MODIFIER_KEY.test(event.key)) {
+      this.selectingWithoutMouse = CARET_KEY.test(event.key) &&
+        !event.ctrlKey && !event.metaKey && !isEditable(event.target);
+    }
     // The page may use Escape too, so the key is not consumed.
     if (event.key === 'Escape') this.hidePopup();
   }
 
   /** Releasing Shift ends a Shift+arrow selection, so it is looked up at once. */
   private handleKeyUp(event: KeyboardEvent): void {
-    if (event.key === 'Shift') this.lookUpSelectionWithoutMouse();
+    if (event.key === 'Shift' && this.selectingWithoutMouse) this.lookUpSelectionWithoutMouse();
   }
 
   private handleSelectionChange(): void {

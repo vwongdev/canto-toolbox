@@ -28,8 +28,13 @@ describe('selection lookup without a mouse', () => {
     document.dispatchEvent(new Event('selectionchange'));
   }
 
-  function key(type: 'keydown' | 'keyup', name: string): void {
-    document.body.dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true }));
+  function key(
+    type: 'keydown' | 'keyup',
+    name: string,
+    init: KeyboardEventInit = {},
+    target: Element = document.body,
+  ): void {
+    target.dispatchEvent(new KeyboardEvent(type, { key: name, bubbles: true, ...init }));
   }
 
   function pointerDown(pointerType: string): void {
@@ -59,7 +64,9 @@ describe('selection lookup without a mouse', () => {
 
   it('looks up a Shift+arrow selection once Shift is released', async () => {
     key('keydown', 'Shift');
+    key('keydown', 'ArrowRight', { shiftKey: true });
     select(0, 1);
+    key('keydown', 'ArrowRight', { shiftKey: true });
     select(0, 2);
     key('keyup', 'Shift');
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
@@ -103,6 +110,38 @@ describe('selection lookup without a mouse', () => {
   it('does nothing when Shift is released with nothing selected', async () => {
     key('keydown', 'Shift');
     key('keyup', 'Shift');
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+
+    expect(client.lookupWord).not.toHaveBeenCalled();
+  });
+
+  it('ignores a Ctrl+A select-all', async () => {
+    key('keydown', 'Control');
+    key('keydown', 'a', { ctrlKey: true });
+    select(0, 7);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+
+    expect(client.lookupWord).not.toHaveBeenCalled();
+  });
+
+  it('ignores a Ctrl+Shift+End selection when Shift is released', async () => {
+    key('keydown', 'Shift');
+    key('keydown', 'End', { ctrlKey: true, shiftKey: true });
+    select(0, 7);
+    key('keyup', 'Shift', { ctrlKey: true });
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+
+    expect(client.lookupWord).not.toHaveBeenCalled();
+  });
+
+  it('ignores a selection made inside a text field', async () => {
+    const field = document.createElement('div');
+    field.contentEditable = 'true';
+    document.body.append(field);
+    key('keydown', 'Shift', {}, field);
+    key('keydown', 'Home', { shiftKey: true }, field);
+    select(0, 2);
+    key('keyup', 'Shift', {}, field);
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
 
     expect(client.lookupWord).not.toHaveBeenCalled();

@@ -95,7 +95,7 @@ export function getChineseWordAtCursor(document: Document, event: MouseEvent): C
 }
 
 /** Text entry, where Shift is typing rather than asking. */
-function isEditable(target: EventTarget | null): boolean {
+export function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   return target instanceof HTMLInputElement ||
