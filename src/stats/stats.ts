@@ -23,7 +23,7 @@ import {
 } from './stats-view.js';
 import { renderActivity, renderCoverage, renderForecast, renderRetention } from './insights-view.js';
 import { summarise } from './overview.js';
-import { bandCoverage, forecast, trueRetention } from './insights.js';
+import { bandCoverage, forecast, trueRetention, type Retention } from './insights.js';
 import { DEFAULT_SORT, isSortKey } from './ordering.js';
 import { applyWordStatus, isBuriedLeech } from '../shared/statistics-utils.js';
 import { contextsOf } from '../shared/word-contexts.js';
@@ -49,6 +49,8 @@ export class StatsManager {
   private view: ListView =
     { stages: new Set(), bands: new Set(), showRetired: false, leechesOnly: false, sort: DEFAULT_SORT, page: 0 };
   private settings: Settings = DEFAULT_SETTINGS;
+  /** `null` once the review history has failed to load; `undefined` while it loads. */
+  private retention: Retention | null | undefined;
   private searchHits: SearchHit[] = [];
   /** Counts searches sent, so a slow reply to an older query cannot overwrite a newer one. */
   private searchSeq = 0;
@@ -74,6 +76,7 @@ export class StatsManager {
     const elements = getRequiredElements(this.document);
     if (elements && this.cachedStatistics) this.render(elements, this.cachedStatistics);
     if (elements && this.searchHits.length > 0) this.renderSearch(elements);
+    this.drawRetention();
   }
 
   init(): void {
@@ -159,9 +162,15 @@ export class StatsManager {
   /** Fetched on its own for the same reason as the log. */
   private loadReviewHistory(): void {
     this.client.getReviewHistory().then(
-      history => renderRetention(this.document, trueRetention(history)),
-      () => renderRetention(this.document, undefined),
+      history => { this.retention = trueRetention(history); this.drawRetention(); },
+      () => { this.retention = null; this.drawRetention(); },
     );
+  }
+
+  /** Redrawn when settings change too, since the target is the reader's desired retention. */
+  private drawRetention(): void {
+    if (this.retention === undefined) return;
+    renderRetention(this.document, this.retention ?? undefined, this.settings.desiredRetention / 100);
   }
 
   /** The way out is offered as "Show all words", so it has to mean all of them. */

@@ -9,7 +9,6 @@ import {
   ACTIVITY_WEEKS,
   FORECAST_DAYS,
   RETENTION_DAYS,
-  TARGET_RETENTION,
   type BandCoverage,
   type ForecastDay,
   type Retention,
@@ -229,7 +228,7 @@ function percent(fraction: number): string {
  * one by one before the history existed, so an empty one says so rather than
  * reading as a reader who has forgotten everything.
  */
-export function renderRetention(document: Document, retention: Retention | undefined): void {
+export function renderRetention(document: Document, retention: Retention | undefined, target: number): void {
   const { retentionHeadline, retentionBody } = INSIGHT_IDS;
 
   if (!retention) {
@@ -258,7 +257,7 @@ export function renderRetention(document: Document, retention: Retention | undef
     `${percent(rate)} recalled`,
     [
       meterRow(`Last ${RETENTION_DAYS} days`, rate, percent(rate)),
-      meterRow('Target', TARGET_RETENTION, percent(TARGET_RETENTION)),
+      meterRow('Target', target, percent(target)),
       insightNote(
         `${retention.recalled.toLocaleString()} of ${plural(retention.reviews, 'review')} of cards studied before ` +
         'were answered other than Again. A card\'s first review is not counted.',

@@ -107,9 +107,6 @@ export function activityLevel(count: number, max: number): number {
 
 export const RETENTION_DAYS = 30;
 
-/** The recall rate FSRS schedules for by default, which this deck uses. */
-export const TARGET_RETENTION = 0.9;
-
 const AGAIN = 1;
 
 export interface Retention {
@@ -123,7 +120,7 @@ export interface Retention {
  * True retention: of the reviews in the last `days` of cards already studied,
  * the share remembered. A card's first review is left out — the reader was
  * meeting it, not recalling it — so the figure measures what the schedule
- * promises, a recall rate near `TARGET_RETENTION`.
+ * promises, a recall rate near the reader's `desiredRetention`.
  */
 export function trueRetention(
   history: ReviewHistory,

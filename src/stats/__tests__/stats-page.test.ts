@@ -768,6 +768,20 @@ describe('StatsManager insights', () => {
     expect(page.querySelectorAll('#retention-body .meter-value')[1]!.textContent).toBe('90%');
   });
 
+  it('measures retention against the reader\'s desired retention', async () => {
+    const page = new DOMParser().parseFromString(HTML, 'text/html');
+    const manager = new StatsManager(page, {
+      ...createClient(),
+      getReviewHistory: vi.fn(async () => [['一', Math.floor(Date.now() / 60_000), 3, 2]] satisfies ReviewHistory),
+    }, storage);
+    manager.init();
+    await settle();
+
+    manager.applySettings({ ...DEFAULT_SETTINGS, desiredRetention: 85 });
+
+    expect(page.querySelectorAll('#retention-body .meter-value')[1]!.textContent).toBe('85%');
+  });
+
   it('keeps the rest of the page when the log fails to load', async () => {
     const page = await load(withLog(async () => { throw new Error('boom'); }));
 
