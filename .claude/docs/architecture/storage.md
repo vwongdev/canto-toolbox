@@ -116,8 +116,10 @@
   8 KB item. Writes are serialised so ratings in quick succession all count.
 - **Review history**: `REVIEW_HISTORY_KEY` (`reviewHistory`) in
   `chrome.storage.local` only (`src/shared/review-history.ts`) — one
-  `[word, minutesSinceEpoch, grade 1–4, elapsedDays]` tuple per review,
-  appended by `update_flashcard`, `elapsedDays` −1 on a card's first review.
+  `[word, minutesSinceEpoch, grade 1–4, elapsedDays, state]` tuple per
+  review, appended by `update_flashcard`, `elapsedDays` −1 on a card's first
+  review and `state` the card's FSRS state before it (entries from before
+  that field have four). Cleared with the statistics and carried in backups.
   About 150 KB per 10,000 reviews and never pruned. The review log counts
   days and the record keeps only the latest review, so neither can give the
   true retention the stats page shows or the review history FSRS parameters

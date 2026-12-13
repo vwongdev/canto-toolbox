@@ -28,10 +28,13 @@
     empty log is reported as such rather than drawn as months of rest days.
     A streak survives until the end of a day not yet studied.
   - **Retention** — true retention over `RETENTION_DAYS` (30) from the review
-    history (`get_review_history`): the share of reviews of cards reviewed
-    before that were not rated Again, beside the reader's
-    `desiredRetention` setting, redrawn when it changes. First reviews are left out; an empty history is reported
-    as such, since reviews before it existed were never kept.
+    history (`get_review_history`): the share of reviews of cards in FSRS's
+    Review state that were not rated Again, beside the reader's
+    `desiredRetention` setting, redrawn when it changes. First reviews and
+    learning or relearning steps are left out, as in Anki's true retention;
+    entries logged before the state was recorded skip same-day reviews
+    instead. An empty history is reported as such, since reviews before it
+    existed were never kept.
   - **Known by frequency** — known words per band against `BAND_SIZES`.
     *Known* means the word's card is familiar or mastered, or the reader
     retired the word; a word buried as a leech is retired but not known.
@@ -68,9 +71,14 @@
   first and each row's **Study this** is one click.
 - **Clear Statistics** is folded away with backup and export, apart at the end
   of that panel and outlined in the danger colour, since it alone cannot be
-  undone. It asks twice through the button itself.
+  undone. It asks twice through the button itself. It removes the review
+  history too, since that names every word reviewed; the per-day review log
+  holds no words and stays for the calendar.
 - **Backup and export** (`transfer-controls.ts`, folded under the filters):
-  **Back up** downloads the whole record as versioned JSON (`backup.ts`);
+  **Back up** downloads the whole record and the review history as
+  versioned JSON (`backup.ts`); the history merges on restore, a review both
+  hold kept once (`mergeReviewHistory`), and a backup without one restores
+  none;
   **Restore** validates such a file and merges it through `mutateStatistics`
   with the backup in the sync area's place — counts, dates and schedules
   resolve as they do between the two areas, including a word's retire and
