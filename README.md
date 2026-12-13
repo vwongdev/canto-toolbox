@@ -88,4 +88,4 @@ This project is licensed under the MIT License.
 
 ## Contributing
 
-Contributions are welcome — please open an issue or pull request.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, checks and commit format.
