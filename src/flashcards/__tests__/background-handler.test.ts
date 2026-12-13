@@ -16,7 +16,7 @@ vi.mock('../../shared/review-history.js', async (importOriginal) => ({
 import { register } from '../background-handler.js';
 import { mutateStatistics } from '../../shared/statistics-store.js';
 import { recordReview } from '../../shared/review-log.js';
-import { FIRST_REVIEW, appendReviewHistory } from '../../shared/review-history.js';
+import { FIRST_REVIEW, NEW_STATE, REVIEW_STATE, appendReviewHistory } from '../../shared/review-history.js';
 import { LEECH_LAPSES, reviewCard } from '../../shared/scheduler.js';
 import type { BackgroundMessage, BackgroundResponse, Statistics } from '../../shared/types.js';
 
@@ -250,17 +250,26 @@ describe('flashcard background-handler review history', () => {
 
   it('appends a card\'s first review', async () => {
     await applied({ type: 'update_flashcard', word: '你好', rating: 'good' }, TRACKED);
-    expect(appendReviewHistory).toHaveBeenCalledWith(['你好', expect.any(Number), 3, FIRST_REVIEW]);
+    expect(appendReviewHistory).toHaveBeenCalledWith(['你好', expect.any(Number), 3, FIRST_REVIEW, NEW_STATE]);
   });
 
-  it('appends the days since the card was last reviewed', async () => {
+  it('appends the days since the card was last reviewed and its state before', async () => {
+    const lastReviewed = Date.now() - 4 * DAY_MS;
     await applied({ type: 'update_flashcard', word: '你好', rating: 'again' }, {
       你好: {
         ...TRACKED['你好']!,
-        flashcard: { reviews: 3, consecutiveCorrect: 1, lastReviewed: Date.now() - 4 * DAY_MS },
+        flashcard: {
+          reviews: 3,
+          consecutiveCorrect: 1,
+          lastReviewed,
+          srs: {
+            due: Date.now(), stability: 4, difficulty: 5, scheduledDays: 4,
+            learningSteps: 0, lapses: 0, state: REVIEW_STATE,
+          },
+        },
       },
     });
-    expect(appendReviewHistory).toHaveBeenCalledWith(['你好', expect.any(Number), 1, 4]);
+    expect(appendReviewHistory).toHaveBeenCalledWith(['你好', expect.any(Number), 1, 4, REVIEW_STATE]);
   });
 
   it('appends nothing for a word that is not tracked', async () => {

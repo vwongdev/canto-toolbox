@@ -21,16 +21,21 @@ const GRADES: Readonly<Record<FlashcardRating, number>> = { again: 1, hard: 2, g
 /** `elapsedDays` of a card's first review: there was no earlier one to count from. */
 export const FIRST_REVIEW = -1;
 
+/** FSRS `State` values the history records: a card never reviewed, and one past its learning steps. */
+export const NEW_STATE = 0;
+export const REVIEW_STATE = 2;
+
 export function historyEntry(
   word: string,
   rating: FlashcardRating,
   previousReview: number | undefined,
   now: number,
+  stateBefore: number,
 ): ReviewHistoryEntry {
   const elapsedDays = previousReview === undefined
     ? FIRST_REVIEW
     : Math.max(0, Math.floor((now - previousReview) / DAY_MS));
-  return [word, Math.floor(now / MINUTE_MS), GRADES[rating], elapsedDays];
+  return [word, Math.floor(now / MINUTE_MS), GRADES[rating], elapsedDays, stateBefore];
 }
 
 export async function readReviewHistory(): Promise<ReviewHistory> {

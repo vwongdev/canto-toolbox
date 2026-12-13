@@ -173,10 +173,12 @@ export type ReviewLog = Record<string, number>;
 
 /**
  * One answered review: the word, minutes since the epoch, the FSRS grade
- * (1 Again … 4 Easy), and whole days since the word's previous review, or -1
- * for its first.
+ * (1 Again … 4 Easy), whole days since the word's previous review (-1 for
+ * its first), and its FSRS `State` before the review. Entries logged before
+ * the state was recorded have only four fields.
  */
-export type ReviewHistoryEntry = [word: string, minute: number, grade: number, elapsedDays: number];
+export type ReviewHistoryEntry =
+  [word: string, minute: number, grade: number, elapsedDays: number, state?: number];
 
 export type ReviewHistory = ReviewHistoryEntry[];
 

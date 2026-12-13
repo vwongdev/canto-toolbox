@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   FIRST_REVIEW,
+  NEW_STATE,
   REVIEW_HISTORY_KEY,
+  REVIEW_STATE,
   appendReviewHistory,
   historyEntry,
 } from '../review-history.js';
@@ -12,11 +14,11 @@ const DAY_MS = 86_400_000;
 
 describe('historyEntry', () => {
   it('marks a card\'s first review', () => {
-    expect(historyEntry('你好', 'good', undefined, NOW)).toEqual(['你好', NOW / 60_000, 3, FIRST_REVIEW]);
+    expect(historyEntry('你好', 'good', undefined, NOW, NEW_STATE)).toEqual(['你好', NOW / 60_000, 3, FIRST_REVIEW, NEW_STATE]);
   });
 
   it('counts whole days since the previous review', () => {
-    expect(historyEntry('你好', 'again', NOW - 2.5 * DAY_MS, NOW)).toEqual(['你好', NOW / 60_000, 1, 2]);
+    expect(historyEntry('你好', 'again', NOW - 2.5 * DAY_MS, NOW, REVIEW_STATE)).toEqual(['你好', NOW / 60_000, 1, 2, REVIEW_STATE]);
   });
 });
 

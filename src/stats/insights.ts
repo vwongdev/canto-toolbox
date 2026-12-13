@@ -1,9 +1,10 @@
-import { FIRST_REVIEW } from '../shared/review-history.js';
+import { FIRST_REVIEW, REVIEW_STATE } from '../shared/review-history.js';
 import { dayKey, shiftDay } from '../shared/review-log.js';
 import { isKnown } from '../shared/statistics-utils.js';
 import type {
   FrequencyBand,
   ReviewHistory,
+  ReviewHistoryEntry,
   ReviewLog,
   Statistics,
 } from '../shared/types.js';
@@ -117,10 +118,11 @@ export interface Retention {
 }
 
 /**
- * True retention: of the reviews in the last `days` of cards already studied,
- * the share remembered. A card's first review is left out — the reader was
- * meeting it, not recalling it — so the figure measures what the schedule
- * promises, a recall rate near the reader's `desiredRetention`.
+ * True retention: of the reviews in the last `days` of cards in the Review
+ * state, the share remembered. First reviews and learning or relearning steps
+ * are left out — those come minutes apart, not when recall is predicted to
+ * fall to target — so the figure measures what the schedule promises, a
+ * recall rate near the reader's `desiredRetention`, as Anki's does.
  */
 export function trueRetention(
   history: ReviewHistory,
@@ -131,13 +133,20 @@ export function trueRetention(
   let reviews = 0;
   let recalled = 0;
 
-  for (const [, minute, grade, elapsedDays] of history) {
-    if (minute < since || elapsedDays === FIRST_REVIEW) continue;
+  for (const entry of history) {
+    const [, minute, grade] = entry;
+    if (minute < since || !isScheduledReview(entry)) continue;
     reviews++;
     if (grade !== AGAIN) recalled++;
   }
 
   return { reviews, recalled };
+}
+
+/** Entries logged before the state was recorded fall back to skipping same-day reviews. */
+function isScheduledReview([, , , elapsedDays, state]: ReviewHistoryEntry): boolean {
+  if (state !== undefined) return state === REVIEW_STATE;
+  return elapsedDays !== FIRST_REVIEW && elapsedDays !== 0;
 }
 
 /**

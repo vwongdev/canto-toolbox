@@ -8,6 +8,7 @@ import {
   trueRetention,
   BAND_SIZES,
 } from '../insights.js';
+import { REVIEW_STATE } from '../../shared/review-history.js';
 import { bandForRank } from '../../shared/frequency.js';
 import type { FlashcardProgress, FrequencyBand, Statistics } from '../../shared/types.js';
 
@@ -147,15 +148,33 @@ describe('bandCoverage', () => {
 describe('trueRetention', () => {
   const minute = (time: number) => Math.floor(time / 60_000);
 
-  it('counts reviews of cards studied before, recalled unless rated Again', () => {
+  it('counts reviews of cards in the Review state, recalled unless rated Again', () => {
     const retention = trueRetention([
-      ['一', minute(NOW - DAY_MS), 3, 2],
-      ['二', minute(NOW - DAY_MS), 2, 5],
-      ['三', minute(NOW - HOUR_MS), 1, 1],
-      ['四', minute(NOW - HOUR_MS), 4, 0],
+      ['一', minute(NOW - DAY_MS), 3, 2, REVIEW_STATE],
+      ['二', minute(NOW - DAY_MS), 2, 5, REVIEW_STATE],
+      ['三', minute(NOW - HOUR_MS), 1, 1, REVIEW_STATE],
     ], NOW);
 
-    expect(retention).toEqual({ reviews: 4, recalled: 3 });
+    expect(retention).toEqual({ reviews: 3, recalled: 2 });
+  });
+
+  it('leaves out learning and relearning steps', () => {
+    const retention = trueRetention([
+      ['一', minute(NOW - HOUR_MS), 3, 0, 1],
+      ['二', minute(NOW - HOUR_MS), 1, 0, 3],
+      ['三', minute(NOW - HOUR_MS), 3, 3, REVIEW_STATE],
+    ], NOW);
+
+    expect(retention).toEqual({ reviews: 1, recalled: 1 });
+  });
+
+  it('leaves out same-day reviews logged before the state was recorded', () => {
+    const retention = trueRetention([
+      ['一', minute(NOW - HOUR_MS), 1, 0],
+      ['二', minute(NOW - HOUR_MS), 3, 2],
+    ], NOW);
+
+    expect(retention).toEqual({ reviews: 1, recalled: 1 });
   });
 
   it('leaves out first reviews and reviews older than the window', () => {
