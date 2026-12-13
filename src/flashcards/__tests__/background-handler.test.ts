@@ -87,6 +87,43 @@ describe('flashcard background-handler update_flashcard', () => {
     expect(stats['你好']!.suppressed).toBe(true);
   });
 
+  function withLapses(lapses: number, leechBase?: number): Statistics {
+    return {
+      你好: {
+        count: 5,
+        firstSeen: 1,
+        lastSeen: 2,
+        ...(leechBase === undefined ? {} : { leechBase }),
+        flashcard: {
+          reviews: 30,
+          consecutiveCorrect: 0,
+          lastReviewed: 0,
+          srs: { due: 0, stability: 1, difficulty: 9, scheduledDays: 1, learningSteps: 0, lapses, state: 2 },
+        },
+      },
+    };
+  }
+
+  it('keeps a leech the reader put back in the deck when it is answered', async () => {
+    const restored = await applied(
+      { type: 'set_word_status', word: '你好', suppressed: false },
+      { 你好: { ...withLapses(LEECH_LAPSES)['你好']!, suppressed: true } },
+    );
+
+    const stats = await applied({ type: 'update_flashcard', word: '你好', rating: 'easy' }, restored);
+
+    expect(stats['你好']!.suppressed).toBeUndefined();
+  });
+
+  it('buries a restored leech again after half as many more lapses', async () => {
+    const base = LEECH_LAPSES;
+    const nearly = withLapses(base + LEECH_LAPSES / 2 - 1, base);
+
+    const stats = await applied({ type: 'update_flashcard', word: '你好', rating: 'again' }, nearly);
+
+    expect(stats['你好']!.suppressed).toBe(true);
+  });
+
   it('leaves a word that still lapses rarely in the deck', async () => {
     const stats = await applied({ type: 'update_flashcard', word: '你好', rating: 'again' }, TRACKED);
     expect(stats['你好']!.suppressed).toBeUndefined();

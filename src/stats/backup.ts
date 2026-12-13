@@ -129,6 +129,7 @@ function badWordField(stat: unknown): string | undefined {
       suppressed: isBoolean,
       pinned: isBoolean,
       statusAt: isNumber,
+      leechBase: isNumber,
     },
   );
   if (bad !== undefined) return bad;

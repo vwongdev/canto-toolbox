@@ -47,6 +47,7 @@ export function applyWordStatus(
 ): WordStatistics {
   const next = { ...stat };
   if (status.suppressed !== undefined || status.pinned !== undefined) next.statusAt = now;
+  const wasBuriedLeech = isBuriedLeech(stat);
 
   if (status.suppressed !== undefined) {
     if (status.suppressed) {
@@ -66,7 +67,21 @@ export function applyWordStatus(
     }
   }
 
+  // Putting a leech back, by restoring it or choosing it for study, starts
+  // its lapse count over from here so its next answer does not bury it again.
+  if (wasBuriedLeech && !next.suppressed) next.leechBase = stat.flashcard?.srs?.lapses ?? 0;
+
   return next;
+}
+
+/** Whether the word's card has lapsed past the leech allowance, counting from its last restore. */
+export function isLeechWord(stat: WordStatistics): boolean {
+  return isLeech(stat.flashcard, stat.leechBase);
+}
+
+/** A word retired because it kept being forgotten, rather than by the reader. */
+export function isBuriedLeech(stat: WordStatistics): boolean {
+  return stat.suppressed === true && isLeechWord(stat);
 }
 
 /**
@@ -96,7 +111,7 @@ export function getFlashcardStage(
  * the same way on both.
  */
 export function isKnown(stat: WordStatistics, now: Date = new Date()): boolean {
-  if (stat.suppressed) return !(stat.flashcard && isLeech(stat.flashcard));
+  if (stat.suppressed) return !isBuriedLeech(stat);
 
   const stage = getFlashcardStage(stat, now);
   return stage === 'familiar' || stage === 'mastered';
@@ -207,6 +222,10 @@ function mergeWord(sync: WordStatistics, local: WordStatistics): WordStatistics 
 
   if (decider.statusAt !== undefined) merged.statusAt = decider.statusAt;
   else delete merged.statusAt;
+
+  // Where a leech's count starts over is part of the decision to put it back.
+  if (decider.leechBase !== undefined) merged.leechBase = decider.leechBase;
+  else delete merged.leechBase;
 
   return merged;
 }

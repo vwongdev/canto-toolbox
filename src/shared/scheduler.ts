@@ -109,9 +109,19 @@ export function previewSchedule(
   return preview;
 }
 
-/** A card that has been forgotten so often that rescheduling it is not the answer. */
-export function isLeech(progress: FlashcardProgress | undefined): boolean {
-  return (progress?.srs?.lapses ?? 0) >= LEECH_LAPSES;
+/**
+ * A card that has been forgotten so often that rescheduling it is not the
+ * answer. `leechBase` is the lapse count when the reader last put the word
+ * back after it was buried: lapses never reset, so judged by the full count a
+ * restored leech would be buried again by its next answer. From that point it
+ * gets half the allowance again, as Anki re-alerts a leech at half its
+ * threshold.
+ */
+export function isLeech(progress: FlashcardProgress | undefined, leechBase?: number): boolean {
+  const lapses = progress?.srs?.lapses ?? 0;
+  return leechBase === undefined
+    ? lapses >= LEECH_LAPSES
+    : lapses - leechBase >= LEECH_LAPSES / 2;
 }
 
 /** Never-reviewed words are due immediately. */

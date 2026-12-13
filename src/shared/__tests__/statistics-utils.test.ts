@@ -361,6 +361,18 @@ describe('applyWordStatus', () => {
     expect(result.pinned).toBe(true);
   });
 
+  it('starts a buried leech\'s lapse count over when it is put back', () => {
+    const card: FlashcardProgress = {
+      reviews: 20,
+      consecutiveCorrect: 0,
+      srs: { due: 0, stability: 1, difficulty: 9, scheduledDays: 1, learningSteps: 0, lapses: LEECH_LAPSES, state: 2 },
+    };
+
+    expect(applyWordStatus({ ...SEEN, suppressed: true, flashcard: card }, { suppressed: false }).leechBase)
+      .toBe(LEECH_LAPSES);
+    expect(applyWordStatus({ ...SEEN, suppressed: true }, { suppressed: false }).leechBase).toBeUndefined();
+  });
+
   it('times every decision so a merge can order them', () => {
     expect(applyWordStatus(SEEN, { suppressed: false }, 500).statusAt).toBe(500);
     expect(applyWordStatus(SEEN, {}, 500).statusAt).toBeUndefined();

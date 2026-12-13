@@ -43,6 +43,7 @@ const NUMBERS = {
   lastSeen: 'l',
   rank: 'q',
   statusAt: 'a',
+  leechBase: 'e',
 } as const;
 
 const OTHERS = {

@@ -149,6 +149,11 @@ export interface WordStatistics {
   confusedWith?: Record<string, number>;
   /** Retired by the reader, or buried automatically as a leech. */
   suppressed?: boolean;
+  /**
+   * The card's lapse count when the reader last put the word back after it
+   * was buried as a leech, so `isLeech` counts only the lapses since.
+   */
+  leechBase?: number;
   /** Added deliberately, so it skips the exposure gate new words wait behind. */
   pinned?: boolean;
   /**

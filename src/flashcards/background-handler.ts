@@ -14,7 +14,7 @@ import type { FlashcardProgress, WordStatistics } from '../shared/types.js';
  * about its progress is thrown away.
  */
 function withLeechBuried(stat: WordStatistics, progress: FlashcardProgress): WordStatistics {
-  return isLeech(progress) ? applyWordStatus(stat, { suppressed: true }) : stat;
+  return isLeech(progress, stat.leechBase) ? applyWordStatus(stat, { suppressed: true }) : stat;
 }
 
 export function register(): void {
