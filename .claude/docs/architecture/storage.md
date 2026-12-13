@@ -63,7 +63,7 @@
   write removes them from storage and brings local's own record of the clear
   up to date. Each device's clock times its own words, so a skewed clock
   shifts the cut-off by the skew. A restore stamps each word it brings in
-  with `restoredAt` (short name `o`, merged as the later of the two), which
+  that predates the latest clear with `restoredAt` (short name `o`, merged as the later of the two), which
   counts as activity: words from a backup made before a clear survive it,
   on every device.
 - **Migration**: the first read or write in each context folds the legacy
