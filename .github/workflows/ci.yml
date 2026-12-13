@@ -67,7 +67,7 @@ jobs:
         run: node build-tools/dist/build-tools/fetch-ocr-assets.js
 
       - name: Build extension
-        run: NODE_OPTIONS=--max-old-space-size=8192 pnpm exec vite build
+        run: pnpm exec vite build
 
       - name: Check content script size
         run: node build-tools/dist/build-tools/check-bundle-size.js

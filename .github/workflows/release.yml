@@ -75,7 +75,7 @@ jobs:
           key: ocr-models-${{ hashFiles('build-tools/fetch-ocr-assets.ts') }}
 
       - name: Build extension
-        run: NODE_OPTIONS=--max-old-space-size=8192 pnpm build
+        run: pnpm build
 
       - name: Benchmark lookup performance
         run: pnpm bench
