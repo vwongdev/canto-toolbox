@@ -22,6 +22,7 @@ import {
   isAnswerVisible,
   isAnswerRevealable,
   renderRatingIntervals,
+  clearRatingIntervals,
   showRetiredNotice,
   hideRetiredNotice,
   showSaveNotice,
@@ -287,8 +288,15 @@ export class FlashcardManager {
     });
   }
 
-  /** Write on each rating button when it would bring this card back. */
+  /**
+   * Write on each rating button when it would bring this card back. A drill
+   * reschedules nothing, so it shows no intervals.
+   */
   private priceRatings(card: ReviewCard): void {
+    if (this.scheduled.has(card.word)) {
+      clearRatingIntervals(this.document);
+      return;
+    }
     const now = Date.now();
     const stat = this.statistics[card.word];
     renderRatingIntervals(this.document, previewSchedule(stat?.flashcard, new Date(now)), now);
@@ -357,7 +365,7 @@ export class FlashcardManager {
     // Answering another card is moving on; the offer to undo goes with it.
     this.dismissRetired();
 
-    if (rating === 'again' || rating === 'hard') {
+    if (rating === 'again') {
       this.reviewQueue.push(card);
     } else {
       this.correctCount++;

@@ -28,6 +28,7 @@ import { DEFAULT_SORT, isSortKey } from './ordering.js';
 import { applyWordStatus } from '../shared/statistics-utils.js';
 import { contextsOf } from '../shared/word-contexts.js';
 import { TransferControls } from './transfer-controls.js';
+import { markActionPopup } from './action-popup.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
 
 const CLEAR_LABEL = 'Clear Statistics';
@@ -414,6 +415,8 @@ export class StatsManager {
 }
 
 export const statsManager = new StatsManager(document, statsClient, statsStorage);
+
+void markActionPopup(document);
 
 watchSettings(settings => statsManager.applySettings(settings));
 

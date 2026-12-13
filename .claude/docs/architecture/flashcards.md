@@ -24,10 +24,12 @@
   Hovering still records every word; what it no longer
   does is spend a session slot on one. The threshold gates the *first* card a
   word is offered, so raising it never evicts a word already being reviewed.
-- "Again" re-queues a card within the session, but the scheduler hears each card
+- Only "Again" re-queues a card within the session; "Hard" is a pass, both to
+  FSRS and in the "x / y correct" summary. The scheduler hears each card
   **once per session**: a requeued answer or a "Review Again" round is a drill,
   and rating it again would have FSRS recompute stability over an interval of
-  roughly zero. "I know this" (or `K`) retires the word outright.
+  roughly zero. A drill's rating buttons show no intervals, since nothing is
+  rescheduled. "I know this" (or `K`) retires the word outright.
 - **Failed saves**: ratings and retirements go through `save`, keyed per word
   (`rating:` / `status:`). A write that fails is kept and counted in a
   `#save-notice` ("Couldn't save N changes.") with a Retry that resends each.
