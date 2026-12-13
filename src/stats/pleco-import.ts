@@ -1,6 +1,16 @@
 import type { Database } from 'sql.js';
 import type { FlashcardProgress, FlashcardRating, Statistics, WordStatistics } from '../shared/types.js';
-import { reviewCard } from '../shared/scheduler.js';
+import { DEFAULT_RETENTION, reviewCard } from '../shared/scheduler.js';
+
+/** What the reader's own cards are scheduled with, so imported ones match them. */
+export interface Scheduling {
+  /** The `desiredRetention` setting, as a fraction. */
+  retention: number;
+  /** The reader's fitted FSRS weights, if any. */
+  weights?: readonly number[] | undefined;
+}
+
+const DEFAULT_SCHEDULING: Scheduling = { retention: DEFAULT_RETENTION };
 
 /** A file that cannot be imported, with a message fit to show the reader. */
 export class PlecoImportError extends Error {
@@ -90,14 +100,17 @@ export function readPlecoCards(db: Database): PlecoCard[] {
  * keeps only the first and last review times, so the reviews between are
  * spread evenly across them.
  */
-export function plecoProgress(card: PlecoCard): FlashcardProgress | undefined {
+export function plecoProgress(
+  card: PlecoCard,
+  { retention, weights }: Scheduling = DEFAULT_SCHEDULING,
+): FlashcardProgress | undefined {
   const ratings = [...card.grades].flatMap(grade => RATINGS[grade] ?? []);
   const span = card.lastReviewed - card.firstReviewed;
 
   let progress: FlashcardProgress | undefined;
   ratings.forEach((rating, index) => {
     const at = ratings.length === 1 ? card.lastReviewed : card.firstReviewed + span * index / (ratings.length - 1);
-    progress = reviewCard(progress, rating, new Date(at));
+    progress = reviewCard(progress, rating, new Date(at), retention, weights);
   });
   return progress;
 }
@@ -112,11 +125,16 @@ function holds(statistics: Statistics, word: string): boolean {
  * pinned into the deck, except a word the reader retired here: that decision
  * is theirs, and the merge keeps it.
  */
-export function plecoStatistics(cards: PlecoCard[], existing: Statistics, now: number = Date.now()): Statistics {
+export function plecoStatistics(
+  cards: PlecoCard[],
+  existing: Statistics,
+  now: number = Date.now(),
+  scheduling: Scheduling = DEFAULT_SCHEDULING,
+): Statistics {
   const imported: Statistics = {};
 
   for (const card of cards) {
-    const flashcard = plecoProgress(card);
+    const flashcard = plecoProgress(card, scheduling);
     if (!flashcard) continue;
 
     const key = holds(existing, card.alternate) && !holds(existing, card.headword) ? card.alternate : card.headword;

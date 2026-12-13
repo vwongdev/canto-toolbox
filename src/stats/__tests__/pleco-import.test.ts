@@ -58,6 +58,13 @@ describe('plecoProgress', () => {
     expect(failed.srs!.lapses).toBe(1);
     expect(failed.srs!.due).toBeLessThan(passed.srs!.due);
   });
+
+  it('schedules by the reader\'s desired retention', () => {
+    const relaxed = plecoProgress(card({ grades: '6666' }), { retention: 0.8 })!;
+    const strict = plecoProgress(card({ grades: '6666' }), { retention: 0.95 })!;
+
+    expect(strict.srs!.due).toBeLessThan(relaxed.srs!.due);
+  });
 });
 
 describe('plecoStatistics', () => {

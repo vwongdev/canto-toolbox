@@ -3,6 +3,8 @@ import { clearReviewHistory, restoreReviewHistory } from '../shared/review-histo
 import type { ReviewHistory, Statistics } from '../shared/types';
 import { restoreBackup, type RestoreOutcome } from './backup.js';
 import { plecoStatistics, type PlecoCard } from './pleco-import.js';
+import { loadScheduleParameters } from '../shared/schedule-parameters.js';
+import { loadSettings } from '../shared/settings.js';
 
 export interface StatsStorage {
   getStatistics(): Promise<Statistics>;
@@ -42,12 +44,20 @@ export class StatsStorageClient implements StatsStorage {
   /**
    * Merged as a backup is. The cards are filed against the record inside the
    * write, so a word's form and pin follow what the record holds right then.
+   * They are scheduled with the reader's retention and fitted weights, as a
+   * review here would be: an interval set at import stays until the card is
+   * next reviewed.
    */
   async importPleco(cards: PlecoCard[]): Promise<RestoreOutcome> {
     let outcome: RestoreOutcome | undefined;
-    const clearedAt = await this.store.clearedAt();
+    const [clearedAt, settings, parameters] = await Promise.all([
+      this.store.clearedAt(),
+      loadSettings(),
+      loadScheduleParameters(),
+    ]);
+    const scheduling = { retention: settings.desiredRetention / 100, weights: parameters?.w };
     await this.store.mutate((existing) => {
-      outcome = restoreBackup(existing, plecoStatistics(cards, existing), clearedAt);
+      outcome = restoreBackup(existing, plecoStatistics(cards, existing, Date.now(), scheduling), clearedAt);
       return outcome.statistics;
     });
     return outcome!;
