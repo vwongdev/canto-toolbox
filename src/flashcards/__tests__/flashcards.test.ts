@@ -165,6 +165,30 @@ describe('FlashcardManager keyboard shortcuts', () => {
     expect(document.activeElement?.id).toBe('show-answer-btn');
   });
 
+  it('reveals the sentence on S and offers Hard once the answer shows', async () => {
+    await start();
+    expect(currentWord()).toBe('你好');
+    expect(document.querySelector('#card-front .context-sentence')).toBeNull();
+
+    await press('s');
+    expect(document.querySelector('#card-front .context-sentence')?.textContent).toBe('你好嗎');
+
+    await press(' ');
+    expect(document.activeElement?.getAttribute('data-rating')).toBe('hard');
+
+    await press(' ');
+    expect(client.updateFlashcard).toHaveBeenCalledWith('你好', 'hard', expect.any(Number));
+  });
+
+  it('offers no sentence for a word that has none', async () => {
+    await start({ getStatistics: vi.fn(async () => ({ 再见: { count: 5, firstSeen: 1, lastSeen: 2 } })) });
+
+    expect(document.getElementById('show-sentence-btn')).toBeNull();
+    await press('s');
+    await press(' ');
+    expect(document.activeElement?.getAttribute('data-rating')).toBe('good');
+  });
+
   it('marks the card busy while the answer loads', async () => {
     await start({ lookupWord: vi.fn(() => new Promise<never>(() => {})) });
     const card = document.getElementById('card')!;
@@ -533,6 +557,14 @@ describe('FlashcardManager with the reader\'s settings', () => {
   it('enrols words at the reader\'s threshold', async () => {
     await start({ minCount: 6 });
     expect(document.getElementById('empty-state')!.style.display).toBe('');
+  });
+
+  it('shows the sentence on the front when the reader asks for sentence cards', async () => {
+    await start({ sentenceOnFront: true });
+
+    const front = document.getElementById('card-front')!;
+    expect(front.querySelector('.context-sentence')?.textContent).toBe('你好嗎');
+    expect(document.getElementById('show-sentence-btn')).toBeNull();
   });
 
   it('withholds the reading on the answer when the reader hides it', async () => {

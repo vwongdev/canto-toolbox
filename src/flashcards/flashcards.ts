@@ -15,6 +15,7 @@ import {
   updateProgress,
   getCurrentWord,
   renderFront,
+  revealFrontSentence,
   renderBack,
   renderBackLoading,
   renderBackError,
@@ -113,6 +114,13 @@ export class FlashcardManager {
    * of roughly zero and rewrite a stability that was never really tested.
    */
   private readonly scheduled = new Set<string>();
+  /**
+   * Whether the reader asked for the current card's sentence before the
+   * answer. Recall prompted by the sentence is weaker evidence than recall of
+   * the word alone, so the answer then offers Hard rather than Good. FSRS
+   * hears only the rating the reader gives.
+   */
+  private sentenceHinted = false;
   /** What the last retirement took out of the session, in case it was a slip. */
   private retired: RetiredWord | undefined;
   /**
@@ -211,7 +219,17 @@ export class FlashcardManager {
     const done = this.totalCount - queued - 1;
     updateProgress(this.document, done, this.totalCount);
 
-    renderFront(this.document, card);
+    this.sentenceHinted = false;
+    renderFront(this.document, card, this.settings.sentenceOnFront);
+  }
+
+  private showSentence(): void {
+    const card = this.currentCard();
+    if (card && revealFrontSentence(this.document, card)) this.sentenceHinted = true;
+  }
+
+  private defaultRating(): FlashcardRating {
+    return this.sentenceHinted ? 'hard' : DEFAULT_RATING;
   }
 
   /** The record keeps the mix-up; this session's copy does, so its cards offer it. */
@@ -270,6 +288,11 @@ export class FlashcardManager {
     for (const [id, action] of actions) {
       this.document.getElementById(id)?.addEventListener('click', action);
     }
+
+    // The button is drawn afresh with each card, so the front listens for it.
+    this.document.getElementById(ELEMENT_IDS.cardFront)?.addEventListener('click', (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(`#${ELEMENT_IDS.showSentenceBtn}`)) this.showSentence();
+    });
   }
 
   private showAnswer(): void {
@@ -288,8 +311,9 @@ export class FlashcardManager {
     };
 
     this.withDefinition(card, definition => {
-      if (definition) renderBack(this.document, card, definition, { display: this.settings, mixups });
-      else renderBackError(this.document);
+      const defaultRating = this.defaultRating();
+      if (definition) renderBack(this.document, card, definition, { display: this.settings, mixups, defaultRating });
+      else renderBackError(this.document, defaultRating);
       this.priceRatings(card);
     });
   }
@@ -355,13 +379,20 @@ export class FlashcardManager {
     }
 
     if (isAnswerVisible(this.document)) {
-      const rating = RATING_KEYS[key] ?? (ADVANCE_KEYS.includes(key) ? DEFAULT_RATING : undefined);
+      const rating = RATING_KEYS[key] ?? (ADVANCE_KEYS.includes(key) ? this.defaultRating() : undefined);
       if (!rating) return false;
       this.rate(rating);
       return true;
     }
 
-    if (!isAnswerRevealable(this.document) || !ADVANCE_KEYS.includes(key)) return false;
+    if (!isAnswerRevealable(this.document)) return false;
+
+    if (key === 's' || key === 'S') {
+      this.showSentence();
+      return true;
+    }
+
+    if (!ADVANCE_KEYS.includes(key)) return false;
     this.showAnswer();
     return true;
   }

@@ -89,6 +89,11 @@ export const SECTIONS: readonly SectionCopy[] = [
         hint: 'How many words you should still remember when they come due. Higher means more reviews for each word.',
       },
       {
+        key: 'sentenceOnFront',
+        label: 'Show the sentence on the front of each card',
+        hint: 'Otherwise press S on a card to see the sentence you met the word in.',
+      },
+      {
         key: 'minCount',
         label: 'Look-ups before a word joins the deck',
         hint: '+ Study adds a word at once, whatever this is set to.',

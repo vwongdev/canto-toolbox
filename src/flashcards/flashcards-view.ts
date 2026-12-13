@@ -1,5 +1,6 @@
-import type { DefinitionResult, FlashcardRating } from '../shared/types.js';
+import type { ContextSighting, DefinitionResult, FlashcardRating } from '../shared/types.js';
 import { createElement, setMultilineText } from '../shared/dom-element.js';
+import { createContextList } from '../shared/context-sentence.js';
 import { createDefinitionElement } from '../shared/definition-section.js';
 import { DEFAULT_SETTINGS, type DisplaySettings } from '../shared/settings.js';
 import type { ReviewCard } from './session.js';
@@ -13,6 +14,7 @@ export const ELEMENT_IDS = {
   ratingBtns: 'rating-btns',
   card: 'card',
   showAnswerBtn: 'show-answer-btn',
+  showSentenceBtn: 'show-sentence-btn',
   reviewAgainBtn: 'review-again-btn',
   knowBtn: 'know-btn',
   resultSummary: 'result-summary',
@@ -128,14 +130,39 @@ export function isAnswerRevealable(document: Document): boolean {
   return isVisible(document, ELEMENT_IDS.showAnswerContainer);
 }
 
-export function renderFront(document: Document, card: ReviewCard): void {
+function createFrontSentence(card: ReviewCard & { context: ContextSighting }): HTMLElement {
+  const sentence = createContextList(card.word, [{ text: card.context.text }], { label: '' });
+  sentence.classList.add('card-front-sentence');
+  return sentence;
+}
+
+/**
+ * The card front: the word alone, with the sentence it was met in either shown
+ * outright, when the reader has asked for sentence cards, or one press away.
+ */
+export function renderFront(document: Document, card: ReviewCard, sentenceShown = false): void {
   const cardFront = document.getElementById(ELEMENT_IDS.cardFront);
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
 
   if (cardFront) {
+    const { context } = card;
     cardFront.replaceChildren(
       createElement({ tag: 'span', className: 'card-ask', textContent: 'What does it mean?' }),
       createElement({ className: 'card-characters', textContent: card.word, attributes: { lang: 'zh' } }),
+      ...(context === undefined ? [] : [
+        sentenceShown
+          ? createFrontSentence({ ...card, context })
+          : createElement({
+            tag: 'button',
+            id: ELEMENT_IDS.showSentenceBtn,
+            className: 'btn btn-show-sentence',
+            attributes: { type: 'button' },
+            children: [
+              'Show sentence',
+              createElement({ tag: 'kbd', className: 'key-hint', textContent: 'S' }),
+            ],
+          }),
+      ]),
     );
     cardFront.style.display = '';
   }
@@ -155,10 +182,18 @@ export function renderFront(document: Document, card: ReviewCard): void {
   document.getElementById(ELEMENT_IDS.showAnswerBtn)?.focus();
 }
 
-function finishBack(document: Document): void {
+/** Swaps the front's Show sentence button for the sentence. False if there was none to show. */
+export function revealFrontSentence(document: Document, card: ReviewCard): boolean {
+  const button = document.getElementById(ELEMENT_IDS.showSentenceBtn);
+  if (!button || card.context === undefined) return false;
+  button.replaceWith(createFrontSentence({ ...card, context: card.context }));
+  return true;
+}
+
+function finishBack(document: Document, defaultRating: FlashcardRating): void {
   document.getElementById(ELEMENT_IDS.card)?.removeAttribute('aria-busy');
   setShown(document, ELEMENT_IDS.ratingBtns, true);
-  document.querySelector<HTMLElement>(`#${ELEMENT_IDS.ratingBtns} [data-rating="good"]`)?.focus();
+  document.querySelector<HTMLElement>(`#${ELEMENT_IDS.ratingBtns} [data-rating="${defaultRating}"]`)?.focus();
 }
 
 /**
@@ -195,14 +230,14 @@ export function renderBackLoading(document: Document): void {
   setShown(document, ELEMENT_IDS.showAnswerContainer, false);
 }
 
-export function renderBackError(document: Document): void {
+export function renderBackError(document: Document, defaultRating: FlashcardRating = 'good'): void {
   const cardBack = document.getElementById(ELEMENT_IDS.cardBack);
   if (cardBack) {
     cardBack.replaceChildren(
       createElement({ className: 'flashcard-error', textContent: 'Definition not found' })
     );
   }
-  finishBack(document);
+  finishBack(document, defaultRating);
 }
 
 const MINUTE_MS = 60_000;
@@ -280,8 +315,11 @@ export function renderBack(
   {
     display = DEFAULT_SETTINGS,
     mixups,
+    defaultRating = 'good',
   }: {
     display?: DisplaySettings;
+    /** The rating focused once the answer shows, which Space and Enter give. */
+    defaultRating?: FlashcardRating;
     /** Words the reader can say they took this one for. */
     mixups?: { words: string[]; onPick: (word: string) => void };
   } = {},
@@ -303,5 +341,5 @@ export function renderBack(
     cardBack.style.display = '';
   }
   setShown(document, ELEMENT_IDS.showAnswerContainer, false);
-  finishBack(document);
+  finishBack(document, defaultRating);
 }

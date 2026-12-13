@@ -70,6 +70,9 @@ export const SETTING_SPECS = {
   // Percent of words FSRS aims for the reader to still recall when one comes
   // due. Above 95 the reviews it costs climb steeply for little gain.
   desiredRetention: integer(90, 80, 95),
+  // Off by default: the card asks for the word alone, and the sentence is a
+  // hint the reader opts into one card at a time.
+  sentenceOnFront: boolean(false),
   // Mandarin has always been the left-hand column.
   primaryLanguage: choice<PrimaryLanguage>('mandarin', ['mandarin', 'cantonese']),
   script: choice<ScriptPreference>('as-written', ['as-written', 'traditional', 'simplified']),

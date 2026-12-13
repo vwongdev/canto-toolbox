@@ -214,6 +214,16 @@ body {
   font-size: t.$text-base;
 }
 
+.btn-show-sentence {
+  @include b.size(sm);
+  @include b.subtle;
+}
+
+.card-front-sentence {
+  max-width: 100%;
+  margin-bottom: 0;
+}
+
 // The definition-container already spaces its children; extra margins here
 // stacked a second gap under Seen in and glued the sentence to the breakdown
 // when it used to sit outside that flex column.
