@@ -34,9 +34,12 @@
   Shift+arrows, caret browsing (F7), a touch long-press — ends with no
   `mouseup`, so it is looked up from `selectionchange` once the selection
   pauses (`SELECTION_LOOKUP_DELAY_MS`), and at once when Shift is released.
-  `selectionchange` is acted on only after a keydown or a touch
-  `pointerdown`; a mouse `pointerdown` turns it off, so a mouse selection
-  keeps its single lookup on `mouseup`. A selection already on screen is not
+  `selectionchange`, and the Shift release, are acted on only after a caret
+  key (arrows, Home/End, Page Up/Down) or a touch `pointerdown`. Any other
+  key turns it off, as do Ctrl/Cmd with a caret key and any key in a text
+  field or `contenteditable`: Ctrl+A or Ctrl+Shift+End would look up the
+  whole page, and a field's selection is editing. A mouse `pointerdown` turns
+  it off too, so a mouse selection keeps its single lookup on `mouseup`. A selection already on screen is not
   looked up again, so a Shift-click followed by releasing Shift costs one
   lookup. Releasing Shift with nothing selected does nothing, which leaves
   Shift-hold alone.
