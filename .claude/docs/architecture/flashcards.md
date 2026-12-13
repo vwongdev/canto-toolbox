@@ -38,6 +38,12 @@
   that as `reviewedAt` with the rating: the worker reviews as of that moment,
   and the word comes due exactly when its button said. A rating sent before
   the buttons were priced is reviewed as of its arrival.
+- **Leeches**: a card that lapses `LEECH_LAPSES` times buries its word (sets
+  `suppressed`, the same flag as retiring it). Lapses never reset, so putting a
+  buried leech back — Retired off, or Study this — records the current count
+  as `leechBase` (`applyWordStatus`), and `isLeech` then counts only the
+  lapses since: half the allowance again buries it, as Anki re-alerts a leech
+  at half its threshold. A word with no `leechBase` is judged on its full count.
 - **Failed saves**: ratings and retirements go through `save`, keyed per word
   (`rating:` / `status:`). A write that fails is kept and counted in a
   `#save-notice` ("Couldn't save N changes.") with a Retry that resends each.

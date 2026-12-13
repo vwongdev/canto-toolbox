@@ -38,7 +38,8 @@
   retirement made on one device never reached another that held the word: that
   device kept its own flags and wrote them back to sync, undoing the decision
   everywhere. A flag recorded before decisions were timed has no stamp and
-  loses to one that has; two unstamped sides go to local.
+  loses to one that has; two unstamped sides go to local. A word's
+  `leechBase` (below) travels with the same decision.
 - **Sync carries a share, deliberately.** Its quotas (8 KB an item, 100 KB and
   512 items in all, and a write rate) cannot hold a reader's record: the old
   single item passed 8 KB at a few dozen studied words, after which sync kept a

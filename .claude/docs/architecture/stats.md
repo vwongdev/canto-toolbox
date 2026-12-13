@@ -55,7 +55,13 @@
   always reports the whole retired set, because it says what pressing it would
   reveal. With the pill pressed, each retired row carries its own **Retired**
   badge beside the stage badge — retirement is not a stage, and the only other
-  sign of it was a button inside the row's own panel.
+  sign of it was a button inside the row's own panel. A word buried as a leech
+  (`isBuriedLeech`) carries a **Leech** badge instead, since it was retired for
+  being forgotten, not known.
+- The **Leeches** pill beside it narrows the list to buried leeches, whether
+  or not retired words are shown; its count is the whole leech set. A leech's
+  row opens with its character breakdown expanded, under the "Mixed up with"
+  line every row with recorded mix-ups carries.
 - The **Candidates** stage pill is where words enter the deck by hand: it holds
   every word seen too rarely to have enrolled itself, ranked by the default
   "most looked up" sort, so the ones nearest the threshold are the ones offered
