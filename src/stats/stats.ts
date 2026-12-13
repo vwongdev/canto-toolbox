@@ -25,7 +25,7 @@ import { renderActivity, renderCoverage, renderForecast, renderRetention } from 
 import { summarise } from './overview.js';
 import { bandCoverage, forecast, trueRetention } from './insights.js';
 import { DEFAULT_SORT, isSortKey } from './ordering.js';
-import { applyWordStatus } from '../shared/statistics-utils.js';
+import { applyWordStatus, isBuriedLeech } from '../shared/statistics-utils.js';
 import { contextsOf } from '../shared/word-contexts.js';
 import { TransferControls } from './transfer-controls.js';
 import { markActionPopup } from './action-popup.js';
@@ -334,9 +334,10 @@ export class StatsManager {
     const stat = this.cachedStatistics?.[word];
     const contexts = contextsOf(stat);
     const confusedWith = stat?.confusedWith;
+    const leech = stat !== undefined && isBuriedLeech(stat);
     this.client.lookupWord(word).then(
-      definition => renderDefinition(container, definition, word, contexts, this.settings, confusedWith),
-      () => renderDefinition(container, undefined, word, contexts, this.settings, confusedWith),
+      definition => renderDefinition(container, definition, word, contexts, this.settings, confusedWith, leech),
+      () => renderDefinition(container, undefined, word, contexts, this.settings, confusedWith, leech),
     );
   }
 

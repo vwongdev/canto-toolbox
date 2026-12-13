@@ -917,4 +917,17 @@ describe('StatsManager leeches', () => {
     expect(row('遺忘').querySelector('.stage-badge--retired')).toBeNull();
     expect(row('退休').querySelector('.stage-badge--retired')!.textContent).toBe('Retired');
   });
+
+  // Rescheduling a leech has already failed, so its row leads with what it is
+  // built from and what it keeps being taken for.
+  it('opens a leech with its character breakdown and mix-ups showing', async () => {
+    click('[data-status="leech"]');
+    (row('遺忘').querySelector('.stat-header') as HTMLButtonElement)
+      .dispatchEvent(new Event('click', { bubbles: true }));
+    await settle();
+
+    const breakdown = row('遺忘').querySelector('.popup-etymology-section')!;
+    expect(breakdown.classList.contains('is-collapsed')).toBe(false);
+    expect(row('遺忘').querySelector('.stat-mixups')!.textContent).toContain('遺失 ×2');
+  });
 });

@@ -481,12 +481,15 @@ export function renderDefinition(
   contexts: readonly ContextSighting[] = [],
   display: DisplaySettings = DEFAULT_SETTINGS,
   confusedWith: Readonly<Record<string, number>> = {},
+  leech = false,
 ): void {
   container.replaceChildren();
   if (Object.keys(confusedWith).length > 0) container.appendChild(createMixups(confusedWith));
 
   if (definition) {
-    container.appendChild(createDefinitionElement(word, definition, false, { display }));
+    // A leech keeps being forgotten, so what it is built from is opened up
+    // front: the parts are the hook rescheduling it never gave it.
+    container.appendChild(createDefinitionElement(word, definition, false, { display, expandEtymology: leech }));
     container.dataset.loaded = 'true';
   } else {
     container.appendChild(createElement({
