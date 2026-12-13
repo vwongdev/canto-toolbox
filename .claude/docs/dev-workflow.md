@@ -126,8 +126,7 @@ This runs `tsc --noEmit` against all source files in `src/` and `build-tools/`. 
 
 ## Testing
 
-The extension has automated coverage. See `.claude/docs/testing.md` for the full
-guide.
+See `.claude/docs/testing.md`.
 
 ```sh
 pnpm test       # Vitest unit/integration suite

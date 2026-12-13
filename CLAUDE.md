@@ -28,8 +28,6 @@ Run `pnpm build` to build the extension.
 - Run `pnpm lint` to check for lint errors before committing
 
 ## Verifying Changes
-This project has automated coverage — do not assume verification is manual.
-
 - `pnpm test` — Vitest unit/integration suite (run after every code change)
 - `pnpm test:e2e` — Playwright end-to-end against `dist/`, headless (~15s). After
   changing `src/`, rebuild first with
