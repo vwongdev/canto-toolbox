@@ -38,6 +38,7 @@ Desktop.ini
 .env
 .env.local
 .env.*.local
+.direnv/
 
 # Temporary files
 *.tmp
