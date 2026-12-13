@@ -537,3 +537,73 @@ describe('FlashcardManager in front of a distraction site', () => {
     expect(done).toHaveBeenCalledOnce();
   });
 });
+
+describe('FlashcardManager saves that fail', () => {
+  let document: Document;
+  let client: FlashcardClient;
+
+  async function start(overrides: Partial<FlashcardClient> = {}): Promise<void> {
+    client = createClient(overrides);
+    new FlashcardManager(document, client).init();
+    await flush();
+  }
+
+  async function click(id: string): Promise<void> {
+    document.getElementById(id)!.dispatchEvent(new Event('click', { bubbles: true }));
+    await flush();
+  }
+
+  async function rateGood(): Promise<void> {
+    await click('show-answer-btn');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+    await flush();
+  }
+
+  function isVisible(id: string): boolean {
+    return document.getElementById(id)!.style.display !== 'none';
+  }
+
+  beforeEach(() => {
+    document = new DOMParser().parseFromString(HTML, 'text/html');
+  });
+
+  it('says how many answers did not reach the record', async () => {
+    await start({ updateFlashcard: vi.fn(async () => { throw new Error('asleep'); }) });
+
+    await rateGood();
+    await rateGood();
+
+    expect(isVisible('save-notice')).toBe(true);
+    expect(document.getElementById('save-message')!.textContent).toBe("Couldn't save 2 changes.");
+  });
+
+  it('resends the failed answers on retry and clears the notice', async () => {
+    const updateFlashcard = vi.fn()
+      .mockRejectedValueOnce(new Error('asleep'))
+      .mockResolvedValue(undefined);
+    await start({ updateFlashcard });
+    const word = document.getElementById('card')!.dataset.currentWord;
+
+    await rateGood();
+    await click('retry-save-btn');
+
+    expect(updateFlashcard).toHaveBeenCalledTimes(2);
+    expect(updateFlashcard).toHaveBeenLastCalledWith(word, 'good');
+    expect(isVisible('save-notice')).toBe(false);
+  });
+
+  it('does not retry a retirement the reader has since undone', async () => {
+    const setWordStatus = vi.fn()
+      .mockRejectedValueOnce(new Error('asleep'))
+      .mockResolvedValue(undefined);
+    await start({ setWordStatus });
+
+    await click('know-btn');
+    expect(isVisible('save-notice')).toBe(true);
+
+    await click('undo-retire-btn');
+
+    expect(isVisible('save-notice')).toBe(false);
+    expect(setWordStatus).toHaveBeenCalledTimes(2);
+  });
+});

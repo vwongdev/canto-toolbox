@@ -18,7 +18,10 @@ export const ELEMENT_IDS = {
   resultSummary: 'result-summary',
   retiredNotice: 'retired-notice',
   retiredMessage: 'retired-message',
-  undoRetireBtn: 'undo-retire-btn'
+  undoRetireBtn: 'undo-retire-btn',
+  saveNotice: 'save-notice',
+  saveMessage: 'save-message',
+  retrySaveBtn: 'retry-save-btn'
 } as const;
 
 /** Every control that leaves the deck for the statistics page. */
@@ -75,6 +78,20 @@ export function showRetiredNotice(document: Document, word: string): void {
 
 export function hideRetiredNotice(document: Document): void {
   setShown(document, ELEMENT_IDS.retiredNotice, false);
+}
+
+/**
+ * A write that never reached the record leaves the card due as if it had never
+ * been answered, so it is said out loud and offered again.
+ */
+export function showSaveNotice(document: Document, count: number): void {
+  const message = document.getElementById(ELEMENT_IDS.saveMessage);
+  if (message) message.textContent = `Couldn't save ${count} ${count === 1 ? 'change' : 'changes'}.`;
+  setShown(document, ELEMENT_IDS.saveNotice, true);
+}
+
+export function hideSaveNotice(document: Document): void {
+  setShown(document, ELEMENT_IDS.saveNotice, false);
 }
 
 export function updateProgress(document: Document, done: number, total: number): void {
