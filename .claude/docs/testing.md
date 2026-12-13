@@ -17,31 +17,14 @@ with a directive on the first line:
 
 ## Running Tests
 
-```sh
-pnpm test            # vitest run (single pass, no watch)
-pnpm test:coverage   # vitest run --coverage (v8)
-pnpm test:e2e        # playwright test, headless (requires a built extension in dist/)
-```
-
 Under Claude Code (`CLAUDECODE` set), Vitest hides console output and slow-test
 lines. To see a test's logs while debugging, run
 `pnpm test -- --silent=false <file>`.
 
 The unit suite gates every commit through the `pre-commit` hook (see
-`dev-workflow.md`). CI runs two jobs, sharing their pnpm, Node and install steps through
-`.github/actions/setup`:
+`dev-workflow.md`). CI runs both suites (`.github/workflows/ci.yml`).
 
-- `check` — `lint → typecheck → test`, plus non-blocking `test:coverage`
-- `e2e` — builds the dictionaries and runs the lookup benchmark (failing on a
-  p99 regression), builds the extension, checks the content script's size
-  budget, then runs `test:e2e` under `xvfb`
-
-## Conventions
-
-- Test files live in a `__tests__/` directory next to their source, named
-  `*.test.ts` (e.g. `src/dictionary/__tests__/dictionary.test.ts`).
-- Use `describe` blocks grouped by exported function name.
-- Assert behavior, not implementation details.
+Test files live in a `__tests__/` directory beside their source.
 
 ## Mocking Generated Data
 
@@ -55,18 +38,7 @@ Tests therefore stub `globalThis.fetch` and branch on the requested URL, rather
 than `vi.mock`-ing a JSON module. Mandarin and Cantonese fixtures use the
 compact `rows`+`index` shape (`CompactDictionary`); etymology and frequency
 stay keyed maps. See
-`src/dictionary/__tests__/dictionary.test.ts` for the canonical pattern:
-
-```typescript
-vi.stubGlobal('fetch', vi.fn((url: string) => {
-  let data;
-  if (url.includes('mandarin')) data = mockMandarin;
-  else if (url.includes('cantonese')) data = mockCantonese;
-  else if (url.includes('etymology')) data = mockEtymology;
-  else if (url.includes('frequency')) data = mockFrequency;
-  return Promise.resolve({ json: () => Promise.resolve(data) });
-}));
-```
+`src/dictionary/__tests__/dictionary.test.ts` for the pattern.
 
 All four files must be stubbed — `initDictionaries()` awaits every fetch, so
 omitting one hangs the load. Use subsets of real dictionary entries as fixture
@@ -148,20 +120,3 @@ from the text asserted, and asserts both the popup and the statistics entry
 for a hovered overlay character. Its video cases record their own source
 through `MediaRecorder`, so no video file or ffmpeg is needed; keep that
 recording short, since four parallel workers doing it is real wall-clock load.
-
-## Manual Verification
-
-Automated coverage is the primary signal; manual verification is an optional
-sanity check for UI-heavy changes:
-
-1. Run `pnpm build`
-2. Load the unpacked `dist/` directory in Chrome (`chrome://extensions` →
-   Developer mode → Load unpacked)
-3. Navigate to a page with Chinese text
-4. Hover over Chinese characters — popup should appear with Mandarin and
-   Cantonese definitions
-5. Hover an image holding Chinese — a badge appears in its corner; clicking it
-   should lay dotted underlines over the text, which then hovers like any other
-6. Open the Stats page via the extension popup to verify statistics tracking
-
-See `.claude/docs/dev-workflow.md` for full build and loading instructions.

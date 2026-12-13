@@ -28,26 +28,13 @@ git submodule update --init --recursive
 
 ## Build
 
-The build is a five-stage pipeline:
+The build is a four-stage pipeline:
 
 ```
 build:scripts → build:dict → build:ocr → vite build
 ```
 
-### Full build
-
-```sh
-pnpm build
-```
-
-This runs:
-1. `tsc -p build-tools/tsconfig.json` — compiles build-tool scripts to `build-tools/dist/`
-2. `node build-tools/dist/build-tools/build-dictionaries.js` — processes raw dictionary submodule data into `public/data/{mandarin,cantonese,etymology,frequency}.json`
-3. `node build-tools/dist/build-tools/fetch-ocr-assets.js` — downloads the pinned PP-OCRv6 tiny model and copies the ONNX runtime into `public/ocr/`
-4. `vite build` — bundles the extension into `dist/`
-
-Output goes to `dist/`. This directory is the unpacked Chrome extension, about
-46 MB — 27 MB of dictionaries and 20 MB of OCR assets.
+`pnpm build` runs all four; output goes to `dist/`, the unpacked extension.
 
 ### Incremental builds
 
@@ -85,58 +72,7 @@ checkout's output, so a branch that changes `build-tools/` must regenerate
 what it changes — `pnpm build:dict` also needs the submodules
 (`git submodule update --init --recursive`).
 
-### Clean
-
-```sh
-pnpm clean
-```
-
-Removes `dist/`, the generated JSON in `public/data/`, `public/ocr/`, and
-`build-tools/dist/`.
-
-## Loading the Extension in Chrome
-
-1. Run `pnpm build`
-2. Open Chrome → `chrome://extensions`
-3. Enable **Developer mode** (top right toggle)
-4. Click **Load unpacked** → select the `dist/` directory
-5. The extension is now active — hover over Chinese text on any webpage to test
-
-After code changes, rebuild and click the **reload** button on the extension card in `chrome://extensions`.
-
-## Linting
-
-```sh
-pnpm lint
-```
-
-Runs ESLint (flat config in `eslint.config.js`, `typescript-eslint`) across
-`src/` and `build-tools/`. Use `_`-prefixed parameter names to suppress
-unused-arg warnings (e.g. `_event`).
-
-## Type Checking
-
-Run type checking without a full build:
-
-```sh
-pnpm typecheck
-```
-
-This runs `tsc --noEmit` against all source files in `src/` and `build-tools/`. Use this to verify changes quickly before committing — it's much faster than `pnpm build`.
-
-## Testing
-
-See `.claude/docs/testing.md`.
-
-```sh
-pnpm test       # Vitest unit/integration suite
-pnpm test:e2e   # Playwright end-to-end (build the extension first)
-```
-
-Unit tests live in `__tests__/` directories beside their source. E2E specs are
-in `e2e/`. CI runs both. Manual verification in Chrome is an optional sanity
-check for UI-heavy changes (load the unpacked `dist/`, hover Chinese text, open
-the Stats page).
+## Playwright
 
 Playwright's Chromium lives in `~/.cache/ms-playwright`. A `postinstall` script
 fetches the build matching the installed Playwright on every `pnpm install`
@@ -158,21 +94,9 @@ Husky installs two hooks (via the `prepare` script):
 
 ## Dependency Updates
 
-[Renovate](https://docs.renovatebot.com/) raises the update PRs, configured by
-`renovate.json` in the repo root. It covers four sources:
-
-- **npm** (`package.json` + `pnpm-lock.yaml`) — minor and patch devDependency
-  bumps arrive grouped, majors and runtime dependencies one PR each. A weekly
-  lock-file refresh picks up transitive updates nothing declares.
-- **GitHub Actions** — the pinned action versions in `.github/workflows/`, as
-  one grouped `ci(build)` PR.
-- **Nix** (`flake.lock`) — the `nixpkgs` and `flake-utils` inputs, so the dev
-  shell's Node does not drift from CI's.
-- **Git submodules** — the three dictionary sources, monthly. This is a *data*
-  update, not a dependency bump: the PR changes nothing in `src/`, and what it
-  actually alters is the generated JSON, so the CI e2e job building the
-  dictionaries is the only thing that checks it.
-
+[Renovate](https://docs.renovatebot.com/) raises the update PRs (`renovate.json`).
+Git submodule PRs are a *data* update: they change nothing in `src/`, only the
+generated JSON, so the CI e2e job building the dictionaries is the only check.
 Renovate commits are shaped to pass `commit-msg`, since a squash merge keeps
 the message: `chore(build):` for npm and Nix, `ci(build):` for Actions,
 `chore(dict):` for the submodules. Renovate's own commits never run the husky

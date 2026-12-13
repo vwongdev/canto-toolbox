@@ -10,7 +10,10 @@
   The package also exposes an HSK helper, but it *estimates* a level from
   character difficulty for words off the official list, so it is not used.
 
-Processed at build time into unified JSON under `public/data/`. Mandarin and
+Processed at build time into unified JSON under `public/data/`, with sorted
+keys so repeated builds are byte-identical. `public/data/radicals.json` is
+checked in but read by nothing — a character's radical comes from
+`etymology.json` — and still ships, since Vite copies all of `public/`. Mandarin and
 Cantonese entries are stored once and indexed under **both** the simplified
 and the traditional form, so a lookup finds a word whichever script the page
 is written in.

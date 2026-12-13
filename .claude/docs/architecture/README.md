@@ -8,7 +8,7 @@ the area you are changing.
 | --- | --- |
 | Hover popup, Shift/Escape, Study/Known | [content-script.md](content-script.md) |
 | Unknown-word marks, coverage chip | [page-coverage.md](page-coverage.md) |
-| A message type or handler | [background.md](background.md), [data-flow.md](data-flow.md) |
+| A message type or handler | [background.md](background.md) |
 | Lookup, segmentation, enrichment, search | [dictionary.md](dictionary.md) |
 | Image or video OCR | [ocr.md](ocr.md), [ocr-model.md](ocr-model.md) |
 | Stats list, insights, backup, export, word search | [stats.md](stats.md) |
@@ -17,10 +17,7 @@ the area you are changing.
 | A new setting | [settings.md](settings.md) |
 | Anything written to `chrome.storage` | [storage.md](storage.md) |
 | A permission or the manifest | [permissions.md](permissions.md) |
-| A dependency | [dependencies.md](dependencies.md) |
 | Dictionary source data | [dictionary-sources.md](dictionary-sources.md) |
-| Finding where a function lives | [key-classes.md](key-classes.md) |
-| Where a file belongs in the tree | [structure.md](structure.md) |
 
 ## Architecture Flow
 

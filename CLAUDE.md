@@ -14,9 +14,6 @@ A new git worktree has no `node_modules` or generated assets. Run
 generated dictionaries and OCR assets from the main checkout, so no
 submodules or network are needed.
 
-## Package Manager
-Always use `pnpm`. Never use `npm` or `yarn`.
-
 ## Building
 Run `pnpm build` to build the extension.
 

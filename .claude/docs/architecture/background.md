@@ -17,30 +17,14 @@
   request fields and its success-response fields. `BackgroundMessage`,
   `BackgroundResponse` and `ResponseFor` are derived from it, so `request()`
   and `registerHandlers()` are typed for the new message with no other edit.
-- **popup**: handles `lookup_word`, `track_word` and `mark_known` (the paths
-  that write new statistics). Lookups are forwarded as `dict_lookup` to the
-  offscreen document that holds the parsed maps. A lookup sent `withStatus` —
-  only the popup's — also reads the record, in parallel with the dictionary
-  hop, and replies with the matched word's `status` and the words it was
-  mixed up with (`confusedWith`), with lookalikes the reader has met moved to
-  the front — the dictionary cannot see the record; the stats and flashcard
-  pages already hold the record, so theirs skip the read. A failed read costs
-  the reply its status, not its definition. A tracked word also records what the
-  dictionary knows about it — its corpus rank — since the pages that build
-  sessions cannot look it up. `segment_text` splits page text into words
-  through `dict_segment` and returns whether the reader knows each one (see
-  [page-coverage.md](page-coverage.md)).
-- **stats**: handles `get_statistics` (reads merged sync+local statistics),
-  `get_review_log` (reads the per-day review log) and `search_words`
-  (forwarded as `dict_search`; the page sends the record's words with the
-  query, so the worker reads no record per keystroke).
-- **flashcards**: handles `update_flashcard` (advances the word's FSRS
-  state, buries a word once its lapses reach `LEECH_LAPSES`, and adds one to
-  today's count in the review log),
-  `record_confusion` (tallies a mix-up on both words, where the record holds
-  them), `find_confusables` (forwarded as `dict_confusables`: pairs the deck's
-  lookalike words, which the page cannot do without the dictionary) and
-  `set_word_status` (retire or pin a word, keeping its progress).
+- Lookups, segmentation, search and confusables are forwarded to the
+  offscreen document, which holds the parsed maps. The worker adds what only
+  the record knows: a `withStatus` lookup (the popup's alone — the pages
+  already hold the record) reads the word's `status` and `confusedWith` in
+  parallel with the dictionary hop, and a failed read costs the reply its
+  status, not its definition. A tracked word records its corpus rank, since
+  the pages that build sessions cannot look it up. `search_words` carries the
+  record's words from the page, so the worker reads no record per keystroke.
 - Message passing is plain functions, not a class. The typed send helper is
   `request()` in `src/shared/message-manager.ts`, which resolves with the
   success response or rejects with its error; each feature has a thin
