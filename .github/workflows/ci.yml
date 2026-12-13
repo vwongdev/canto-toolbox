@@ -23,11 +23,7 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
-      - name: Test
-        run: pnpm test
-
-      - name: Coverage (non-blocking)
-        continue-on-error: true
+      - name: Test with coverage
         run: pnpm test:coverage
 
   e2e:
