@@ -2,7 +2,8 @@
 
 - **What they are**: the reader's preferences — session size, new cards per
   session, the enrolment threshold, the recall rate FSRS aims for
-  (`desiredRetention`, percent, 80–95), which reading leads, which script the
+  (`desiredRetention`, percent, 80–95), whether card fronts show the
+  sentence outright (`sentenceOnFront`), which reading leads, which script the
   headword is drawn in, whether romanisation waits for a press, and whether
   unknown words are marked on the page, and which sites wait behind a review
   (`distraction-gate.md`). Every default reproduces what the

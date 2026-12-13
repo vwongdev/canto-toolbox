@@ -63,6 +63,11 @@
 - **What un-retires a word**: only a decision — Known pressed again, **+
   Study**, or the stats and flashcard pages' own controls. A dwell is a
   sighting, so it never undoes a Known pressed a moment earlier.
+- **A dwell on a word in review brings it forward**: when the word's card is
+  in FSRS's Review state and not yet due, the write sets its `due` to now
+  (`pullForward`, in `popup-storage.ts`). No rating reaches FSRS — a hover is
+  not a graded answer — so the next session's answer reschedules it. Learning
+  and Relearning cards are left alone; they come due within days anyway.
 - **Following a component**: a chip in the character breakdown whose glyph the
   dictionaries hold an entry for is a button, and pressing it puts that entry
   in the popup with a back control to the word it came from. The trail is the

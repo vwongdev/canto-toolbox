@@ -18,7 +18,11 @@
   than the session drops the cards the reader still remembers, then tops the session up with cards not yet introduced —
   ordered by corpus rank, so the commonest word met is taught first — capped at
   the reader's new-card limit within their session size (`SessionLimits`,
-  from settings). Retired words are skipped. With nothing due, the empty
+  from settings). Retired words are skipped. A card brought forward by a
+  lookup while reading (`isPulledForward`: its `due` is earlier than
+  `lastReviewed + scheduledDays`, which only `pullForward` produces) is
+  ordered as if its retrievability were 0, so it leads the backlog rather
+  than trailing it as a card the curve still rates as remembered. With nothing due, the empty
   screen reports when the next review lands.
 - A word joins the deck only once `isEnrolled` says so — pressed **+ Study**, or
   met as many times as the reader's threshold (`MIN_COUNT` by default).
@@ -60,3 +64,10 @@
   taken in turn by the card's review count, so the answer shows a different
   sentence each session rather than the same one every time, with a link to
   its page.
+- **Sentence hint on the front**: a card with a sentence shows **Show
+  sentence** (`S`) under the word, which swaps in the sentence with the word
+  highlighted. Once used, the answer focuses Hard, and Space/Enter rate Hard,
+  so prompted recall is not scored as unprompted by default; the reader can
+  still press any rating, and FSRS hears only that rating. With
+  `sentenceOnFront` on, every front shows its sentence outright and the
+  default stays Good: that is the reader's card format, not a hint.
