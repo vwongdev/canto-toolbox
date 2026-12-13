@@ -29,8 +29,8 @@
     A streak survives until the end of a day not yet studied.
   - **Retention** — true retention over `RETENTION_DAYS` (30) from the review
     history (`get_review_history`): the share of reviews of cards reviewed
-    before that were not rated Again, beside `TARGET_RETENTION` (FSRS's
-    default 0.9). First reviews are left out; an empty history is reported
+    before that were not rated Again, beside the reader's
+    `desiredRetention` setting, redrawn when it changes. First reviews are left out; an empty history is reported
     as such, since reviews before it existed were never kept.
   - **Known by frequency** — known words per band against `BAND_SIZES`.
     *Known* means the word's card is familiar or mastered, or the reader
