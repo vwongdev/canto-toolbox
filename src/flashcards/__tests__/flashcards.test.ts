@@ -235,6 +235,7 @@ describe('FlashcardManager keyboard shortcuts', () => {
     expect(
       document.getElementById('rating-btns')!.querySelectorAll('.btn-interval')
     ).toHaveLength(0);
+    expect(document.querySelector('[data-rating="good"]')!.hasAttribute('aria-label')).toBe(false);
   });
 
   it('shows the sentence the word was met in on the answer', async () => {
