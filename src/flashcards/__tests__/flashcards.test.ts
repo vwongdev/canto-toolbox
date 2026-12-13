@@ -143,6 +143,37 @@ describe('FlashcardManager keyboard shortcuts', () => {
     ).toHaveLength(4);
   });
 
+  // Show Answer and the rating buttons hide once used, so without this focus
+  // falls to the page and a keyboard user starts from the top every card.
+  it('moves focus to Good on reveal and back to Show Answer on the next card', async () => {
+    await start();
+
+    await press(' ');
+    expect(document.activeElement?.getAttribute('data-rating')).toBe('good');
+
+    await press('3');
+    expect(document.activeElement?.id).toBe('show-answer-btn');
+  });
+
+  it('marks the card busy while the answer loads', async () => {
+    await start({ lookupWord: vi.fn(() => new Promise<never>(() => {})) });
+    const card = document.getElementById('card')!;
+    expect(card.getAttribute('aria-live')).toBe('polite');
+
+    await press(' ');
+
+    expect(card.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('says each rating interval in words for a screen reader', async () => {
+    await start();
+    await press(' ');
+
+    const label = document.querySelector('[data-rating="good"]')!.getAttribute('aria-label');
+    expect(label).toMatch(/^Good, next review in \d+ (minute|hour|day|month)s?$/);
+    expect(document.getElementById('card')!.hasAttribute('aria-busy')).toBe(false);
+  });
+
   it('does not rate before the answer is revealed', async () => {
     await start();
 
@@ -204,6 +235,7 @@ describe('FlashcardManager keyboard shortcuts', () => {
     expect(
       document.getElementById('rating-btns')!.querySelectorAll('.btn-interval')
     ).toHaveLength(0);
+    expect(document.querySelector('[data-rating="good"]')!.hasAttribute('aria-label')).toBe(false);
   });
 
   it('shows the sentence the word was met in on the answer', async () => {
