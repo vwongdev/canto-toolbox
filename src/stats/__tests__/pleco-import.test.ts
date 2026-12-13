@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import initSqlJs from 'sql.js';
-import { PlecoImportError, plecoProgress, plecoStatistics, readPlecoCards, type PlecoCard } from '../pleco-import.js';
+import type { DefinitionResult } from '../../shared/types.js';
+import {
+  PlecoImportError, inScript, plecoProgress, plecoStatistics, readPlecoCards, type PlecoCard,
+} from '../pleco-import.js';
 import { plecoBackup } from './pleco-fixture.js';
 
 const DAY = 86_400_000;
@@ -98,5 +101,27 @@ describe('plecoStatistics', () => {
     const imported = plecoStatistics([later, card()], {});
 
     expect(imported['白天']!.flashcard!.reviews).toBe(1);
+  });
+});
+
+describe('inScript', () => {
+  const love = card({ headword: '爱', alternate: '愛' });
+  const lookup = async (): Promise<DefinitionResult> => ({
+    word: '爱',
+    mandarin: { entries: [{ traditional: '愛', simplified: '爱' } as DefinitionResult['mandarin']['entries'][number]] },
+    cantonese: { entries: [] },
+  });
+
+  it('leads with the traditional form when the reader chose traditional', async () => {
+    const [scripted] = await inScript([love], 'traditional', lookup);
+    expect(scripted).toMatchObject({ headword: '愛', alternate: '爱' });
+  });
+
+  it('keeps Pleco order for the script it already leads with', async () => {
+    expect(await inScript([love], 'simplified', lookup)).toEqual([love]);
+  });
+
+  it('keeps Pleco order for a card the dictionary cannot place', async () => {
+    expect(await inScript([love], 'traditional', async () => undefined)).toEqual([love]);
   });
 });

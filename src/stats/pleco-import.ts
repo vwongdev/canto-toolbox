@@ -1,5 +1,8 @@
 import type { Database } from 'sql.js';
-import type { FlashcardProgress, FlashcardRating, Statistics, WordStatistics } from '../shared/types.js';
+import type {
+  DefinitionResult, FlashcardProgress, FlashcardRating, Statistics, WordStatistics,
+} from '../shared/types.js';
+import type { ScriptPreference } from '../shared/settings.js';
 import { DEFAULT_RETENTION, reviewCard } from '../shared/scheduler.js';
 
 /** What the reader's own cards are scheduled with, so imported ones match them. */
@@ -113,6 +116,29 @@ export function plecoProgress(
     progress = reviewCard(progress, rating, new Date(at), retention, weights);
   });
   return progress;
+}
+
+/**
+ * The cards led by the reader's chosen script. Pleco does not record which of
+ * a card's two forms is traditional, so the dictionary is asked; a card it
+ * cannot place keeps Pleco's order.
+ */
+export async function inScript(
+  cards: PlecoCard[],
+  script: ScriptPreference,
+  lookup: (word: string) => Promise<DefinitionResult | undefined>,
+): Promise<PlecoCard[]> {
+  if (script === 'as-written') return cards;
+  return Promise.all(cards.map(async (card) => {
+    if (card.headword === card.alternate) return card;
+    const definition = await lookup(card.headword).catch(() => undefined);
+    const entry = [...definition?.mandarin.entries ?? [], ...definition?.cantonese.entries ?? []].find(e =>
+      (e.traditional === card.headword && e.simplified === card.alternate)
+      || (e.traditional === card.alternate && e.simplified === card.headword));
+    return entry && entry[script] === card.alternate
+      ? { ...card, headword: card.alternate, alternate: card.headword }
+      : card;
+  }));
 }
 
 function holds(statistics: Statistics, word: string): boolean {

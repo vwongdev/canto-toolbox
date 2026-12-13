@@ -191,7 +191,7 @@ export class TransferControls {
         this.setStatus('This Pleco backup has no reviewed cards to import.');
         return;
       }
-      this.reportImport(await this.storage.importPleco(cards));
+      this.reportImport(await this.storage.importPleco(cards, word => this.lookup(word)));
     } catch (error) {
       if (!(error instanceof PlecoImportError)) console.error('[Stats] Pleco import failed:', error);
       this.setStatus(
