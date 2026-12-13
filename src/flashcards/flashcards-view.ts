@@ -249,6 +249,13 @@ export function renderRatingIntervals(
   });
 }
 
+/** Strip the intervals for a drill, which the scheduler will not hear. */
+export function clearRatingIntervals(document: Document): void {
+  document.getElementById(ELEMENT_IDS.ratingBtns)
+    ?.querySelectorAll('.btn-interval')
+    .forEach(interval => interval.remove());
+}
+
 export function renderBack(
   document: Document,
   card: ReviewCard,

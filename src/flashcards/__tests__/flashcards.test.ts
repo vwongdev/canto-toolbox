@@ -209,6 +209,34 @@ describe('FlashcardManager keyboard shortcuts', () => {
     expect(document.getElementById('result-summary')!.textContent).toBe('2 / 2 correct');
   });
 
+  it('moves on from a card rated Hard and counts it correct', async () => {
+    await start();
+
+    await press(' ');
+    await press('2');
+    await press(' ');
+    await press('3');
+
+    expect(isVisible('finished')).toBe(true);
+    expect(document.getElementById('result-summary')!.textContent).toBe('2 / 2 correct');
+  });
+
+  // A requeued card is a drill the scheduler will not hear, so quoting an
+  // interval on its buttons would promise a reschedule that never happens.
+  it('shows no intervals on a requeued card', async () => {
+    await start();
+
+    await press(' ');
+    await press('1');
+    await press(' ');
+    await press('3');
+    await press(' ');
+
+    expect(
+      document.getElementById('rating-btns')!.querySelectorAll('.btn-interval')
+    ).toHaveLength(0);
+  });
+
   it('shows the sentence the word was met in on the answer', async () => {
     await start();
     await press(' ');

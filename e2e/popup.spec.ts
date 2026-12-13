@@ -112,3 +112,22 @@ test('moving the mouse away hides the popup', async () => {
 
   await page.close();
 });
+
+test('the popup fits a window narrower than its usual width', async () => {
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 340, height: 700 });
+  await page.goto(baseUrl);
+
+  const box = (await page.locator('#zh').boundingBox())!;
+  await page.mouse.move(box.x + 8, box.y + box.height / 2);
+  await page.mouse.move(box.x + 12, box.y + box.height / 2);
+  const popup = page.locator('#chinese-hover-popup');
+  await expect(popup).toBeVisible({ timeout: 15000 });
+
+  const viewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
+  const popupBox = (await popup.boundingBox())!;
+  expect(popupBox.x).toBeGreaterThanOrEqual(0);
+  expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(viewportWidth);
+
+  await page.close();
+});
