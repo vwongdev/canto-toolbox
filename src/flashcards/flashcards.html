@@ -65,6 +65,13 @@
     </div>
   </div>
 
+  <!-- Outside the screens, so a save that fails on the last card still shows
+       over the finished one. -->
+  <div id="save-notice" class="save-notice" role="status" style="display: none;">
+    <span id="save-message"></span>
+    <button id="retry-save-btn" class="retired-undo" type="button">Retry</button>
+  </div>
+
   <script type="module" src="./flashcards.ts"></script>
 </body>
 </html>

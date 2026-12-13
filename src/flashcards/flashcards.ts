@@ -25,6 +25,8 @@ import {
   clearRatingIntervals,
   showRetiredNotice,
   hideRetiredNotice,
+  showSaveNotice,
+  hideSaveNotice,
   STATS_LINK_SELECTOR
 } from './flashcards-view.js';
 import { previewSchedule } from '../shared/scheduler.js';
@@ -61,6 +63,8 @@ interface RetiredWord {
   session: ReviewCard[];
   totalCount: number;
 }
+
+type Write = () => Promise<void>;
 
 function fisherYatesShuffle<T>(arr: T[]): T[] {
   const result = [...arr];
@@ -111,6 +115,14 @@ export class FlashcardManager {
   private readonly scheduled = new Set<string>();
   /** What the last retirement took out of the session, in case it was a slip. */
   private retired: RetiredWord | undefined;
+  /**
+   * The latest write for each rating or status, kept until it lands. A later
+   * write to the same key supersedes an earlier one, so undoing a retirement
+   * whose save failed does not leave the failed retirement to be retried.
+   */
+  private readonly writes = new Map<string, Write>();
+  /** Writes that failed, by key, waiting for the reader to retry them. */
+  private readonly unsaved = new Map<string, Write>();
   private settings: Settings = DEFAULT_SETTINGS;
 
   /** Called whenever the reader is through: a finished session or nothing to review. */
@@ -246,6 +258,7 @@ export class FlashcardManager {
       [ELEMENT_IDS.reviewAgainBtn, () => this.restartSession()],
       [ELEMENT_IDS.knowBtn, () => this.retireCurrentWord()],
       [ELEMENT_IDS.undoRetireBtn, () => this.undoRetire()],
+      [ELEMENT_IDS.retrySaveBtn, () => this.retryUnsaved()],
     ];
 
     for (const [id, action] of actions) {
@@ -360,10 +373,41 @@ export class FlashcardManager {
 
     if (!this.scheduled.has(card.word)) {
       this.scheduled.add(card.word);
-      void this.client.updateFlashcard(card.word, rating).catch(() => {});
+      this.save(`rating:${card.word}`, () => this.client.updateFlashcard(card.word, rating));
     }
 
     this.showNextCard();
+  }
+
+  /**
+   * A sleeping service worker or a failed storage write would otherwise lose
+   * the answer without a sign, and the card would come back due as if never
+   * reviewed.
+   */
+  private save(key: string, write: Write): void {
+    this.writes.set(key, write);
+    this.unsaved.delete(key);
+    this.updateSaveNotice();
+
+    void write().then(
+      () => {
+        if (this.writes.get(key) === write) this.writes.delete(key);
+      },
+      () => {
+        if (this.writes.get(key) !== write) return;
+        this.unsaved.set(key, write);
+        this.updateSaveNotice();
+      },
+    );
+  }
+
+  private retryUnsaved(): void {
+    for (const [key, write] of [...this.unsaved]) this.save(key, write);
+  }
+
+  private updateSaveNotice(): void {
+    if (this.unsaved.size > 0) showSaveNotice(this.document, this.unsaved.size);
+    else hideSaveNotice(this.document);
   }
 
   /**
@@ -382,7 +426,7 @@ export class FlashcardManager {
     if (!card) return;
 
     this.dismissRetired();
-    void this.client.setWordStatus(card.word, { suppressed: true }).catch(() => {});
+    this.save(`status:${card.word}`, () => this.client.setWordStatus(card.word, { suppressed: true }));
 
     // Its requeued appearances are owed no answer either, and a retired word must not
     // come back through the restart the finished screen offers.
@@ -412,7 +456,7 @@ export class FlashcardManager {
 
     this.retired = undefined;
     hideRetiredNotice(this.document);
-    void this.client.setWordStatus(retired.word, { suppressed: false }).catch(() => {});
+    this.save(`status:${retired.word}`, () => this.client.setWordStatus(retired.word, { suppressed: false }));
 
     // Retiring moved the session on, so whatever it moved on to is owed its
     // turn back once the retired card has had the one it lost.
