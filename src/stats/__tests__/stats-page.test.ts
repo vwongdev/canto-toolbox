@@ -52,6 +52,7 @@ function createClient(): StatsClient {
     getStatistics: vi.fn(async () => STATISTICS),
     getReviewLog: vi.fn(async () => ({})),
     getReviewHistory: vi.fn(async () => []),
+    optimiseSchedule: vi.fn(),
     lookupWord: vi.fn(() => new Promise<DefinitionResult>(() => {})),
     setWordStatus: vi.fn(async () => {}),
     searchWords: vi.fn(async () => []),
@@ -782,6 +783,30 @@ describe('StatsManager insights', () => {
     manager.applySettings({ ...DEFAULT_SETTINGS, desiredRetention: 85 });
 
     expect(page.querySelectorAll('#retention-body .meter-value')[1]!.textContent).toBe('85%');
+  });
+
+  it('offers no fit until the history holds enough repeat reviews', async () => {
+    const page = await load();
+
+    expect(page.querySelector('.schedule-fit-optimise')).toBeNull();
+    expect(page.getElementById('schedule-fit')!.textContent).toContain('You have 0.');
+  });
+
+  it('says when a fit was not kept because it predicted no better', async () => {
+    // 100 words, each first met then reviewed four times a few days apart.
+    const history: ReviewHistory = [];
+    for (let w = 0; w < 100; w++) {
+      history.push([`字${w}`, w, 3, -1, 0]);
+      for (let r = 1; r <= 4; r++) history.push([`字${w}`, w + r * 3 * 1440, 3, 3, 2]);
+    }
+    const optimiseSchedule = vi.fn(async () => ({ reviews: 400, logLossBefore: 0.3, logLossAfter: 0.31, applied: false }));
+    const page = await load({ ...createClient(), getReviewHistory: vi.fn(async () => history), optimiseSchedule });
+
+    page.querySelector<HTMLButtonElement>('.schedule-fit-optimise')!.click();
+    await settle();
+
+    expect(optimiseSchedule).toHaveBeenCalledOnce();
+    expect(page.getElementById('schedule-fit')!.textContent).toContain('the current schedule was kept');
   });
 
   it('keeps the rest of the page when the log fails to load', async () => {

@@ -21,7 +21,9 @@ import {
   type ListView,
   type StatsElements
 } from './stats-view.js';
-import { renderActivity, renderCoverage, renderForecast, renderRetention } from './insights-view.js';
+import { renderActivity, renderCoverage, renderForecast, renderRetention, renderScheduleFit, type ScheduleFitView } from './insights-view.js';
+import { countFittable, reviewsByCard } from './schedule-fit.js';
+import { clearScheduleParameters, watchScheduleParameters, type ScheduleParameters } from '../shared/schedule-parameters.js';
 import { summarise } from './overview.js';
 import { bandCoverage, forecast, trueRetention, type Retention } from './insights.js';
 import { DEFAULT_SORT, isSortKey } from './ordering.js';
@@ -51,6 +53,7 @@ export class StatsManager {
   private settings: Settings = DEFAULT_SETTINGS;
   /** `null` once the review history has failed to load; `undefined` while it loads. */
   private retention: Retention | null | undefined;
+  private scheduleFit: ScheduleFitView = { fittable: undefined, parameters: undefined, running: false };
   private searchHits: SearchHit[] = [];
   /** Counts searches sent, so a slow reply to an older query cannot overwrite a newer one. */
   private searchSeq = 0;
@@ -162,8 +165,35 @@ export class StatsManager {
   /** Fetched on its own for the same reason as the log. */
   private loadReviewHistory(): void {
     this.client.getReviewHistory().then(
-      history => { this.retention = trueRetention(history); this.drawRetention(); },
+      history => {
+        this.retention = trueRetention(history);
+        this.drawRetention();
+        this.updateScheduleFit({ fittable: countFittable(reviewsByCard(history)) });
+      },
       () => { this.retention = null; this.drawRetention(); },
+    );
+  }
+
+  /** The fitted weights, from this page or another device. */
+  applyScheduleParameters(parameters: ScheduleParameters | undefined): void {
+    this.updateScheduleFit({ parameters });
+  }
+
+  private updateScheduleFit(change: Partial<ScheduleFitView>): void {
+    this.scheduleFit = { ...this.scheduleFit, ...change };
+    renderScheduleFit(this.document, this.scheduleFit, {
+      onOptimise: () => this.optimiseSchedule(),
+      onReset: () => void clearScheduleParameters().catch(() => {}),
+    });
+  }
+
+  /** The stored weights, when they change, arrive through `applyScheduleParameters`. */
+  private optimiseSchedule(): void {
+    if (this.scheduleFit.running) return;
+    this.updateScheduleFit({ running: true, outcome: undefined });
+    this.client.optimiseSchedule().then(
+      fit => this.updateScheduleFit({ running: false, outcome: fit }),
+      () => this.updateScheduleFit({ running: false, outcome: 'failed' }),
     );
   }
 
@@ -444,6 +474,7 @@ export const statsManager = new StatsManager(document, statsClient, statsStorage
 void markActionPopup(document);
 
 watchSettings(settings => statsManager.applySettings(settings));
+watchScheduleParameters(parameters => statsManager.applyScheduleParameters(parameters));
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => statsManager.init());

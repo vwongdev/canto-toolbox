@@ -58,6 +58,7 @@ describe('TransferControls', () => {
       setWordStatus: vi.fn(),
       getReviewLog: vi.fn(async () => ({})),
       getReviewHistory: vi.fn(async () => []),
+      optimiseSchedule: vi.fn(),
       searchWords: vi.fn(async () => []),
       studyWord: vi.fn(),
     };

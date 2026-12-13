@@ -188,6 +188,25 @@ export type ReviewHistoryEntry =
 
 export type ReviewHistory = ReviewHistoryEntry[];
 
+/**
+ * The review history as fsrs-browser's optimiser takes it: every item's
+ * ratings and day gaps end to end, and each item's length.
+ */
+export interface TrainingSet {
+  ratings: number[];
+  deltaTs: number[];
+  lengths: number[];
+}
+
+/** How a fit of the reader's FSRS weights went. */
+export interface ScheduleFit {
+  reviews: number;
+  logLossBefore: number;
+  logLossAfter: number;
+  /** False when the fitted weights predicted no better, and were not kept. */
+  applied: boolean;
+}
+
 export interface WordFrequency {
   /** 1 is the commonest word in the corpus. */
   rank: number;
@@ -339,6 +358,10 @@ interface Protocol {
   get_statistics: [object, { statistics: Statistics }];
   get_review_log: [object, { log: ReviewLog }];
   get_review_history: [object, { history: ReviewHistory }];
+  /** Fit FSRS's weights to the review history, and keep them if they predict it better. */
+  optimise_schedule: [object, { fit: ScheduleFit }];
+  /** Run the optimiser. Handled by the offscreen document, which can start a Web Worker. */
+  fsrs_train: [TrainingSet, { weights: number[] }];
   update_flashcard: [
     {
       word: string;

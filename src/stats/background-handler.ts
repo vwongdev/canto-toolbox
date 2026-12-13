@@ -5,6 +5,18 @@ import { ensureOffscreenDocument } from '../shared/offscreen-document.js';
 import { applyStatisticsClear, readReviewHistory } from '../shared/review-history.js';
 import { statisticsStore } from '../shared/statistics-store.js';
 import { readReviewLog } from '../shared/review-log.js';
+import { roundTo } from 'ts-fsrs';
+import { loadScheduleParameters, saveScheduleParameters } from '../shared/schedule-parameters.js';
+import { MIN_FIT_REVIEWS, logLoss, reviewsByCard, trainingSet } from './schedule-fit.js';
+
+/** Applies a statistics clear the history has not seen yet, then reads it. */
+async function currentReviewHistory() {
+  // A failure only leaves older reviews in; the history still loads.
+  await applyStatisticsClear(await statisticsStore.clearedAt()).catch((error: unknown) => {
+    console.warn('[Stats] Failed to apply clear to review history:', error);
+  });
+  return readReviewHistory();
+}
 
 export function register(): void {
   registerHandlers({
@@ -19,12 +31,35 @@ export function register(): void {
     },
 
     get_review_history: async () => {
-      // A failure only leaves older reviews in the figure; the history still loads.
-      await applyStatisticsClear(await statisticsStore.clearedAt()).catch((error: unknown) => {
-        console.warn('[Stats] Failed to apply clear to review history:', error);
-      });
-      const history = await readReviewHistory();
+      const history = await currentReviewHistory();
       return { success: true, type: 'get_review_history', history };
+    },
+
+    /**
+     * The fit is scored against the weights it would replace, on the same
+     * reviews, and kept only if it predicts them better: a fit that made the
+     * schedule worse would otherwise be applied on the reader's say-so alone.
+     */
+    optimise_schedule: async () => {
+      const cards = reviewsByCard(await currentReviewHistory());
+      const set = trainingSet(cards);
+      const reviews = set.lengths.length;
+      if (reviews < MIN_FIT_REVIEWS) {
+        throw new Error(`A fit needs ${MIN_FIT_REVIEWS} repeat reviews; the history holds ${reviews}.`);
+      }
+
+      await ensureOffscreenDocument();
+      const { weights } = await request({ type: 'fsrs_train', ...set });
+      const w = weights.map(weight => roundTo(weight, 4));
+      const current = await loadScheduleParameters();
+      const logLossBefore = logLoss(cards, current?.w)!;
+      const logLossAfter = logLoss(cards, w)!;
+      const applied = logLossAfter < logLossBefore;
+
+      if (applied) {
+        await saveScheduleParameters({ w, fittedAt: Date.now(), reviews, logLossBefore, logLossAfter });
+      }
+      return { success: true, type: 'optimise_schedule', fit: { reviews, logLossBefore, logLossAfter, applied } };
     },
 
     search_words: async (msg) => {

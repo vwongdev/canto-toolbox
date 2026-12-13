@@ -1,4 +1,6 @@
-import type { ReviewLog } from '../shared/types.js';
+import type { ReviewLog, ScheduleFit } from '../shared/types.js';
+import type { ScheduleParameters } from '../shared/schedule-parameters.js';
+import { MIN_FIT_REVIEWS } from './schedule-fit.js';
 import { createElement } from '../shared/dom-element.js';
 import { BAND_LABELS } from '../shared/frequency.js';
 import {
@@ -23,6 +25,7 @@ export const INSIGHT_IDS = {
   retentionBody: 'retention-body',
   coverageHeadline: 'coverage-headline',
   coverageBody: 'coverage-body',
+  scheduleFit: 'schedule-fit',
 } as const;
 
 /**
@@ -264,6 +267,81 @@ export function renderRetention(document: Document, retention: Retention | undef
       ),
     ],
   );
+}
+
+export interface ScheduleFitView {
+  /** Repeat reviews the history holds that a fit could learn from; undefined while it loads. */
+  fittable: number | undefined;
+  parameters: ScheduleParameters | undefined;
+  running: boolean;
+  /** How the last fit started from this page went. */
+  outcome?: ScheduleFit | 'failed' | undefined;
+}
+
+function logLossChange(before: number, after: number): string {
+  return `${before.toFixed(3)} → ${after.toFixed(3)}`;
+}
+
+function fitButton(text: string, className: string, onClick: () => void, disabled = false): HTMLElement {
+  const button = createElement<HTMLButtonElement>({
+    tag: 'button',
+    className,
+    textContent: text,
+    attributes: { type: 'button' },
+  });
+  button.disabled = disabled;
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+/**
+ * Under the retention figure, which shows how far the schedule is from its
+ * target: the means to fit it to the reader's own forgetting curve, and what
+ * the last fit did. Log loss is how surprised the schedule was by the
+ * reader's answers, lower being better.
+ */
+export function renderScheduleFit(
+  document: Document,
+  view: ScheduleFitView,
+  { onOptimise, onReset }: { onOptimise: () => void; onReset: () => void },
+): void {
+  const body = document.getElementById(INSIGHT_IDS.scheduleFit);
+  if (!body) return;
+
+  const { fittable, parameters, running, outcome } = view;
+  const children: HTMLElement[] = [
+    insightNote(parameters
+      ? `Schedule fitted to ${plural(parameters.reviews, 'review')} of yours on ` +
+        `${new Date(parameters.fittedAt).toLocaleDateString()}. Log loss ` +
+        `${logLossChange(parameters.logLossBefore, parameters.logLossAfter)} (lower predicts your answers better).`
+      : 'Reviews are scheduled with FSRS\'s default parameters, fitted to other people\'s decks.'),
+  ];
+
+  if (outcome === 'failed') {
+    children.push(insightNote('Optimising failed. Your schedule is unchanged.'));
+  } else if (outcome && !outcome.applied) {
+    children.push(insightNote(
+      `The new fit predicted your answers no better (log loss ${logLossChange(outcome.logLossBefore, outcome.logLossAfter)}), ` +
+      'so the current schedule was kept.',
+    ));
+  }
+
+  if (fittable !== undefined && fittable < MIN_FIT_REVIEWS) {
+    children.push(insightNote(
+      `Fitting a schedule to your own reviews needs ${MIN_FIT_REVIEWS.toLocaleString()} repeat reviews of cards ` +
+      `first studied since review history began. You have ${fittable.toLocaleString()}.`,
+    ));
+  }
+
+  const actions: HTMLElement[] = [];
+  if (fittable !== undefined && fittable >= MIN_FIT_REVIEWS) {
+    const label = running ? 'Optimising…' : parameters ? 'Optimise again' : 'Optimise schedule';
+    actions.push(fitButton(label, 'schedule-fit-optimise', onOptimise, running));
+  }
+  if (parameters) actions.push(fitButton('Use default schedule', 'schedule-fit-reset', onReset, running));
+  if (actions.length > 0) children.push(createElement({ className: 'schedule-fit-actions', children: actions }));
+
+  body.replaceChildren(...children);
 }
 
 export function renderCoverage(document: Document, coverage: BandCoverage[]): void {

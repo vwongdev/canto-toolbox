@@ -850,6 +850,22 @@ body.is-searching {
   padding: t.$space-2 0;
 }
 
+.schedule-fit {
+  padding-top: 0;
+}
+
+.schedule-fit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.$space-2;
+}
+
+.schedule-fit-optimise,
+.schedule-fit-reset {
+  @include b.button(sm);
+  @include b.outline;
+}
+
 // One column per day (the view sets the count from FORECAST_DAYS), growing from
 // a shared baseline. The bars are capped in width so a wide page does not turn
 // them into blocks.

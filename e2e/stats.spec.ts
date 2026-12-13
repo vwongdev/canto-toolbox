@@ -197,3 +197,49 @@ test('settings button opens the options page', async () => {
   await expect(await optionsPage).toHaveURL(/src\/settings\/settings\.html$/);
   await page.close();
 });
+
+/**
+ * A history the optimiser can fit: each word met for the first time, then
+ * reviewed at growing gaps, forgotten now and then.
+ */
+function syntheticHistory(words: number): Array<[string, number, number, number, number]> {
+  const DAY_MINUTES = 1440;
+  const start = Math.floor(Date.now() / 60_000) - 400 * DAY_MINUTES;
+  const history: Array<[string, number, number, number, number]> = [];
+  for (let w = 0; w < words; w++) {
+    const word = `詞${w}`;
+    let minute = start + w;
+    history.push([word, minute, 3, -1, 0]);
+    let gap = 1;
+    for (let r = 0; r < 5; r++) {
+      minute += gap * DAY_MINUTES;
+      const forgot = (w * 7 + r * 3) % 10 === 0;
+      history.push([word, minute, forgot ? 1 : 3, gap, 2]);
+      gap = forgot ? 1 : gap * 3;
+    }
+  }
+  return history.sort((a, b) => a[1] - b[1]);
+}
+
+test('fits the schedule to the review history in the offscreen document', async () => {
+  const page = await openStatsPage();
+  await clearStorage(page);
+  await page.evaluate(async (history) => {
+    await chrome.storage.local.set({ reviewHistory: history });
+  }, syntheticHistory(120));
+
+  await page.reload();
+
+  await page.click('#retention-headline');
+  await page.click('.schedule-fit-optimise');
+
+  // The synthetic history is far from FSRS's defaults, so the fit is kept.
+  await expect(page.locator('#schedule-fit')).toContainText('Schedule fitted to 600 reviews', { timeout: 30000 });
+  const stored = await page.evaluate(async () => (await chrome.storage.sync.get('scheduleParameters')).scheduleParameters);
+  expect(stored.w).toHaveLength(21);
+
+  await page.click('.schedule-fit-reset');
+  await expect(page.locator('#schedule-fit')).toContainText('default parameters');
+  await clearStorage(page);
+  await page.close();
+});
