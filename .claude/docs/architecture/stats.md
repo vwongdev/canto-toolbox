@@ -85,6 +85,18 @@
   study decisions, where the later one wins. Nothing is replaced, so an
   old file cannot wipe newer progress. A file picker closes the action popup,
   so Restore in the popup opens the page in a tab (`#restore`) instead.
+  **Import from Pleco** reads a Pleco flashcard backup (`.pqb`, a SQLite
+  file) with sql.js, whose module and WASM (`pleco-database.ts`) load only
+  when an import starts (`#import-pleco` from the popup). `pleco-import.ts`
+  takes the cards with a score row in Pleco's first score file, strips its
+  `@` syllable marks, and replays each card's review digits through
+  `reviewCard`: Pleco keeps only the first and last review times, so the
+  reviews between are spread evenly. Its 1–6 grades are undocumented; 6, the
+  commonest, is read as Good, 3–5 as Hard, 1–2 as Again. Each word is filed
+  under the form the record already holds, else Pleco's headword, and pinned
+  — with a fresh `statusAt` where the record holds it unpinned, so the merge
+  takes the pin — except a word retired here. The result merges as a
+  restore does; no review history is written, since its dates are invented.
   **Anki** and **Pleco** export the deck (enrolled or scheduled, not retired)
   or every tracked word as text (`card-export.ts`). Readings and definitions
   are not in the record, so each word is looked up through `lookup_word`, a
