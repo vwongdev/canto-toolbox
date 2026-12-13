@@ -41,9 +41,11 @@ const POPUP_HOST_CLASS = 'chinese-hover-popup-host';
 const SELECTION_HIDE_DELAY_MS = 200;
 const SELECTION_TRACKING_DELAY_MS = 300;
 const SELECTION_PADDING_PX = 10;
+/** Shift+arrows change the selection a character at a time, so wait for a pause. */
+const SELECTION_LOOKUP_DELAY_MS = 150;
 
 /** What each pending timer is waiting to do. */
-type TimerName = 'selection' | 'track';
+type TimerName = 'selection' | 'selectionLookup' | 'track';
 
 /** A word the popup has shown, kept so the back control can restore it. */
 interface ShownWord {
@@ -69,6 +71,7 @@ export class ChineseHoverPopupManager {
    */
   private readonly timers: Record<TimerName, ReturnType<typeof setTimeout> | null> = {
     selection: null,
+    selectionLookup: null,
     track: null,
   };
   private lastHoveredWord: string | null = null;
@@ -127,6 +130,17 @@ export class ChineseHoverPopupManager {
   private readonly boundMouseUp: (e: MouseEvent) => void;
   private readonly boundScroll: () => void;
   private readonly boundKeyDown: (e: KeyboardEvent) => void;
+  private readonly boundKeyUp: (e: KeyboardEvent) => void;
+  private readonly boundPointerDown: (e: PointerEvent) => void;
+  private readonly boundSelectionChange: () => void;
+  /**
+   * Keyboard and touch selections end without a mouseup, so they are looked
+   * up from `selectionchange` — but only after such input, since a mouse
+   * selection already has its lookup on mouseup.
+   */
+  private selectingWithoutMouse = false;
+  /** The selection last looked up, so a keyboard lookup does not repeat it. */
+  private lastSelectedText: string | null = null;
   /** Read afresh by every popup, so a change applies from the next word on. */
   private display: DisplaySettings = DEFAULT_SETTINGS;
 
@@ -138,9 +152,14 @@ export class ChineseHoverPopupManager {
     this.popupRoot.appendChild(createElement({ tag: 'style', textContent: popupStyles }));
     this.boundMouseMove = (e) => this.handleMouseMove(e);
     this.boundMouseOut = (e) => this.handleMouseOut(e);
-    this.boundMouseUp = (e) => this.handleSelection(e);
+    this.boundMouseUp = () => this.handleSelection();
     this.boundScroll = () => this.followScroll();
     this.boundKeyDown = (e) => this.handleKeyDown(e);
+    this.boundKeyUp = (e) => this.handleKeyUp(e);
+    this.boundPointerDown = (e) => {
+      this.selectingWithoutMouse = e.pointerType === 'touch';
+    };
+    this.boundSelectionChange = () => this.handleSelectionChange();
   }
 
   applySettings(settings: DisplaySettings): void {
@@ -153,6 +172,9 @@ export class ChineseHoverPopupManager {
     this.document.addEventListener('mouseup', this.boundMouseUp, true);
     this.document.addEventListener('scroll', this.boundScroll, { passive: true });
     this.document.addEventListener('keydown', this.boundKeyDown, true);
+    this.document.addEventListener('keyup', this.boundKeyUp, true);
+    this.document.addEventListener('pointerdown', this.boundPointerDown, true);
+    this.document.addEventListener('selectionchange', this.boundSelectionChange);
   }
 
   destroy(): void {
@@ -161,6 +183,10 @@ export class ChineseHoverPopupManager {
     this.document.removeEventListener('mouseup', this.boundMouseUp, true);
     this.document.removeEventListener('scroll', this.boundScroll);
     this.document.removeEventListener('keydown', this.boundKeyDown, true);
+    this.document.removeEventListener('keyup', this.boundKeyUp, true);
+    this.document.removeEventListener('pointerdown', this.boundPointerDown, true);
+    this.document.removeEventListener('selectionchange', this.boundSelectionChange);
+    this.clearTimer('selectionLookup');
     if (this.mousemoveThrottle !== null) {
       cancelAnimationFrame(this.mousemoveThrottle);
       this.mousemoveThrottle = null;
@@ -193,9 +219,10 @@ export class ChineseHoverPopupManager {
     });
   }
 
-  private handleSelection(_event: MouseEvent): void {
+  private handleSelection(): void {
     const selection = window.getSelection();
     if (!selection?.toString().trim()) {
+      this.lastSelectedText = null;
       if (this.currentSelection) {
         this.currentSelection = null;
         this.scheduleSelectionHide();
@@ -211,6 +238,7 @@ export class ChineseHoverPopupManager {
     const range = selection.getRangeAt(0);
     const rect = range.getBoundingClientRect();
     this.currentSelection = rect;
+    this.lastSelectedText = selection.toString().trim();
 
     const anchorText = selection.anchorNode?.textContent;
     const context = anchorText ? extractContext(anchorText, selection.anchorOffset) : undefined;
@@ -280,8 +308,26 @@ export class ChineseHoverPopupManager {
   }
 
   private handleKeyDown(event: KeyboardEvent): void {
+    this.selectingWithoutMouse = true;
     // The page may use Escape too, so the key is not consumed.
     if (event.key === 'Escape') this.hidePopup();
+  }
+
+  /** Releasing Shift ends a Shift+arrow selection, so it is looked up at once. */
+  private handleKeyUp(event: KeyboardEvent): void {
+    if (event.key === 'Shift') this.lookUpSelectionWithoutMouse();
+  }
+
+  private handleSelectionChange(): void {
+    if (!this.selectingWithoutMouse) return;
+    this.setTimer('selectionLookup', () => this.lookUpSelectionWithoutMouse(), SELECTION_LOOKUP_DELAY_MS);
+  }
+
+  private lookUpSelectionWithoutMouse(): void {
+    this.clearTimer('selectionLookup');
+    const text = window.getSelection()?.toString().trim();
+    if (text && text === this.lastSelectedText && this.currentPopup) return;
+    this.handleSelection();
   }
 
   private handleSelectionTracking(event: MouseEvent): void {
