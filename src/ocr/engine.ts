@@ -24,10 +24,13 @@ function assetUrl(path: string): string {
  */
 function configureRuntime(): void {
   ort.env.wasm.wasmPaths = assetUrl('ort/');
-  // Threads need SharedArrayBuffer, which an extension page does not get
-  // without cross-origin isolation. Saying so up front stops the runtime
-  // probing for a thread pool it cannot have.
-  ort.env.wasm.numThreads = 1;
+  // Extension pages are cross-origin isolated (see the manifest), so
+  // SharedArrayBuffer is there for a thread pool. Half the cores leaves the
+  // rest to the page being read.
+  ort.env.wasm.numThreads = Math.min(4, Math.max(1, navigator.hardwareConcurrency >> 1));
+  // Inference in a worker of its own: on the offscreen document's thread it
+  // held up every dictionary lookup until the image was read.
+  ort.env.wasm.proxy = true;
   ort.env.logLevel = 'error';
 }
 
