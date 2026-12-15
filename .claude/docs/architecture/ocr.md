@@ -44,7 +44,12 @@
   contexts on every request; a failed request clears that, so the next one
   checks again. `src/ocr/offscreen.ts` serialises requests behind one queue — a
   single inference session cannot usefully be contended for — and caches
-  results by image URL in a `BoundedMap`. A `data:` source is never cached: the
+  results by image URL in a `BoundedMap`. Inference runs in onnxruntime's
+  proxy worker on up to four threads (half the cores), which the document's
+  cross-origin isolation allows: on the document's own thread it held up
+  every dictionary lookup for the whole read. On a 1200×1700 panel of 14
+  lines, that took a warm read from ~650 ms to ~250 ms, and the longest
+  lookup during one from ~690 ms to ~100 ms. A `data:` source is never cached: the
   key would be the whole picture, megabytes of string per entry, and a hit
   would need byte-identical pixels twice, which a video frame never produces.
   The engine module is dynamically
