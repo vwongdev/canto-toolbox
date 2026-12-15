@@ -213,7 +213,9 @@ function syntheticHistory(words: number): Array<[string, number, number, number,
     let gap = 1;
     for (let r = 0; r < 5; r++) {
       minute += gap * DAY_MINUTES;
-      const forgot = (w * 7 + r * 3) % 10 === 0;
+      // Hashed rather than a pattern in w, which the fit's held-out cards
+      // (one in five) would line up with and forget differently.
+      const forgot = (Math.imul(w * 31 + r, 2654435761) >>> 0) % 10 === 0;
       history.push([word, minute, forgot ? 1 : 3, gap, 2]);
       gap = forgot ? 1 : gap * 3;
     }
