@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countFittable, logLoss, reviewsByCard, trainingSet } from '../schedule-fit.js';
+import { countFittable, logLoss, reviewsByCard, splitHoldout, trainingSet } from '../schedule-fit.js';
 import type { ReviewHistory } from '../../shared/types.js';
 
 const DAY = 1440;
@@ -46,5 +46,14 @@ describe('logLoss', () => {
 
     expect(logLoss(reviewsByCard([['字', 0, 3, -1, 0]]))).toBeUndefined();
     expect(logLoss(recalled)!).toBeLessThan(logLoss(forgotten)!);
+  });
+});
+
+describe('splitHoldout', () => {
+  it('holds one card in five out of training, never splitting a card', () => {
+    const { training, heldOut } = splitHoldout(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j']);
+
+    expect(heldOut).toEqual(['e', 'j']);
+    expect(training).toEqual(['a', 'b', 'c', 'd', 'f', 'g', 'h', 'i']);
   });
 });

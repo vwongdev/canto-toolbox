@@ -7,7 +7,7 @@ import { statisticsStore } from '../shared/statistics-store.js';
 import { readReviewLog } from '../shared/review-log.js';
 import { roundTo } from 'ts-fsrs';
 import { loadScheduleParameters, saveScheduleParameters } from '../shared/schedule-parameters.js';
-import { MIN_FIT_REVIEWS, logLoss, reviewsByCard, trainingSet } from './schedule-fit.js';
+import { MIN_FIT_REVIEWS, countFittable, logLoss, reviewsByCard, splitHoldout, trainingSet } from './schedule-fit.js';
 
 /** Applies a statistics clear the history has not seen yet, then reads it. */
 async function currentReviewHistory() {
@@ -36,24 +36,25 @@ export function register(): void {
     },
 
     /**
-     * The fit is scored against the weights it would replace, on the same
-     * reviews, and kept only if it predicts them better: a fit that made the
-     * schedule worse would otherwise be applied on the reader's say-so alone.
+     * The fit is scored against the weights it would replace, on cards held
+     * out of training, and kept only if it predicts them better: a fit that
+     * made the schedule worse would otherwise be applied on the reader's
+     * say-so alone.
      */
     optimise_schedule: async () => {
       const cards = reviewsByCard(await currentReviewHistory());
-      const set = trainingSet(cards);
-      const reviews = set.lengths.length;
+      const reviews = countFittable(cards);
       if (reviews < MIN_FIT_REVIEWS) {
         throw new Error(`A fit needs ${MIN_FIT_REVIEWS} repeat reviews; the history holds ${reviews}.`);
       }
 
+      const { training, heldOut } = splitHoldout(cards);
       await ensureOffscreenDocument();
-      const { weights } = await request({ type: 'fsrs_train', ...set });
+      const { weights } = await request({ type: 'fsrs_train', ...trainingSet(training) });
       const w = weights.map(weight => roundTo(weight, 4));
       const current = await loadScheduleParameters();
-      const logLossBefore = logLoss(cards, current?.w)!;
-      const logLossAfter = logLoss(cards, w)!;
+      const logLossBefore = logLoss(heldOut, current?.w) ?? 0;
+      const logLossAfter = logLoss(heldOut, w) ?? 0;
       const applied = logLossAfter < logLossBefore;
 
       if (applied) {

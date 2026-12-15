@@ -73,6 +73,22 @@ export function trainingSet(cards: readonly Review[][]): TrainingSet {
   return set;
 }
 
+/** One card in this many is held out of training to score the fit on. */
+const HOLDOUT_EVERY = 5;
+
+/**
+ * The cards to train on and the cards to score the fit on. Scored on the
+ * reviews it was trained on, a fit nearly always beats the weights it would
+ * replace, so the comparison could never turn one down. Whole cards are held
+ * out, since a card's later reviews replay its earlier ones.
+ */
+export function splitHoldout<T>(cards: readonly T[]): { training: T[]; heldOut: T[] } {
+  const training: T[] = [];
+  const heldOut: T[] = [];
+  cards.forEach((card, i) => (i % HOLDOUT_EVERY === HOLDOUT_EVERY - 1 ? heldOut : training).push(card));
+  return { training, heldOut };
+}
+
 /** How many training items {@link trainingSet} would make, without making them. */
 export function countFittable(cards: readonly Review[][]): number {
   return cards.reduce(
