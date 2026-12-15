@@ -111,8 +111,11 @@ pnpm bench
 ```
 
 Compiles the build tools and runs `build-tools/benchmark.ts` against the
-generated `public/data/*.json`, failing if p99 lookup time exceeds its
-threshold. CI runs it in the `e2e` job, right after that job builds the
+generated `public/data/*.json`. It loads them into `src/dictionary/dictionary.ts`
+itself, through stubbed `chrome.runtime.getURL` and `fetch`, so the code timed
+is the extension's: `lookupWordAt` at mid-word offsets, enrichment included,
+and `segmentRun` on a `SLICE_CHARS` (2,000-character) slice. It fails if
+either p99 exceeds its threshold (10 ms and 20 ms). CI runs it in the `e2e` job, right after that job builds the
 dictionaries, so an algorithmic regression in the lookup path is caught on
 every push.
 
