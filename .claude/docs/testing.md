@@ -107,6 +107,9 @@ happy-dom lacks, and how the tests get around it:
 - `src/ocr/background-handler.ts` stubs `chrome.offscreen` and
   `chrome.runtime.getContexts` per test — the global mock in `setup.ts` covers
   only module-level side effects
+- Both worker handler tests above import the handler after
+  `vi.resetModules()` in `beforeEach`: `offscreen-document.ts` remembers a
+  document once seen, which would otherwise carry between tests
 - `src/ocr/offscreen.ts` mocks the engine and calls `vi.resetModules()` per
   case, since the module holds a cache and queue for the life of the document;
   each test calls `register()` on a fresh instance

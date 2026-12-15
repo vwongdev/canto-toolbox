@@ -43,6 +43,12 @@
   looked up again, so a Shift-click followed by releasing Shift costs one
   lookup. Releasing Shift with nothing selected does nothing, which leaves
   Shift-hold alone.
+- **One lookup per word**: a segmented lookup's reply carries the matched
+  word's `span` in its run. While the cursor stays on a character inside it,
+  the popup is moved to the cursor without another lookup, which would make
+  the round trip through the worker and the offscreen document for the same
+  answer. Moving within the span also bumps the lookup generation, so a reply
+  still out for a character outside it cannot replace the word.
 - **Escape closes it**, cancelling any pending lookup and the dwell with it —
   a word dismissed was not studied. The key is not consumed, since the page
   may use Escape too.
