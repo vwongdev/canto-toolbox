@@ -25,7 +25,12 @@
   pass sends only nodes that are new or changed and drops ranges for ones gone.
 - **Re-reading**: a `MutationObserver` on the body (ignoring the extension's
   own UI) schedules a pass `RESCAN_DELAY_MS` after the first change — not
-  pushed back by later ones, or a ticking clock would starve it. A URL change
+  pushed back by later ones, or a ticking clock would starve it. That pass
+  walks only what the mutations added and the text they edited, and drops
+  the nodes it held that left the page: a live feed or chat changes every
+  second, and walking the whole page each time checked every node's
+  visibility. The first pass, a navigation, a re-ask and the pass after one
+  that failed walk the whole page. A URL change
   (seen on the next pass, or by `popstate` / `hashchange`) starts the page's
   figure afresh. A statistics change re-asks every word, but only when
   `changesKnown` says a verdict moved: a dwell's count going up changes none,
