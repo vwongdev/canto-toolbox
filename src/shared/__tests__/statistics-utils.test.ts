@@ -179,6 +179,26 @@ describe('mergeStatistics', () => {
     expect(fromLocal['好']!.flashcard).toEqual(late);
   });
 
+  // A lookup's pull-forward moves only `due`. When its sync write failed, the
+  // sync copy ties on lastReviewed and used to win, undoing the pull-forward.
+  it('keeps the earlier due date when both sides share the last review', () => {
+    const srs = { due: 5000, stability: 10, difficulty: 5, scheduledDays: 10, learningSteps: 0, lapses: 0, state: 2 };
+    const scheduled = { reviews: 3, consecutiveCorrect: 3, lastReviewed: 900, srs };
+    const pulled = { ...scheduled, srs: { ...srs, due: 1000 } };
+
+    const fromLocal = mergeStatistics(
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: scheduled } },
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: pulled } }
+    );
+    const fromSync = mergeStatistics(
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: pulled } },
+      { 好: { count: 1, firstSeen: 1, lastSeen: 2, flashcard: scheduled } }
+    );
+
+    expect(fromLocal['好']!.flashcard!.srs!.due).toBe(1000);
+    expect(fromSync['好']!.flashcard!.srs!.due).toBe(1000);
+  });
+
   it('keeps the higher tally of each mix-up from either side', () => {
     const result = mergeStatistics(
       { 清: { count: 1, firstSeen: 1, lastSeen: 2, confusedWith: { 晴: 3, 情: 1 } } },

@@ -5,7 +5,7 @@ import type {
   WordStatistics,
   WordStatus,
 } from './types';
-import { isLeech, isLearning, isMastered } from './scheduler.js';
+import { dueAt, isLeech, isLearning, isMastered } from './scheduler.js';
 import { contextsOf, mergeContexts } from './word-contexts.js';
 
 /**
@@ -134,7 +134,12 @@ function mergeFlashcardProgress(
   if (!sync && !local) return undefined;
   if (!sync) return local;
   if (!local) return sync;
-  return (sync.lastReviewed ?? 0) >= (local.lastReviewed ?? 0) ? sync : local;
+  const syncAt = sync.lastReviewed ?? 0;
+  const localAt = local.lastReviewed ?? 0;
+  if (syncAt !== localAt) return syncAt > localAt ? sync : local;
+  // Same review on both sides: only a lookup's pull-forward moves `due`
+  // without a review, and a sync write that failed leaves it on local alone.
+  return dueAt(local) < dueAt(sync) ? local : sync;
 }
 
 /**
