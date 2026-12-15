@@ -7,10 +7,28 @@ import type { FlashcardRating, ReviewHistory, ReviewHistoryEntry } from './types
  * the figure FSRS's 90% target is about, and the history its parameters are
  * fitted from.
  *
- * Its own key in `chrome.storage.local`, beside the review log: it grows by
+ * Its own keys in `chrome.storage.local`, beside the review log: it grows by
  * the review, far past sync's quotas, and `unlimitedStorage` lifts local's.
+ * It is held in chunks of {@link HISTORY_CHUNK_SIZE} reviews, `reviewHistory:<n>`,
+ * with their number under {@link REVIEW_HISTORY_CHUNKS_KEY}. As one array, every
+ * rating rewrote all of it, and `storage.onChanged` copied the old and new
+ * arrays into every tab listening; a rating now writes the last chunk alone.
  */
-export const REVIEW_HISTORY_KEY = 'reviewHistory';
+export const REVIEW_HISTORY_CHUNKS_KEY = 'reviewHistoryChunks';
+export const HISTORY_CHUNK_SIZE = 500;
+const CHUNK_KEY_PREFIX = 'reviewHistory:';
+
+/** The whole history as one array, as versions before the chunks kept it; moved by the next write. */
+export const LEGACY_REVIEW_HISTORY_KEY = 'reviewHistory';
+
+const chunkKey = (index: number) => `${CHUNK_KEY_PREFIX}${index}`;
+const chunkKeys = (count: number) => Array.from({ length: count }, (_, index) => chunkKey(index));
+const asHistory = (value: unknown): ReviewHistory => (Array.isArray(value) ? (value as ReviewHistory) : []);
+
+function chunkCountIn(items: Record<string, unknown>): number {
+  const count = items[REVIEW_HISTORY_CHUNKS_KEY];
+  return typeof count === 'number' && Number.isInteger(count) && count > 0 ? count : 0;
+}
 
 /**
  * The statistics clear this device's history last applied. The history is
@@ -47,8 +65,26 @@ export function historyEntry(
 }
 
 export async function readReviewHistory(): Promise<ReviewHistory> {
-  const stored = (await chrome.storage.local.get([REVIEW_HISTORY_KEY]))[REVIEW_HISTORY_KEY];
-  return Array.isArray(stored) ? (stored as ReviewHistory) : [];
+  const stored = await chrome.storage.local.get([REVIEW_HISTORY_CHUNKS_KEY, LEGACY_REVIEW_HISTORY_KEY]);
+  const keys = chunkKeys(chunkCountIn(stored));
+  const chunks = keys.length > 0 ? await chrome.storage.local.get(keys) : {};
+  return [...asHistory(stored[LEGACY_REVIEW_HISTORY_KEY]), ...keys.flatMap(key => asHistory(chunks[key]))];
+}
+
+/**
+ * Replace the whole history, for the rare writes that change more than its
+ * end. The chunks and their count go in one write, so a reader never sees a
+ * count naming chunks not yet written; what the old layout held beyond it goes after.
+ */
+async function writeReviewHistory(history: ReviewHistory): Promise<void> {
+  const before = chunkCountIn(await chrome.storage.local.get([REVIEW_HISTORY_CHUNKS_KEY]));
+  const count = Math.ceil(history.length / HISTORY_CHUNK_SIZE);
+  const items: Record<string, unknown> = { [REVIEW_HISTORY_CHUNKS_KEY]: count };
+  for (let index = 0; index < count; index++) {
+    items[chunkKey(index)] = history.slice(index * HISTORY_CHUNK_SIZE, (index + 1) * HISTORY_CHUNK_SIZE);
+  }
+  await chrome.storage.local.set(items);
+  await chrome.storage.local.remove([LEGACY_REVIEW_HISTORY_KEY, ...chunkKeys(before).slice(count)]);
 }
 
 /**
@@ -68,12 +104,17 @@ export function mergeReviewHistory(existing: ReviewHistory, incoming: ReviewHist
 
 export async function restoreReviewHistory(incoming: ReviewHistory): Promise<void> {
   if (incoming.length === 0) return;
-  const history = await readReviewHistory();
-  await chrome.storage.local.set({ [REVIEW_HISTORY_KEY]: mergeReviewHistory(history, incoming) });
+  const write = pending.then(async () => {
+    await writeReviewHistory(mergeReviewHistory(await readReviewHistory(), incoming));
+  });
+
+  pending = write.catch(() => {});
+  return write;
 }
 
 export async function clearReviewHistory(clearedAt: number): Promise<void> {
-  await chrome.storage.local.remove(REVIEW_HISTORY_KEY);
+  const count = chunkCountIn(await chrome.storage.local.get([REVIEW_HISTORY_CHUNKS_KEY]));
+  await chrome.storage.local.remove([LEGACY_REVIEW_HISTORY_KEY, REVIEW_HISTORY_CHUNKS_KEY, ...chunkKeys(count)]);
   await chrome.storage.local.set({ [HISTORY_CLEARED_AT_KEY]: clearedAt });
 }
 
@@ -85,8 +126,8 @@ export function applyStatisticsClear(clearedAt: number): Promise<void> {
     if (clearedAt <= (typeof applied === 'number' ? applied : 0)) return;
 
     const since = clearedAt / MINUTE_MS;
-    const history = (await readReviewHistory()).filter(([, minute]) => minute >= since);
-    await chrome.storage.local.set({ [REVIEW_HISTORY_KEY]: history, [HISTORY_CLEARED_AT_KEY]: clearedAt });
+    await writeReviewHistory((await readReviewHistory()).filter(([, minute]) => minute >= since));
+    await chrome.storage.local.set({ [HISTORY_CLEARED_AT_KEY]: clearedAt });
   });
 
   pending = write.catch(() => {});
@@ -95,8 +136,18 @@ export function applyStatisticsClear(clearedAt: number): Promise<void> {
 
 export function appendReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
   const write = pending.then(async () => {
-    const history = await readReviewHistory();
-    await chrome.storage.local.set({ [REVIEW_HISTORY_KEY]: [...history, entry] });
+    const stored = await chrome.storage.local.get([REVIEW_HISTORY_CHUNKS_KEY, LEGACY_REVIEW_HISTORY_KEY]);
+    if (stored[LEGACY_REVIEW_HISTORY_KEY] !== undefined) {
+      await writeReviewHistory([...(await readReviewHistory()), entry]);
+      return;
+    }
+
+    const count = chunkCountIn(stored);
+    const last = count > 0 ? asHistory((await chrome.storage.local.get([chunkKey(count - 1)]))[chunkKey(count - 1)]) : [];
+    const items: Record<string, unknown> = count > 0 && last.length < HISTORY_CHUNK_SIZE
+      ? { [chunkKey(count - 1)]: [...last, entry] }
+      : { [chunkKey(count)]: [entry], [REVIEW_HISTORY_CHUNKS_KEY]: count + 1 };
+    await chrome.storage.local.set(items);
   });
 
   pending = write.catch(() => {});

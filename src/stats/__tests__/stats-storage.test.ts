@@ -3,7 +3,7 @@ import { StatsStorageClient } from '../stats-storage.js';
 import { StatisticsStore } from '../../shared/statistics-store.js';
 import { mergeStatistics } from '../../shared/statistics-utils.js';
 import { asItems, fakeArea } from '../../__tests__/fake-storage.js';
-import { REVIEW_HISTORY_KEY } from '../../shared/review-history.js';
+import { REVIEW_HISTORY_CHUNKS_KEY } from '../../shared/review-history.js';
 import type { Statistics } from '../../shared/types.js';
 
 const makeClient = (sync: Statistics = {}, local: Statistics = {}) => {
@@ -57,7 +57,7 @@ describe('StatsStorageClient.clearStatistics', () => {
   it('removes the review history, which names every word reviewed', async () => {
     await makeClient().client.clearStatistics();
 
-    expect(vi.mocked(chrome.storage.local.remove)).toHaveBeenCalledWith(REVIEW_HISTORY_KEY);
+    expect(vi.mocked(chrome.storage.local.remove)).toHaveBeenCalledWith(expect.arrayContaining([REVIEW_HISTORY_CHUNKS_KEY]));
   });
 });
 

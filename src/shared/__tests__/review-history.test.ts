@@ -1,14 +1,20 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
   FIRST_REVIEW,
+  HISTORY_CHUNK_SIZE,
+  HISTORY_CLEARED_AT_KEY,
+  LEGACY_REVIEW_HISTORY_KEY,
   NEW_STATE,
-  REVIEW_HISTORY_KEY,
   REVIEW_STATE,
   appendReviewHistory,
   applyStatisticsClear,
+  clearReviewHistory,
   historyEntry,
   mergeReviewHistory,
+  readReviewHistory,
+  restoreReviewHistory,
 } from '../review-history.js';
+import { fakeArea } from '../../__tests__/fake-storage.js';
 import type { ReviewHistory } from '../types.js';
 
 const NOW = Date.UTC(2026, 8, 27, 12);
@@ -33,64 +39,85 @@ describe('mergeReviewHistory', () => {
   });
 });
 
-describe('applyStatisticsClear', () => {
-  let items: Record<string, unknown>;
+function useFakeLocal(initial: Record<string, unknown> = {}) {
+  const fake = fakeArea(initial);
+  Object.assign(chrome.storage, { local: fake.area });
+  return fake;
+}
 
-  beforeEach(() => {
-    items = {};
-    vi.mocked(chrome.storage.local.get).mockImplementation(
-      (async (keys: string[]) => Object.fromEntries(keys.map(key => [key, items[key]]))) as unknown as typeof chrome.storage.local.get,
-    );
-    vi.mocked(chrome.storage.local.set).mockImplementation(
-      (async (next: Record<string, unknown>) => { Object.assign(items, next); }) as unknown as typeof chrome.storage.local.set,
-    );
-  });
+describe('applyStatisticsClear', () => {
+  const original = chrome.storage.local;
+  afterEach(() => { Object.assign(chrome.storage, { local: original }); });
 
   it('drops reviews from before a clear made on another device, once', async () => {
     const clearedAt = 100 * 60_000;
-    items[REVIEW_HISTORY_KEY] = [['一', 50, 3, -1], ['二', 150, 3, 2]];
+    useFakeLocal({ [LEGACY_REVIEW_HISTORY_KEY]: [['一', 50, 3, -1], ['二', 150, 3, 2]] });
 
     await applyStatisticsClear(clearedAt);
-    expect(items[REVIEW_HISTORY_KEY]).toEqual([['二', 150, 3, 2]]);
+    expect(await readReviewHistory()).toEqual([['二', 150, 3, 2]]);
 
     // A backup restored after the clear brings older reviews back to keep.
-    items[REVIEW_HISTORY_KEY] = [['一', 50, 3, -1], ['二', 150, 3, 2]];
+    await restoreReviewHistory([['一', 50, 3, -1]]);
     await applyStatisticsClear(clearedAt);
-    expect(items[REVIEW_HISTORY_KEY]).toEqual([['一', 50, 3, -1], ['二', 150, 3, 2]]);
+    expect(await readReviewHistory()).toEqual([['一', 50, 3, -1], ['二', 150, 3, 2]]);
   });
 });
 
 describe('appendReviewHistory', () => {
-  let stored: ReviewHistory | undefined;
-
-  beforeEach(() => {
-    stored = undefined;
-    vi.mocked(chrome.storage.local.get).mockImplementation(
-      (async () => ({ [REVIEW_HISTORY_KEY]: stored })) as unknown as typeof chrome.storage.local.get,
-    );
-    vi.mocked(chrome.storage.local.set).mockImplementation(
-      (async (items: Record<string, unknown>) => {
-        stored = items[REVIEW_HISTORY_KEY] as ReviewHistory;
-      }) as unknown as typeof chrome.storage.local.set,
-    );
-  });
+  const original = chrome.storage.local;
+  afterEach(() => { Object.assign(chrome.storage, { local: original }); });
 
   it('keeps every one of several reviews appended at once', async () => {
+    useFakeLocal();
     await Promise.all([
       appendReviewHistory(['一', 1, 3, -1]),
       appendReviewHistory(['二', 2, 1, 0]),
       appendReviewHistory(['三', 3, 4, 5]),
     ]);
 
-    expect(stored).toEqual([['一', 1, 3, -1], ['二', 2, 1, 0], ['三', 3, 4, 5]]);
+    expect(await readReviewHistory()).toEqual([['一', 1, 3, -1], ['二', 2, 1, 0], ['三', 3, 4, 5]]);
   });
 
   it('keeps appending after a write fails', async () => {
-    vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('quota'));
+    const fake = useFakeLocal();
+    fake.mocks.set.mockRejectedValueOnce(new Error('quota'));
 
     await expect(appendReviewHistory(['一', 1, 3, -1])).rejects.toThrow('quota');
     await appendReviewHistory(['二', 2, 3, 0]);
 
-    expect(stored).toEqual([['二', 2, 3, 0]]);
+    expect(await readReviewHistory()).toEqual([['二', 2, 3, 0]]);
+  });
+
+  // A rating used to rewrite the whole history, and every tab's
+  // storage.onChanged listener was handed both copies of it.
+  it('writes only the last chunk, starting a new one when it is full', async () => {
+    const full: ReviewHistory = Array.from({ length: HISTORY_CHUNK_SIZE }, (_, i) => ['字', i, 3, 1, 2]);
+    const fake = useFakeLocal({ [LEGACY_REVIEW_HISTORY_KEY]: full });
+
+    await appendReviewHistory(['一', 1000, 3, 1, 2]);
+    expect(fake.items()).not.toHaveProperty(LEGACY_REVIEW_HISTORY_KEY);
+
+    fake.mocks.set.mockClear();
+    await appendReviewHistory(['二', 1001, 3, 1, 2]);
+
+    expect(fake.mocks.set).toHaveBeenCalledOnce();
+    expect(Object.keys(fake.mocks.set.mock.calls[0]![0])).toEqual([`reviewHistory:1`]);
+    expect(await readReviewHistory()).toEqual([...full, ['一', 1000, 3, 1, 2], ['二', 1001, 3, 1, 2]]);
+  });
+});
+
+describe('clearReviewHistory', () => {
+  const original = chrome.storage.local;
+  afterEach(() => { Object.assign(chrome.storage, { local: original }); });
+
+  it('removes every chunk and the history from before chunks', async () => {
+    const fake = useFakeLocal({ [LEGACY_REVIEW_HISTORY_KEY]: [['一', 1, 3, -1]] });
+    await appendReviewHistory(['二', 2, 3, 0]);
+    await restoreReviewHistory([['三', 3, 3, 0]]);
+
+    await clearReviewHistory(500);
+
+    expect(await readReviewHistory()).toEqual([]);
+    expect(Object.keys(fake.items())).toEqual([HISTORY_CLEARED_AT_KEY]);
   });
 });
