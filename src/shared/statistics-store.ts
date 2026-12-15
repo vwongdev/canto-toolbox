@@ -1,5 +1,5 @@
 import { lastReviewedAt, mergeStatistics, reconcileStatistics } from './statistics-utils.js';
-import { WORD_KEY_PREFIX, encodeWord, isWordKey, storedWord, wordItems } from './stored-word.js';
+import { LEGACY_WORD_KEY_PREFIX, WORD_KEY_PREFIX, encodeWord, isWordKey, storedWord, wordItems } from './stored-word.js';
 import type { Statistics, WordStatistics } from './types.js';
 
 /**
@@ -146,9 +146,13 @@ function heldItems(items: Record<string, unknown>): Map<string, string> {
   );
 }
 
-async function readAll(area: chrome.storage.StorageArea, name: string): Promise<Record<string, unknown>> {
+async function readAll(
+  area: chrome.storage.StorageArea,
+  name: string,
+  keys: string[] | null = null,
+): Promise<Record<string, unknown>> {
   try {
-    return (await area.get(null)) ?? {};
+    return (await area.get(keys)) ?? {};
   } catch (error) {
     console.warn(`[Storage] Failed to read from ${name} storage:`, error);
     return {};
@@ -228,7 +232,19 @@ export class StatisticsStore {
 
   async read(): Promise<Statistics> {
     await this.migrated();
-    const { sync, local, clearedAt } = await this.readAreas();
+    const { sync, local, clearedAt } = await this.readAreas(null);
+    return reconcileStatistics(sinceCleared(sync, clearedAt), sinceCleared(local, clearedAt));
+  }
+
+  /**
+   * The reconciled record of just these words. A lookup asks about one word
+   * and its lookalikes, and reading every item to answer it made each hover
+   * wait on the size of the whole record.
+   */
+  async readWords(words: Iterable<string>): Promise<Statistics> {
+    await this.migrated();
+    const keys = [...new Set(words)].flatMap(word => [WORD_KEY_PREFIX + word, LEGACY_WORD_KEY_PREFIX + word]);
+    const { sync, local, clearedAt } = await this.readAreas([...keys, CLEARED_AT_KEY]);
     return reconcileStatistics(sinceCleared(sync, clearedAt), sinceCleared(local, clearedAt));
   }
 
@@ -280,10 +296,10 @@ export class StatisticsStore {
 
   private async apply(transform: (existing: Statistics) => Statistics): Promise<void> {
     await this.migrated();
-    const { sync, local, syncHeld, localHeld, clearedAt, localClearedAt } = await this.readAreas();
+    const { sync, local, syncItems, localItems, clearedAt, localClearedAt } = await this.readAreas(null);
     // Held before a clear is applied, so the words it drops are removed from storage.
     const existing = reconcileStatistics(sinceCleared(sync, clearedAt), sinceCleared(local, clearedAt));
-    await this.persist(syncHeld, localHeld, transform(existing));
+    await this.persist(heldItems(syncItems), heldItems(localItems), transform(existing));
 
     if (localClearedAt < clearedAt) {
       try {
@@ -296,26 +312,27 @@ export class StatisticsStore {
 
   /**
    * Both areas' words, and the latest clear either knows of — a clear made on
-   * another device arrives through sync, and local keeps it once seen.
+   * another device arrives through sync, and local keeps it once seen. `keys`
+   * null reads every item.
    */
-  private async readAreas(): Promise<{
+  private async readAreas(keys: string[] | null): Promise<{
     sync: Statistics;
     local: Statistics;
-    syncHeld: Map<string, string>;
-    localHeld: Map<string, string>;
+    syncItems: Record<string, unknown>;
+    localItems: Record<string, unknown>;
     clearedAt: number;
     localClearedAt: number;
   }> {
     const [sync, local] = await Promise.all([
-      readAll(this.sync, 'sync'),
-      readAll(this.local, 'local'),
+      readAll(this.sync, 'sync', keys),
+      readAll(this.local, 'local', keys),
     ]);
     const localClearedAt = clearedAtIn(local);
     return {
       sync: wordsIn(sync),
       local: wordsIn(local),
-      syncHeld: heldItems(sync),
-      localHeld: heldItems(local),
+      syncItems: sync,
+      localItems: local,
       clearedAt: Math.max(clearedAtIn(sync), localClearedAt),
       localClearedAt,
     };

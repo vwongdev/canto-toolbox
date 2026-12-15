@@ -64,6 +64,29 @@ describe('StatisticsStore.read', () => {
   });
 });
 
+describe('StatisticsStore.readWords', () => {
+  it('reads and reconciles only the words asked for, in either layout', async () => {
+    const { store, local, sync } = setup(
+      { ...asItems({ 你好: { count: 2, firstSeen: 1, lastSeen: 9 }, 本地: seen() }), ...asLegacyItems({ 舊: seen(4) }) },
+      asItems({ 你好: { count: 5, firstSeen: 3, lastSeen: 4 }, 遠方: seen() }),
+    );
+
+    await store.readWords([]); // The once-per-store migration check reads everything.
+    vi.mocked(local.area.get).mockClear();
+    vi.mocked(sync.area.get).mockClear();
+    const stats = await store.readWords(['你好', '舊', '無']);
+
+    expect(stats).toEqual({ 你好: { count: 5, firstSeen: 1, lastSeen: 9 }, 舊: seen(4) });
+    expect(local.area.get).not.toHaveBeenCalledWith(null);
+    expect(sync.area.get).not.toHaveBeenCalledWith(null);
+  });
+
+  it('leaves out a word from before the last clear', async () => {
+    const { store } = setup({ ...asItems({ 好: seen() }), [CLEARED_AT_KEY]: 100 });
+    expect(await store.readWords(['好'])).toEqual({});
+  });
+});
+
 describe('StatisticsStore.mutate', () => {
   it('writes only the words the transform changed', async () => {
     const { store, local } = setup(asItems({ 一: seen(), 二: seen(), 三: seen() }));

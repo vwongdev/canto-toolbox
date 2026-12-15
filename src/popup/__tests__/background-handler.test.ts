@@ -5,6 +5,7 @@ vi.mock('../popup-storage.js', () => ({
     updateStatistics: vi.fn(),
     setStatus: vi.fn(),
     read: vi.fn(),
+    readWords: vi.fn(),
     statusOf: vi.fn(),
   },
 }));
@@ -45,6 +46,7 @@ describe('popup background-handler register()', () => {
     vi.mocked(popupStorage.updateStatistics).mockReset();
     vi.mocked(popupStorage.setStatus).mockReset();
     vi.mocked(popupStorage.read).mockReset().mockResolvedValue({});
+    vi.mocked(popupStorage.readWords).mockReset().mockResolvedValue({});
     vi.mocked(popupStorage.statusOf).mockReset().mockReturnValue({});
 
     Object.assign(chrome.runtime, {
@@ -200,7 +202,7 @@ describe('popup background-handler register()', () => {
   it('reports the status of the word the lookup matched when asked', async () => {
     dictDefinition = { ...DEFINITION, word: '謝謝' };
     const record = { 謝謝: { count: 3, firstSeen: 1, lastSeen: 2, suppressed: true } };
-    vi.mocked(popupStorage.read).mockResolvedValue(record);
+    vi.mocked(popupStorage.readWords).mockResolvedValue(record);
     vi.mocked(popupStorage.statusOf).mockReturnValue({ suppressed: true });
     const listener = registerAndGetListener();
     const sendResponse = vi.fn();
@@ -230,7 +232,7 @@ describe('popup background-handler register()', () => {
         ],
       }],
     };
-    vi.mocked(popupStorage.read).mockResolvedValue({
+    vi.mocked(popupStorage.readWords).mockResolvedValue({
       清: { count: 3, firstSeen: 1, lastSeen: 2, confusedWith: { 晴: 2 } },
       晴: { count: 1, firstSeen: 1, lastSeen: 2 },
     });
@@ -240,6 +242,7 @@ describe('popup background-handler register()', () => {
     listener({ type: 'lookup_word', word: '清', withStatus: true }, {}, sendResponse);
 
     await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    expect(popupStorage.readWords).toHaveBeenCalledWith(['清', '情', '晴']);
     const response = sendResponse.mock.calls[0]![0];
     expect(response.confusedWith).toEqual(['晴']);
     expect(response.definition.etymology[0].lookalikes.map((l: { character: string }) => l.character))
@@ -254,10 +257,11 @@ describe('popup background-handler register()', () => {
 
     await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
     expect(popupStorage.read).not.toHaveBeenCalled();
+    expect(popupStorage.readWords).not.toHaveBeenCalled();
   });
 
   it('still answers a lookup when the record cannot be read', async () => {
-    vi.mocked(popupStorage.read).mockRejectedValue(new Error('quota'));
+    vi.mocked(popupStorage.readWords).mockRejectedValue(new Error('quota'));
     const listener = registerAndGetListener();
     const sendResponse = vi.fn();
 

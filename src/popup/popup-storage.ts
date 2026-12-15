@@ -23,6 +23,7 @@ export interface PopupStorage {
   updateStatistics(word: string, details?: WordDetails): void;
   setStatus(word: string, status: WordStatus, details?: WordDetails): void;
   read(): Promise<Statistics>;
+  readWords(words: Iterable<string>): Promise<Statistics>;
   statusOf(word: string, statistics: Statistics): WordStatus;
 }
 
@@ -84,6 +85,11 @@ export class PopupStorageClient implements PopupStorage {
   /** The whole record, reconciled across both storage areas. */
   read(): Promise<Statistics> {
     return this.store.read();
+  }
+
+  /** Only these words of the record, reconciled across both storage areas. */
+  readWords(words: Iterable<string>): Promise<Statistics> {
+    return this.store.readWords(words);
   }
 
   /**

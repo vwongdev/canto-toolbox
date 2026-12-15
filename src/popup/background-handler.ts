@@ -25,6 +25,12 @@ function withStudiedLookalikesFirst(definition: DefinitionResult, statistics: St
   };
 }
 
+/** The words a lookup reports on: the one matched and its lookalikes. */
+function wordsReported(matched: string, definition: DefinitionResult): string[] {
+  const lookalikes = definition.etymology?.flatMap(entry => entry.lookalikes ?? []) ?? [];
+  return [matched, ...lookalikes.map(lookalike => lookalike.character)];
+}
+
 async function lookupInOffscreen(
   word: string,
   options: { segment?: HoverSegment; allowMissing?: boolean } = {},
@@ -69,25 +75,22 @@ export function register(): void {
      * only once the content script confirms the word was dwelled on.
      */
     lookup_word: async (msg) => {
-      // Read alongside the lookup rather than after it, so the popup waits on
-      // whichever is slower instead of the two in turn. A record that cannot be
-      // read costs the popup its Known state, not its definition.
-      const statistics = msg.withStatus
-        ? popupStorage.read().catch((error: unknown): Statistics => {
-            console.error('[Background] Could not read word status:', error);
-            return {};
-          })
-        : null;
-
       await ensureOffscreenDocument();
       const definition = await lookupInOffscreen(msg.word, {
         ...(msg.segment && { segment: msg.segment }),
       });
 
-      if (!statistics) return { success: true, type: 'lookup_word', definition };
+      if (!msg.withStatus) return { success: true, type: 'lookup_word', definition };
 
-      const record = await statistics;
+      // Only the words the popup reports on are read, once the lookup has
+      // named them. A record that cannot be read costs the popup its Known
+      // state, not its definition.
       const matched = definition.word || msg.word;
+      const record = await popupStorage.readWords(wordsReported(matched, definition))
+        .catch((error: unknown): Statistics => {
+          console.error('[Background] Could not read word status:', error);
+          return {};
+        });
       const status = popupStorage.statusOf(matched, record);
       const confusedWith = confusionsOf(record[matched]);
 
