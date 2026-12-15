@@ -150,6 +150,18 @@ export class PageCoverageManager {
   private rescanRequested = false;
   /** Every node's verdicts are out of date, not only the nodes that changed. */
   private stale = false;
+  /**
+   * The next pass walks the whole page rather than only `changed`: on the
+   * first pass, a navigation, or after a pass that did not finish.
+   */
+  private walkAll = true;
+  /**
+   * Where the page changed since the last pass: the nodes added and the text
+   * edited. A live feed or chat changes every second, and walking the whole
+   * page each time, checking every node's visibility, cost far more than the
+   * new lines did.
+   */
+  private readonly changed = new Set<Node>();
   private readonly boundStorageChange: (changes: Record<string, chrome.storage.StorageChange>) => void;
   private readonly boundNavigation: () => void;
 
@@ -180,8 +192,15 @@ export class PageCoverageManager {
       CSS.highlights.set(HIGHLIGHT_NAME, this.highlight);
     }
 
+    this.walkAll = true;
     this.observer = new MutationObserver(mutations => {
-      if (mutations.some(mutation => !this.isOwnMutation(mutation))) this.requestRescan();
+      const page = mutations.filter(mutation => !this.isOwnMutation(mutation));
+      if (page.length === 0) return;
+      for (const mutation of page) {
+        if (mutation.type === 'characterData') this.changed.add(mutation.target);
+        else mutation.addedNodes.forEach(node => this.changed.add(node));
+      }
+      this.requestRescan();
     });
     this.observer.observe(this.document.body, { childList: true, subtree: true, characterData: true });
 
@@ -208,6 +227,7 @@ export class PageCoverageManager {
     if (this.highlight) CSS.highlights.delete(HIGHLIGHT_NAME);
     this.highlight = null;
     this.nodes.clear();
+    this.changed.clear();
     this.chip?.remove();
     this.chip = null;
   }
@@ -293,7 +313,9 @@ export class PageCoverageManager {
       }
     } catch (error) {
       // An extension reloaded under the page cannot answer; the marks already
-      // drawn stay, and the next change to the page tries again.
+      // drawn stay, and the next change to the page tries again — all of it,
+      // since the text this pass did not reach is in no change.
+      this.walkAll = true;
       console.warn('[Coverage] Could not segment the page:', error);
     } finally {
       this.running = false;
@@ -312,33 +334,45 @@ export class PageCoverageManager {
     // A new page deserves its own figure, even one the reader waved away on the last.
     this.dismissed = false;
     this.forgetAll();
+    this.walkAll = true;
   }
 
   private collectPending(): PendingNode[] {
+    const refresh = this.stale;
+    const all = refresh || this.walkAll;
+    this.stale = false;
+    this.walkAll = false;
+    const roots = all ? [this.document.body] : this.changedRoots();
+    this.changed.clear();
+
     const found = new Set<Text>();
     const pending: PendingNode[] = [];
-    let budget = MAX_PAGE_CHARS;
-    const refresh = this.stale;
-    this.stale = false;
 
-    for (const node of this.textNodes()) {
-      found.add(node);
-      const entry = this.nodes.get(node);
+    for (const root of roots) {
+      for (const node of this.textNodes(root)) {
+        if (found.has(node)) continue;
+        found.add(node);
+        const entry = this.nodes.get(node);
 
-      if (entry && entry.data === node.data) {
-        if (!refresh) {
-          budget -= entry.data.length;
-          continue;
+        if (entry && entry.data === node.data) {
+          if (!refresh) continue;
+        } else {
+          this.forget(node);
         }
-      } else {
-        this.forget(node);
-      }
 
-      pending.push({ node, data: node.data, runs: [], distance: 0 });
+        pending.push({ node, data: node.data, runs: [], distance: 0 });
+      }
     }
 
+    // A walk of the whole page saw every node it still holds; one of the
+    // changes alone leaves the rest to be checked for having been removed.
     for (const node of [...this.nodes.keys()]) {
-      if (!found.has(node)) this.forget(node);
+      if (all ? !found.has(node) : !node.isConnected) this.forget(node);
+    }
+
+    let budget = MAX_PAGE_CHARS;
+    for (const [node, entry] of this.nodes) {
+      if (!refresh || !found.has(node)) budget -= entry.data.length;
     }
 
     // Nearest the viewport first, so what the reader is looking at is marked
@@ -366,8 +400,8 @@ export class PageCoverageManager {
    * filter cannot prune, and would visit every node inside the popup or a
    * script only to reject it.
    */
-  private *textNodes(): Generator<Text> {
-    const stack: Node[] = [this.document.body];
+  private *textNodes(root: Node): Generator<Text> {
+    const stack: Node[] = [root];
 
     while (stack.length > 0) {
       const node = stack.pop()!;
@@ -380,6 +414,12 @@ export class PageCoverageManager {
 
       for (let child = node.lastChild; child; child = child.previousSibling) stack.push(child);
     }
+  }
+
+  /** The changed nodes still on the page and outside anything skipped. */
+  private changedRoots(): Node[] {
+    return [...this.changed].filter(node =>
+      node.isConnected && node.parentElement?.closest(SKIPPED) == null);
   }
 
   private isReadable(node: Text): boolean {

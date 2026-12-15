@@ -200,6 +200,40 @@ describe('PageCoverageManager', () => {
     expect(markedText().sort()).toEqual(['學', '我', '習'].sort());
   });
 
+  // A live feed changes every second; walking the whole page each time
+  // checked every node's visibility, however little had changed.
+  it('leaves the rest of the page unvisited after a change', async () => {
+    document.body.innerHTML = '<p id="old">我</p>';
+    start();
+    await vi.runAllTimersAsync();
+    const old = document.getElementById('old')!;
+    const checkVisibility = vi.fn(() => true);
+    Object.assign(old, { checkVisibility });
+
+    const added = document.createElement('p');
+    added.textContent = '學習';
+    document.body.appendChild(added);
+    await mutationsDelivered();
+    await vi.runAllTimersAsync();
+
+    expect(checkVisibility).not.toHaveBeenCalled();
+    expect(markedText().sort()).toEqual(['學', '我', '習'].sort());
+  });
+
+  it('drops the marks of removed text and reads edited text again', async () => {
+    document.body.innerHTML = '<p id="gone">我</p><p id="edited">學</p>';
+    start();
+    await vi.runAllTimersAsync();
+
+    document.getElementById('gone')!.remove();
+    document.getElementById('edited')!.firstChild!.textContent = '習';
+    await mutationsDelivered();
+    await vi.runAllTimersAsync();
+
+    expect(client.segment).toHaveBeenLastCalledWith(['習']);
+    expect(markedText()).toEqual(['習']);
+  });
+
   it('does not read the page again when the popup opens over it', async () => {
     document.body.innerHTML = '<p>我</p>';
     start();
