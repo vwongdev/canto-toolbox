@@ -41,11 +41,13 @@
     their first review (`schedule-fit.ts`). The worker builds fsrs-rs's
     training items, has the offscreen document train them
     (`fsrs_train`, `offscreen-optimiser.ts`), scores the result and the
-    weights it would replace by log loss over the same reviews, replayed
-    through the scheduler the deck uses, and keeps the new weights only if
-    they score lower. The panel shows the stored fit's before/after, says when
-    a fit was not kept, and offers **Use default schedule**, which removes the
-    stored weights. The score is in-sample, as Anki's own is.
+    weights it would replace by log loss, replayed through the scheduler the
+    deck uses, and keeps the new weights only if they score lower. Training
+    leaves out one card in five (`splitHoldout`) and the score is taken on
+    those: scored in-sample, a fit nearly always wins, so the check could
+    never turn one down. The panel shows the stored fit's before/after, says
+    when a fit was not kept, and offers **Use default schedule**, which
+    removes the stored weights.
   - **Known by frequency** — known words per band against `BAND_SIZES`.
     *Known* means the word's card is familiar or mastered, or the reader
     retired the word; a word buried as a leech is retired but not known.
