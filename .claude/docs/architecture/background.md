@@ -24,8 +24,10 @@
 - Lookups, segmentation, search and confusables are forwarded to the
   offscreen document, which holds the parsed maps. The worker adds what only
   the record knows: a `withStatus` lookup (the popup's alone — the pages
-  already hold the record) reads the word's `status` and `confusedWith` in
-  parallel with the dictionary hop, and a failed read costs the reply its
+  already hold the record) reads the word's `status` and `confusedWith` once
+  the dictionary hop has named the match. It reads only the matched word's
+  and its lookalikes' items (`StatisticsStore.readWords`), so a hover costs
+  the same however large the record grows; a failed read costs the reply its
   status, not its definition. A tracked word records its corpus rank, since
   the pages that build sessions cannot look it up. `search_words` carries the
   record's words from the page, so the worker reads no record per keystroke.
