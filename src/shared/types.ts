@@ -232,6 +232,12 @@ export interface DefinitionResult {
   charactersWithEntries?: string[];
   /** The Mandarin words a colloquial Cantonese word stands for (冇 → 沒有), added at lookup time. */
   mandarinEquivalents?: ScriptForms[];
+  /**
+   * Where the matched word sits in the run looked up, in characters, end
+   * exclusive. The content script keeps the popup up without another lookup
+   * while the cursor stays inside it.
+   */
+  span?: { start: number; end: number };
 }
 
 export type ScriptForms = Pick<DictionaryEntry, 'traditional' | 'simplified'>;

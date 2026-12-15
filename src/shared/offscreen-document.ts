@@ -4,9 +4,19 @@
  * The document outlives the service worker: that is why the dictionaries and
  * the OCR model both live in it rather than in the worker's heap.
  */
+import { request } from './message-manager.js';
+import type { BackgroundMessage, ResponseFor } from './types.js';
+
 const OFFSCREEN_PATH = 'src/offscreen/offscreen.html';
 
 let creating: Promise<void> | null = null;
+
+/**
+ * Set once the document is known to be up, so a hover does not ask Chrome for
+ * its contexts every time. A failed request clears it: the document may be
+ * gone, and the next call checks again.
+ */
+let running = false;
 
 async function hasOffscreenDocument(): Promise<boolean> {
   const contexts = await chrome.runtime.getContexts({
@@ -17,7 +27,11 @@ async function hasOffscreenDocument(): Promise<boolean> {
 }
 
 export async function ensureOffscreenDocument(): Promise<void> {
-  if (await hasOffscreenDocument()) return;
+  if (running) return;
+  if (await hasOffscreenDocument()) {
+    running = true;
+    return;
+  }
 
   creating ??= chrome.offscreen
     .createDocument({
@@ -31,4 +45,16 @@ export async function ensureOffscreenDocument(): Promise<void> {
     });
 
   await creating;
+  running = true;
+}
+
+/** Send a message to the offscreen document, starting it first if needed. */
+export async function requestOffscreen<M extends BackgroundMessage>(message: M): Promise<ResponseFor<M>> {
+  await ensureOffscreenDocument();
+  try {
+    return await request(message);
+  } catch (error) {
+    running = false;
+    throw error;
+  }
 }

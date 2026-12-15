@@ -101,6 +101,20 @@ describe('dwell tracking', () => {
     expect(client.trackWord).toHaveBeenCalledTimes(1);
   });
 
+  it('moves across the word shown without looking it up again', async () => {
+    vi.mocked(client.lookupWord).mockResolvedValue({ definition: { ...DEFINITION, span: { start: 2, end: 4 } } });
+
+    await dwellAt(2);
+    await vi.advanceTimersByTimeAsync(50);
+    await dwellAt(3);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(client.lookupWord).toHaveBeenCalledTimes(1);
+
+    await dwellAt(1);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(client.lookupWord).toHaveBeenCalledTimes(2);
+  });
+
   it('sends the sentence the word was met in', async () => {
     await dwellAt(2);
     await vi.advanceTimersByTimeAsync(400);

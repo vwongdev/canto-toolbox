@@ -432,7 +432,7 @@ export function hasValidDefinition(definition: DefinitionResult): boolean {
 export function findWordCoveringOffset(
   run: string,
   offset: number,
-): { definition: DefinitionResult; matchedWord: string } | null {
+): { definition: DefinitionResult; matchedWord: string; start: number; end: number } | null {
   const characters = [...run];
   if (offset < 0 || offset >= characters.length) return null;
 
@@ -444,7 +444,7 @@ export function findWordCoveringOffset(
       const candidate = characters.slice(start, start + length).join('');
       const definition = lookupEntries(candidate);
       if (hasValidDefinition(definition)) {
-        return { definition: enrich(definition), matchedWord: candidate };
+        return { definition: enrich(definition), matchedWord: candidate, start, end: start + length };
       }
     }
   }
@@ -531,7 +531,7 @@ export function segmentRun(run: string): SegmentedWord[] {
  */
 export function lookupWordAt(run: string, offset = 0): DefinitionResult {
   const match = findWordCoveringOffset(run, offset);
-  if (match) return match.definition;
+  if (match) return { ...match.definition, span: { start: match.start, end: match.end } };
 
   console.error('[Dict] Word not found at offset:', offset, 'in', run);
   throw new Error(`No word found at offset ${offset} of "${run}"`);

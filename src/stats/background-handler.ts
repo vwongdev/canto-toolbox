@@ -1,7 +1,6 @@
 import { statsStorage } from './stats-storage.js';
 import { registerHandlers } from '../shared/message-router.js';
-import { request } from '../shared/message-manager.js';
-import { ensureOffscreenDocument } from '../shared/offscreen-document.js';
+import { requestOffscreen } from '../shared/offscreen-document.js';
 import { applyStatisticsClear, readReviewHistory } from '../shared/review-history.js';
 import { statisticsStore } from '../shared/statistics-store.js';
 import { readReviewLog } from '../shared/review-log.js';
@@ -49,8 +48,7 @@ export function register(): void {
       }
 
       const { training, heldOut } = splitHoldout(cards);
-      await ensureOffscreenDocument();
-      const { weights } = await request({ type: 'fsrs_train', ...trainingSet(training) });
+      const { weights } = await requestOffscreen({ type: 'fsrs_train', ...trainingSet(training) });
       const w = weights.map(weight => roundTo(weight, 4));
       const current = await loadScheduleParameters();
       const logLossBefore = logLoss(heldOut, current?.w) ?? 0;
@@ -64,8 +62,7 @@ export function register(): void {
     },
 
     search_words: async (msg) => {
-      await ensureOffscreenDocument();
-      const { hits } = await request({ type: 'dict_search', query: msg.query, seen: msg.seen });
+      const { hits } = await requestOffscreen({ type: 'dict_search', query: msg.query, seen: msg.seen });
       return { success: true, type: 'search_words', hits };
     },
   });

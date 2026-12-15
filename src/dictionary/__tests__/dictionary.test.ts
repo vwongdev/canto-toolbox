@@ -340,8 +340,10 @@ describe('findWordCoveringOffset', () => {
 });
 
 describe('lookupWordAt', () => {
-  it('returns the word covering the hovered character', () => {
-    expect(lookupWordAt('好字', 1).word).toBe('好字');
+  it('returns the word covering the hovered character and where it sits', () => {
+    const definition = lookupWordAt('囧好字', 2);
+    expect(definition.word).toBe('好字');
+    expect(definition.span).toEqual({ start: 1, end: 3 });
   });
 
   it('throws when no word covers the offset', () => {

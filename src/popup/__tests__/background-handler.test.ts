@@ -10,8 +10,6 @@ vi.mock('../popup-storage.js', () => ({
   },
 }));
 
-import { register } from '../background-handler.js';
-import { popupStorage } from '../popup-storage.js';
 import type { BackgroundMessage, BackgroundResponse, DefinitionResult } from '../../shared/types.js';
 
 type Listener = (
@@ -27,6 +25,8 @@ const DEFINITION: DefinitionResult = {
 };
 
 let createDocument: ReturnType<typeof vi.fn>;
+let register: () => void;
+let popupStorage: typeof import('../popup-storage.js').popupStorage;
 let dictDefinition: DefinitionResult = DEFINITION;
 let dictError: string | null = null;
 
@@ -37,7 +37,11 @@ function registerAndGetListener(): Listener {
 }
 
 describe('popup background-handler register()', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    // A fresh worker each time: it remembers the offscreen document once seen.
+    vi.resetModules();
+    ({ register } = await import('../background-handler.js'));
+    ({ popupStorage } = await import('../popup-storage.js'));
     dictDefinition = DEFINITION;
     dictError = null;
     createDocument = vi.fn(() => Promise.resolve());

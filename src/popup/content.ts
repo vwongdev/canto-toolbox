@@ -79,6 +79,12 @@ export class ChineseHoverPopupManager {
     track: null,
   };
   private lastHoveredWord: string | null = null;
+  /**
+   * Where the hovered word on screen sits in its run. Moving between its
+   * characters keeps the popup without a lookup, which would make a round
+   * trip through the worker and the offscreen document for the same answer.
+   */
+  private shownSpan: { run: string; start: number; end: number } | null = null;
   private lastHoveredOffset = -1;
   private currentPopup: HTMLElement | null = null;
   /**
@@ -304,6 +310,13 @@ export class ChineseHoverPopupManager {
     const key = `${run}@${runOffset}`;
     if (key !== this.lastHoveredWord || characterChanged) {
       this.lastHoveredWord = key;
+      const span = this.shownSpan;
+      if (this.currentPopup && span?.run === run && runOffset >= span.start && runOffset < span.end) {
+        // A reply still out for a character outside the word must not replace it.
+        this.lookupGeneration++;
+        this.placePopup(this.currentPopup, event.clientX, event.clientY);
+        return;
+      }
       this.lookupAndShowWord(run, event.clientX, event.clientY, {
         segment: { run, offset: runOffset },
         context: extractContext(textNode.textContent ?? '', offset),
@@ -376,6 +389,7 @@ export class ChineseHoverPopupManager {
         if (generation !== this.lookupGeneration) return;
 
         const matched = definition.word || word;
+        this.shownSpan = segment && definition.span && !from ? { run: segment.run, ...definition.span } : null;
         if (this.currentPopup?.dataset.word === matched) {
           // Same word, new cursor position: reposition without restarting the
           // dwell, so moving across one word still counts as a single study.
@@ -678,6 +692,7 @@ export class ChineseHoverPopupManager {
       this.popupAnchor = null;
       this.popupCursor = null;
       this.lastHoveredWord = null;
+      this.shownSpan = null;
       this.lastHoveredElement = null;
       this.lastHoveredOffset = -1;
     }

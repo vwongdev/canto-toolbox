@@ -1,7 +1,6 @@
 import { popupStorage, type WordDetails } from './popup-storage.js';
 import { registerHandlers } from '../shared/message-router.js';
-import { request } from '../shared/message-manager.js';
-import { ensureOffscreenDocument } from '../shared/offscreen-document.js';
+import { ensureOffscreenDocument, requestOffscreen } from '../shared/offscreen-document.js';
 import { confusionsOf } from '../shared/statistics-utils.js';
 import type { DefinitionResult, HoverSegment, Statistics } from '../shared/types.js';
 import { KnownWordsCache, classifyWords } from './known-words.js';
@@ -35,7 +34,7 @@ async function lookupInOffscreen(
   word: string,
   options: { segment?: HoverSegment; allowMissing?: boolean } = {},
 ): Promise<DefinitionResult> {
-  const { definition } = await request({
+  const { definition } = await requestOffscreen({
     type: 'dict_lookup',
     word,
     ...(options.segment && { segment: options.segment }),
@@ -75,7 +74,6 @@ export function register(): void {
      * only once the content script confirms the word was dwelled on.
      */
     lookup_word: async (msg) => {
-      await ensureOffscreenDocument();
       const definition = await lookupInOffscreen(msg.word, {
         ...(msg.segment && { segment: msg.segment }),
       });
@@ -131,8 +129,7 @@ export function register(): void {
      */
     segment_text: async (msg) => {
       const known = knownWords.get();
-      await ensureOffscreenDocument();
-      const { words: segmented } = await request({ type: 'dict_segment', runs: msg.runs });
+      const { words: segmented } = await requestOffscreen({ type: 'dict_segment', runs: msg.runs });
 
       return { success: true, type: 'segment_text', words: classifyWords(msg.runs, segmented, await known) };
     },
