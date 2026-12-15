@@ -124,8 +124,14 @@
   record holds only each card's latest review, so past days cannot be
   recovered from it, and a log growing by the day has no place in sync's
   8 KB item. Writes are serialised so ratings in quick succession all count.
-- **Review history**: `REVIEW_HISTORY_KEY` (`reviewHistory`) in
-  `chrome.storage.local` only (`src/shared/review-history.ts`) — one
+- **Review history**: chunks of `HISTORY_CHUNK_SIZE` (500) reviews under
+  `reviewHistory:<n>`, their number under `reviewHistoryChunks`, in
+  `chrome.storage.local` only (`src/shared/review-history.ts`). A rating
+  writes only the last chunk: as one array, each rewrote the whole history
+  and `storage.onChanged` handed both copies to every tab listening. The
+  one-array `reviewHistory` key of older versions is read first and moved
+  into chunks by the next write. Restores and clears rewrite every chunk.
+  One
   `[word, minutesSinceEpoch, grade 1–4, elapsedDays, state]` tuple per
   review, appended by `update_flashcard`, `elapsedDays` −1 on a card's first
   review and `state` the card's FSRS state before it (entries from before
