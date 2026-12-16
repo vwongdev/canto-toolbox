@@ -218,13 +218,15 @@ type Script = 'traditional' | 'simplified' | 'both';
 function scriptOf(character: string): { script: Script; variants: Set<string> } {
   const variants = new Set<string>();
   let script: Script = 'both';
+  const entries = lookupEntries(character).mandarin.entries;
+  const isOwnTraditional = entries.some(entry => entry.traditional === character);
 
-  for (const entry of lookupEntries(character).mandarin.entries) {
+  for (const entry of entries) {
     if (entry.traditional === entry.simplified) continue;
     if (entry.traditional === character) {
       script = 'traditional';
       variants.add(entry.simplified);
-    } else if (entry.simplified === character) {
+    } else if (entry.simplified === character && !isOwnTraditional) {
       script = 'simplified';
       variants.add(entry.traditional);
     }

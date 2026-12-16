@@ -47,18 +47,16 @@ export function findScriptVariant(
 ): { label: string; form: string } | null {
   if (!displayed) return null;
 
-  for (const entry of allEntries(definition)) {
-    if (entry.traditional === entry.simplified) continue;
-
-    if (displayed === entry.traditional) {
-      return { label: 'Simplified', form: entry.simplified };
-    }
-    if (displayed === entry.simplified) {
-      return { label: 'Traditional', form: entry.traditional };
-    }
+  // 暗 is also the simplified form of the variant 晻, so its own traditional entry wins.
+  const entries = allEntries(definition);
+  const own = entries.filter(entry => entry.traditional === displayed);
+  if (own.length > 0) {
+    const simplified = own.find(entry => entry.simplified !== displayed)?.simplified;
+    return simplified ? { label: 'Simplified', form: simplified } : null;
   }
 
-  return null;
+  const traditional = entries.find(entry => entry.simplified === displayed)?.traditional;
+  return traditional ? { label: 'Traditional', form: traditional } : null;
 }
 
 /**
@@ -74,9 +72,9 @@ export function headwordFor(
   const found = definition.word;
   if (!found || script === 'as-written') return found;
 
-  const entry = allEntries(definition).find(
-    candidate => candidate.traditional === found || candidate.simplified === found,
-  );
+  const entries = allEntries(definition);
+  const entry = entries.find(candidate => candidate.traditional === found)
+    ?? entries.find(candidate => candidate.simplified === found);
   return entry ? entry[script] : found;
 }
 

@@ -85,7 +85,7 @@ export function createMandarinEquivalent(definition: DefinitionResult, headword:
 }
 
 function isSimplified(definition: DefinitionResult, headword: string | undefined): boolean {
-  return [...definition.mandarin.entries, ...definition.cantonese.entries].some(
-    entry => entry.simplified === headword && entry.traditional !== headword,
-  );
+  const entries = [...definition.mandarin.entries, ...definition.cantonese.entries];
+  return entries.some(entry => entry.simplified === headword)
+    && !entries.some(entry => entry.traditional === headword);
 }

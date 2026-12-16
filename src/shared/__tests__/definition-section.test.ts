@@ -144,6 +144,17 @@ describe('createDefinitionElement', () => {
   });
 });
 
+// 暗 is also the simplified form of its variant 晻, which sorts first.
+const DARK = makeDefinition({
+  word: '暗',
+  mandarin: {
+    entries: [
+      { traditional: '晻', simplified: '暗', romanisation: 'an4', definitions: ['variant of 暗[an4]'] },
+      { traditional: '暗', simplified: '暗', romanisation: 'an4', definitions: ['dark'] },
+    ],
+  },
+});
+
 describe('findScriptVariant', () => {
   const varied = (word: string): DefinitionResult => ({
     word,
@@ -169,6 +180,10 @@ describe('findScriptVariant', () => {
 
   it('offers nothing for a word matching no entry', () => {
     expect(findScriptVariant(varied('別的'))).toBeNull();
+  });
+
+  it('offers nothing for a character that is its own traditional form', () => {
+    expect(findScriptVariant(DARK)).toBeNull();
   });
 
   it('finds the variant from the Cantonese entries too', () => {
@@ -256,6 +271,10 @@ describe('headwordFor', () => {
 
   it('takes the first entry\'s form when the entries disagree', () => {
     expect(headwordFor(definition, 'traditional')).toBe('發');
+  });
+
+  it('keeps a character that is its own traditional form', () => {
+    expect(headwordFor(DARK, 'traditional')).toBe('暗');
   });
 
   it('keeps the form found when no entry holds it', () => {
