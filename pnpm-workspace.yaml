@@ -1,0 +1,6 @@
+# Their install scripts only check versions or rebuild binaries already
+# shipped prebuilt, so pnpm need not run them.
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - protobufjs
+  - unrs-resolver
