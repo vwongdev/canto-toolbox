@@ -140,7 +140,7 @@ pnpm screenshots
 ```
 
 The script runs `pnpm build` itself before capturing the extension UI with
-Puppeteer, so it needs no build beforehand, but it pays for a full one. The
+Playwright, so it needs no build beforehand, but it pays for a full one. The
 release workflow runs it under `xvfb` when cutting a version.
 
 ### Chrome Web Store publishing
