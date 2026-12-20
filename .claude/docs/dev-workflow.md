@@ -18,7 +18,9 @@ Without direnv, `nix develop` drops you into the same shell by hand, and
 
 Without Nix, install manually:
 - Node.js >= 22 (`engines` floor); the dev shell pins `nodejs_24` and CI uses 24
-- pnpm >= 8 (use `pnpm@8.15.0` as specified in `packageManager`)
+- pnpm >= 10 (use `pnpm@10.33.0` as specified in `packageManager`). pnpm 10
+  runs no dependency install scripts unless allowed; `pnpm-workspace.yaml`
+  lists the ones skipped on purpose, so add a new one there or allow it
 
 Either way, initialize submodules before building:
 
