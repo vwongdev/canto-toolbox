@@ -16,6 +16,14 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       include: ['src/**/*.ts', 'build-tools/**/*.ts'],
       exclude: ['**/__tests__/**', '**/*.d.ts', 'src/__tests__/setup.ts'],
+      // A floor a few points under the current figures: it fails CI when tests
+      // are lost, not when one change moves the numbers slightly.
+      thresholds: {
+        statements: 80,
+        branches: 76,
+        functions: 80,
+        lines: 82,
+      },
     },
   },
 });
