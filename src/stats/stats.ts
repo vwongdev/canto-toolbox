@@ -6,21 +6,16 @@ import {
   getRequiredElements,
   showError,
   renderStatistics,
-  renderDefinitionLoading,
-  renderDefinition,
   renderOverview,
   renderSortOptions,
-  refreshSearchRow,
   refreshStatRow,
-  renderSearchResults,
-  renderSummary,
-  summaryOf,
-  showSearch,
   updateFilterCounts,
   updateFilterTabStates,
-  type ListView,
   type StatsElements
 } from './stats-view.js';
+import type { ListView } from './list-view.js';
+import { renderDefinition, renderDefinitionLoading, renderSummary, summaryOf } from './stat-row.js';
+import { refreshSearchRow, renderSearchResults, showSearch } from './search-view.js';
 import { renderActivity, renderCoverage, renderForecast, renderRetention, renderScheduleFit, type ScheduleFitView } from './insights-view.js';
 import { countFittable, reviewsByCard } from './schedule-fit.js';
 import { clearScheduleParameters, watchScheduleParameters, type ScheduleParameters } from '../shared/schedule-parameters.js';
