@@ -2,12 +2,12 @@
 // generate-screenshots.ts - Automate screenshot capture for Chrome Web Store.
 // Requires a headed Chrome (extensions are not supported in headless mode).
 
-import puppeteer, { type Page } from 'puppeteer';
+import { chromium, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { existsSync, mkdirSync, readdirSync } from 'fs';
-import { createHash } from 'crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
 import type { Statistics } from '../src/shared/types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -17,8 +17,8 @@ const rootDir = join(__dirname, __dirname.includes('dist') ? '../../..' : '../..
 const VIEWPORT_WIDTH = 1280;
 const VIEWPORT_HEIGHT = 800;
 const WIKTIONARY_URL = 'https://en.wiktionary.org/wiki/咩';
-// The popup is drawn in a shadow root, which plain selectors do not enter.
-const POPUP_SELECTOR = 'pierce/#chinese-hover-popup';
+// The popup is drawn in an open shadow root, which Playwright's CSS selectors enter.
+const POPUP_SELECTOR = '#chinese-hover-popup';
 const POPUP_ATTEMPTS = 6;
 const POPUP_ATTEMPT_TIMEOUT_MS = 5000;
 
@@ -37,15 +37,6 @@ const flashcardSampleStats: Statistics = {
   '學習': { count: 28, firstSeen: Date.now(), lastSeen: Date.now() },
   '香港': { count: 15, firstSeen: Date.now(), lastSeen: Date.now() },
 };
-
-// Replicates Chromium's crx_file::id_util::GenerateIdForPath: SHA-256 of the absolute
-// path bytes, take the first 16 bytes as 32 hex chars, then map 0-9a-f → a-p.
-// This is how Chrome derives the ID for unpacked extensions loaded via --load-extension.
-function computeExtensionIdForPath(absPath: string): string {
-  const hex = createHash('sha256').update(absPath).digest('hex').slice(0, 32);
-  const aCode = 'a'.charCodeAt(0);
-  return Array.from(hex, c => String.fromCharCode(aCode + parseInt(c, 16))).join('');
-}
 
 async function waitForPopup(page: Page): Promise<void> {
   await page.waitForSelector(POPUP_SELECTOR, { timeout: POPUP_ATTEMPT_TIMEOUT_MS });
@@ -133,6 +124,7 @@ async function injectSampleStatistics(page: Page, extensionId: string, stats: St
       const el = document.getElementById('stats-list');
       return el && el.style.display !== 'none' && el.children.length > 0;
     },
+    undefined,
     { timeout: 10000 }
   );
   // Wait for content to fully render
@@ -162,7 +154,7 @@ async function prepareHoverPopup(
   page: Page,
   colorScheme: 'light' | 'dark'
 ): Promise<void> {
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: colorScheme }]);
+  await page.emulateMedia({ colorScheme });
 
   // For dark mode, use Wiktionary's native dark theme via Vector's URL param (same as choosing Dark in the right-hand Appearance sidebar).
   const url =
@@ -171,9 +163,10 @@ async function prepareHoverPopup(
       : WIKTIONARY_URL;
   // Wikimedia answers unidentified automated browsers from CI runner addresses
   // with 429s; its User-Agent policy asks such clients to name themselves.
-  await page.setUserAgent(`${await page.browser().userAgent()} ExtensionScreenshotBot/1.0`);
+  const userAgent = await page.evaluate(() => navigator.userAgent);
+  await page.setExtraHTTPHeaders({ 'User-Agent': `${userAgent} ExtensionScreenshotBot/1.0` });
   console.log('[Screenshots] Navigating to Wiktionary...');
-  await page.goto(url, { waitUntil: 'networkidle2' });
+  await page.goto(url, { waitUntil: 'networkidle' });
 
   console.log('[Screenshots] Selecting Chinese character...');
   await openPopup(page);
@@ -187,7 +180,7 @@ async function prepareHoverPopup(
  */
 async function expandCharacterBreakdowns(page: Page): Promise<void> {
   const opened = await page.$$eval(
-    'pierce/.popup-etymology-section.is-collapsed .popup-etymology-toggle',
+    '.popup-etymology-section.is-collapsed .popup-etymology-toggle',
     toggles => {
       toggles.forEach(toggle => (toggle as HTMLElement).click());
       return toggles.length;
@@ -198,7 +191,7 @@ async function expandCharacterBreakdowns(page: Page): Promise<void> {
   }
 }
 
-const VIEWPORT_CLIP ={ x: 0, y: 0, width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT };
+const VIEWPORT_CLIP = { x: 0, y: 0, width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT };
 const POPUP_CLIP_PADDING = 120;
 
 function getPopupClip(box: { x: number; y: number; width: number; height: number }) {
@@ -213,7 +206,7 @@ function getPopupClip(box: { x: number; y: number; width: number; height: number
 }
 
 async function captureClippedAndResize(page: Page, clip: { x: number; y: number; width: number; height: number }, outputPath: string): Promise<void> {
-  const buffer = await page.screenshot({ type: 'png', clip, encoding: 'binary' });
+  const buffer = await page.screenshot({ type: 'png', clip });
   await sharp(buffer)
     .resize(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, { fit: 'cover' })
     .toFile(outputPath);
@@ -223,10 +216,7 @@ async function captureHoverPopupScreenshot(page: Page, outputPath: string): Prom
   await prepareHoverPopup(page, 'light');
 
   console.log('[Screenshots] Capturing hover-popup.png (zoomed on popup, 1280×800)...');
-  const popup = await page.$(POPUP_SELECTOR);
-  if (!popup) throw new Error('Popup element not found');
-  const box = await popup.boundingBox();
-  await popup.dispose();
+  const box = await page.locator(POPUP_SELECTOR).boundingBox();
   if (!box) throw new Error('Popup has no bounding box');
   await captureClippedAndResize(page, getPopupClip(box), outputPath);
 }
@@ -237,22 +227,16 @@ async function captureStatsScreenshot(
   outputPath: string
 ): Promise<void> {
   // Ensure light mode for stats page
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await page.emulateMedia({ colorScheme: 'light' });
 
   console.log('[Screenshots] Injecting sample statistics...');
   await injectSampleStatistics(page, extensionId);
 
   console.log('[Screenshots] Expanding first word definition...');
-  const firstHeader = await page.$('.stat-header');
-  if (!firstHeader) throw new Error('No stat header found');
-  await firstHeader.click();
-  await firstHeader.dispose();
+  await page.locator('.stat-header').first().click();
 
   // Wait for definition to load (expand triggers async lookup)
-  await page.waitForSelector('.stat-expanded .definition-container', {
-    visible: true,
-    timeout: 15000
-  });
+  await page.waitForSelector('.stat-expanded .definition-container', { timeout: 15000 });
   await new Promise(resolve => setTimeout(resolve, 300));
 
   await expandCharacterBreakdowns(page);
@@ -266,7 +250,7 @@ async function captureFlashcardScreenshot(
   extensionId: string,
   outputPath: string
 ): Promise<void> {
-  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
+  await page.emulateMedia({ colorScheme: 'light' });
 
   console.log('[Screenshots] Injecting sample statistics for flashcards...');
   await injectSampleStatistics(page, extensionId, flashcardSampleStats);
@@ -279,11 +263,12 @@ async function captureFlashcardScreenshot(
       const el = document.getElementById('review');
       return el && el.style.display !== 'none';
     },
+    undefined,
     { timeout: 10000 }
   );
 
   await page.click('#show-answer-btn');
-  await page.waitForSelector('.definition-container', { visible: true, timeout: 15000 });
+  await page.waitForSelector('.definition-container', { timeout: 15000 });
   await new Promise(resolve => setTimeout(resolve, 300));
 
   await expandCharacterBreakdowns(page);
@@ -296,10 +281,7 @@ async function captureDarkModeScreenshot(page: Page, outputPath: string): Promis
   await prepareHoverPopup(page, 'dark');
 
   console.log('[Screenshots] Capturing dark-mode.png (zoomed on popup, 1280×800)...');
-  const popup = await page.$(POPUP_SELECTOR);
-  if (!popup) throw new Error('Popup element not found');
-  const box = await popup.boundingBox();
-  await popup.dispose();
+  const box = await page.locator(POPUP_SELECTOR).boundingBox();
   if (!box) throw new Error('Popup has no bounding box');
   await captureClippedAndResize(page, getPopupClip(box), outputPath);
 }
@@ -327,43 +309,33 @@ async function generateScreenshots(): Promise<void> {
     console.log(`[Screenshots] Created output directory: ${screenshotsDir}`);
   }
 
-  // Launch Chrome with extension loaded
-  const browser = await puppeteer.launch({
+  const userDataDir = mkdtempSync(join(tmpdir(), 'canto-screenshots-'));
+  const context = await chromium.launchPersistentContext(userDataDir, {
     headless: false, // Extensions require non-headless mode
+    channel: 'chromium',
+    viewport: { width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT },
     args: [
       `--disable-extensions-except=${distDir}`,
       `--load-extension=${distDir}`,
-      // Chrome 128+ disables --load-extension by default. This feature flag re-enables it.
-      // See https://issues.chromium.org/issues/40274926
-      '--disable-features=DisableLoadExtensionCommandLineSwitch',
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
     ],
   });
 
   try {
-    // Wait for extension to initialize
-    await new Promise(resolve => setTimeout(resolve, 2000));
-
-    // Compute the extension ID deterministically from the dist path — Chrome derives
-    // the ID for unpacked extensions as a hash of their absolute path, so we can predict
-    // it without inspecting browser state or service worker targets.
-    const extensionId = computeExtensionIdForPath(distDir);
+    const serviceWorker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+    const extensionId = new URL(serviceWorker.url()).host;
     console.log(`[Screenshots] Extension ID: ${extensionId}`);
 
     // Warm up the background service worker by visiting the extension page.
     // The 48MB background bundle takes several seconds to parse on first load;
     // without this, the first lookupWord message from the content script times out.
     console.log('[Screenshots] Warming up background service worker...');
-    const warmupPage = await browser.newPage();
+    const warmupPage = await context.newPage();
     await warmupPage.goto(`chrome-extension://${extensionId}/src/stats/stats.html`);
     await new Promise(resolve => setTimeout(resolve, 3000));
     await warmupPage.close();
     console.log('[Screenshots] Background service worker ready');
 
-    // Create a new page with the required viewport
-    const page = await browser.newPage();
-    await page.setViewport({ width: VIEWPORT_WIDTH, height: VIEWPORT_HEIGHT });
+    const page = await context.newPage();
 
     // Capture hover popup screenshot
     await captureHoverPopupScreenshot(
@@ -391,7 +363,8 @@ async function generateScreenshots(): Promise<void> {
     console.log('[Screenshots] All screenshots captured successfully!');
     console.log(`[Screenshots] Output directory: ${screenshotsDir}`);
   } finally {
-    await browser.close();
+    await context.close();
+    rmSync(userDataDir, { recursive: true, force: true });
   }
 }
 

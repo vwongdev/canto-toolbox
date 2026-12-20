@@ -79,8 +79,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb fonts-noto-cjk libgbm1 libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libasound2t64
 
-      - name: Install Puppeteer Chrome
-        run: npx puppeteer browsers install chrome
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install chromium
 
       - name: Generate screenshots
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" pnpm screenshots
