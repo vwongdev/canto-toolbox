@@ -85,8 +85,9 @@ happy-dom lacks, and how the tests get around it:
   The segment client is a fake and the idle scheduler runs its callback at once
 - `src/ocr/media-controller.ts` — `capture.js` is mocked, so these cover the
   overlay lifecycle rather than pixels
-- `src/stats/stats-view.ts` and `src/flashcards/flashcards-view.ts` are driven
-  through their page controllers
+- The stats view modules (`stats-view.ts`, `stat-row.ts`, `search-view.ts`,
+  `list-view.ts`) and `src/flashcards/flashcards-view.ts` are driven through
+  their page controllers
 - `src/stats/transfer-controls.ts` — downloads are captured by stubbing
   `URL.createObjectURL` and the anchor's `click`; restore sets a `File` on the
   input; the action-popup hand-off is forced by giving `chrome.tabs.getCurrent`

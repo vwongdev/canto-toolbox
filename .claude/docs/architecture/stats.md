@@ -1,8 +1,12 @@
 # Statistics Page (`src/stats/`)
 
 - **Key class**: `StatsManager` (`stats.ts`) — data loading and event wiring.
-  All DOM construction lives in `stats-view.ts`, which also owns the element
-  ids the page's HTML and its tests share.
+  All DOM construction lives in the view modules: `stats-view.ts` draws the
+  page (overview, filter pills, list, pager, empty state) and owns the element
+  ids the page's HTML and its tests share; `stat-row.ts` builds a word's row
+  and its expanded panel, shared by the list and search; `search-view.ts`
+  draws search results; `list-view.ts` holds the filter state and which words
+  it lets through.
 - Renders the frequency list with lazily-expanded definitions (rendered by the
   shared `definition-section`), every sentence each word was met in — each
   linking to its page in a new tab (`rel="noopener"`) where one was kept, all
