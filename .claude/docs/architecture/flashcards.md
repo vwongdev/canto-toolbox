@@ -62,6 +62,15 @@
   the finished one. A later write to the same key supersedes a failed one, so
   undoing a retirement whose save failed does not retry the retirement. A
   failed rating stays in `scheduled`: the retry, not a requeued drill, resends it.
+- **Undoing an answer**: **Undo** (`Z`) goes back to the last card answered,
+  also from the finished screen, until the reader retires a word or restarts.
+  `update_flashcard` returns a `ReviewUndo` — the progress before, the log day,
+  the history entry, and whether the review buried a leech — and `undo_review`
+  applies it, only while that review is still the word's latest, so a repeat or
+  a review given since is left alone. The page waits for the rating to land
+  before undoing it, and the word's next rating repeats the undo first
+  (`revocations`), so an undo that failed is never rated on top of. A mix-up
+  that gave the answer is taken back with it; a drill changes the session alone.
 - Definitions render via the shared `definition-section`, fetched when the
   answer is revealed and cached for the session.
 - The page reads the settings before it builds a session, since they size it.

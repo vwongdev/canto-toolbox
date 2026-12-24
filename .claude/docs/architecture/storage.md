@@ -54,7 +54,9 @@
   `reconcileStatistics`, unchanged: counts take the higher, the later review
   wins, the later decision wins; a word another device synced is written into
   local by the next write. A sync write refused by the rate limit is logged and
-  dropped — the next write carries the change.
+  dropped — the next write carries the change. The exception is an undone
+  review: if sync refuses that write, sync's copy is the later review and wins
+  the next read, until the word is rated again.
 - **Clearing is recorded, not just performed.** `clear` removes every word
   and writes `CLEARED_AT_KEY` to both areas. Removing the words alone was
   undone by the reader's other devices, which still held them locally and
@@ -130,7 +132,7 @@
   writes only the last chunk: as one array, each rewrote the whole history
   and `storage.onChanged` handed both copies to every tab listening. The
   one-array `reviewHistory` key of older versions is read first and moved
-  into chunks by the next write. Restores and clears rewrite every chunk.
+  into chunks by the next write. Restores, clears and undone reviews rewrite every chunk.
   One
   `[word, minutesSinceEpoch, grade 1–4, elapsedDays, state]` tuple per
   review, appended by `update_flashcard`, `elapsedDays` −1 on a card's first
