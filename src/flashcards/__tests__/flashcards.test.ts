@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { FlashcardManager } from '../flashcards.js';
 import type { FlashcardClient } from '../flashcard-client.js';
-import type { DefinitionResult } from '../../shared/types.js';
+import type { DefinitionResult, ReviewUndo } from '../../shared/types.js';
 import { DEFAULT_SETTINGS, type Settings } from '../../shared/settings.js';
 
 // The real page markup, minus the asset references happy-dom would try to fetch.
@@ -25,6 +25,8 @@ const DEFINITION: DefinitionResult = {
   }
 };
 
+const UNDO: ReviewUndo = { reviewedAt: 1, loggedAt: 1, entry: ['你好', 0, 3, -1, 0] };
+
 function createClient(overrides: Partial<FlashcardClient> = {}): FlashcardClient {
   return {
     getStatistics: vi.fn(async () => ({
@@ -33,8 +35,10 @@ function createClient(overrides: Partial<FlashcardClient> = {}): FlashcardClient
     })),
     findConfusables: vi.fn(async () => ({})),
     lookupWord: vi.fn(async () => DEFINITION),
-    updateFlashcard: vi.fn(async () => {}),
+    updateFlashcard: vi.fn(async () => UNDO),
+    undoReview: vi.fn(async () => {}),
     recordConfusion: vi.fn(async () => {}),
+    undoConfusion: vi.fn(async () => {}),
     setWordStatus: vi.fn(async () => {}),
     ...overrides
   };
@@ -505,6 +509,140 @@ describe('FlashcardManager undoing a retirement', () => {
     await flush();
 
     expect(isVisible('retired-notice')).toBe(false);
+  });
+});
+
+describe('FlashcardManager undoing an answer', () => {
+  let document: Document;
+  let client: FlashcardClient;
+
+  async function start(overrides: Partial<FlashcardClient> = {}): Promise<void> {
+    client = createClient(overrides);
+    new FlashcardManager(document, client).init();
+    await flush();
+  }
+
+  async function press(...keys: string[]): Promise<void> {
+    for (const key of keys) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await flush();
+    }
+  }
+
+  const currentWord = () => document.getElementById('card')!.dataset.currentWord;
+  const counter = () => document.getElementById('counter')!.textContent;
+  const isVisible = (id: string) => document.getElementById(id)!.style.display !== 'none';
+  const undoButton = () => document.querySelector<HTMLElement>('#review .undo-rating-btn')!;
+
+  beforeEach(() => {
+    document = new DOMParser().parseFromString(HTML, 'text/html');
+  });
+
+  it('returns to the card, takes the review back and lets it be rated again', async () => {
+    await start();
+    const word = currentWord();
+    expect(undoButton().style.display).toBe('none');
+    await press(' ', '1');
+    expect(undoButton().style.display).toBe('');
+
+    undoButton().click();
+    await flush();
+
+    expect(currentWord()).toBe(word);
+    expect(counter()).toBe('Card 1 of 2');
+    expect(undoButton().style.display).toBe('none');
+    expect(client.undoReview).toHaveBeenCalledWith(word, UNDO);
+
+    await press(' ', '3');
+    expect(client.updateFlashcard).toHaveBeenLastCalledWith(word, 'good', expect.any(Number));
+    expect(client.updateFlashcard).toHaveBeenCalledTimes(2);
+
+    // The requeued appearance went with the Again that made it.
+    await press(' ', '3');
+    expect(document.getElementById('result-summary')!.textContent).toBe('2 / 2 correct');
+  });
+
+  it('returns to the review from a session the answer finished', async () => {
+    await start();
+    await press(' ', '3');
+    const last = currentWord();
+    await press(' ', '3');
+    expect(isVisible('finished')).toBe(true);
+
+    await press('z');
+
+    expect(isVisible('review')).toBe(true);
+    expect(currentWord()).toBe(last);
+    expect(counter()).toBe('Card 2 of 2');
+  });
+
+  it('leaves the record alone when the answer was a drill', async () => {
+    await start({ getStatistics: vi.fn(async () => ({ 再见: { count: 5, firstSeen: 1, lastSeen: 2 } })) });
+    await press(' ', '1', ' ', '3', 'z');
+
+    expect(isVisible('review')).toBe(true);
+    expect(client.undoReview).not.toHaveBeenCalled();
+    await press(' ', '3');
+    expect(client.updateFlashcard).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for a rating still being saved before taking it back', async () => {
+    let land!: (undo: ReviewUndo) => void;
+    await start({ updateFlashcard: vi.fn(() => new Promise<ReviewUndo>(resolve => { land = resolve; })) });
+    await press(' ', '3', 'z');
+    expect(client.undoReview).not.toHaveBeenCalled();
+
+    land(UNDO);
+    await flush();
+    expect(client.undoReview).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the review back before saving a new answer when the undo failed', async () => {
+    const calls: string[] = [];
+    const undoReview = vi.fn(async () => { calls.push('undo'); });
+    undoReview.mockRejectedValueOnce(new Error('asleep'));
+    await start({
+      undoReview,
+      updateFlashcard: vi.fn(async (_word, rating) => { calls.push(rating); return UNDO; }),
+    });
+
+    await press(' ', '1', 'z');
+    expect(isVisible('save-notice')).toBe(true);
+    await press(' ', '3');
+
+    expect(calls).toEqual(['again', 'undo', 'good']);
+    expect(isVisible('save-notice')).toBe(false);
+  });
+
+  it('has nothing to take back from a rating that never saved', async () => {
+    await start({ updateFlashcard: vi.fn(async () => { throw new Error('asleep'); }) });
+    await press(' ', '3', 'z');
+
+    expect(client.undoReview).not.toHaveBeenCalled();
+    expect(isVisible('save-notice')).toBe(false);
+  });
+
+  it('takes back the mix-up that gave the answer', async () => {
+    await start({ findConfusables: vi.fn(async () => ({ 你好: ['再见'] })) });
+    await press(' ');
+    document.querySelector<HTMLButtonElement>('.card-mixup')!.click();
+    await flush();
+
+    await press('z');
+
+    expect(client.undoConfusion).toHaveBeenCalledWith('你好', '再见');
+  });
+
+  it('still offers Hard when the sentence had been shown', async () => {
+    await start();
+    await press('s', ' ', '4', 'z', ' ');
+    expect(document.activeElement?.getAttribute('data-rating')).toBe('hard');
+  });
+
+  it('withdraws the offer once a word is retired', async () => {
+    await start();
+    await press(' ', '3', 'k');
+    expect(undoButton().style.display).toBe('none');
   });
 });
 

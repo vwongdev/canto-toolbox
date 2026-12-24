@@ -29,6 +29,9 @@ export const ELEMENT_IDS = {
 /** Every control that leaves the deck for the statistics page. */
 export const STATS_LINK_SELECTOR = '.stats-link';
 
+/** Takes back the last answer; one on the review screen, one on the finished screen. */
+export const UNDO_RATING_SELECTOR = '.undo-rating-btn';
+
 export const SCREEN_IDS = {
   loading: 'loading',
   emptyState: 'empty-state',
@@ -80,6 +83,14 @@ export function showRetiredNotice(document: Document, word: string): void {
 
 export function hideRetiredNotice(document: Document): void {
   setShown(document, ELEMENT_IDS.retiredNotice, false);
+}
+
+/** Offers to take back the answer to `word`, or withdraws the offer when there is none. */
+export function setUndoRating(document: Document, word: string | undefined): void {
+  document.querySelectorAll<HTMLElement>(UNDO_RATING_SELECTOR).forEach(button => {
+    button.style.display = word === undefined ? 'none' : '';
+    if (word !== undefined) button.title = `Go back to ${word} and answer it again`;
+  });
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   historyEntry,
   mergeReviewHistory,
   readReviewHistory,
+  removeReviewHistory,
   restoreReviewHistory,
 } from '../review-history.js';
 import { fakeArea } from '../../__tests__/fake-storage.js';
@@ -60,6 +61,22 @@ describe('applyStatisticsClear', () => {
     await restoreReviewHistory([['一', 50, 3, -1]]);
     await applyStatisticsClear(clearedAt);
     expect(await readReviewHistory()).toEqual([['一', 50, 3, -1], ['二', 150, 3, 2]]);
+  });
+});
+
+describe('removeReviewHistory', () => {
+  const original = chrome.storage.local;
+  afterEach(() => { Object.assign(chrome.storage, { local: original }); });
+
+  it('removes one review and leaves one like it', async () => {
+    useFakeLocal();
+    for (const entry of [['一', 1, 3, -1], ['二', 2, 1, 0], ['一', 1, 3, -1]] as ReviewHistory) {
+      await appendReviewHistory(entry);
+    }
+
+    await removeReviewHistory(['一', 1, 3, -1]);
+
+    expect(await readReviewHistory()).toEqual([['一', 1, 3, -1], ['二', 2, 1, 0]]);
   });
 });
 

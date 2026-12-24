@@ -6,6 +6,7 @@ import {
   recordReview,
   shiftDay,
   withReview,
+  withoutReview,
 } from '../review-log.js';
 import type { ReviewLog } from '../types.js';
 
@@ -41,6 +42,16 @@ describe('withReview', () => {
 
     expect(log[oldest]).toBe(2);
     expect(log[expired]).toBeUndefined();
+  });
+});
+
+describe('withoutReview', () => {
+  it('takes one review off its day', () => {
+    expect(withoutReview({ '2026-09-26': 2, '2026-09-27': 4 }, NOW)).toEqual({ '2026-09-26': 2, '2026-09-27': 3 });
+  });
+
+  it('drops a day left with none, so it does not count towards a streak', () => {
+    expect(withoutReview({ '2026-09-27': 1 }, NOW)).toEqual({});
   });
 });
 

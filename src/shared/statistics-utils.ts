@@ -165,6 +165,15 @@ export function withConfusion(stat: WordStatistics, other: string): WordStatisti
   return { ...stat, confusedWith: { ...confusedWith, [other]: (confusedWith[other] ?? 0) + 1 } };
 }
 
+/** One fewer time the reader took `stat`'s word for `other`. */
+export function withoutConfusion(stat: WordStatistics, other: string): WordStatistics {
+  const { [other]: times = 0, ...rest } = stat.confusedWith ?? {};
+  const confusedWith = times > 1 ? { ...rest, [other]: times - 1 } : rest;
+  const next: WordStatistics = { ...stat, confusedWith };
+  if (Object.keys(confusedWith).length === 0) delete next.confusedWith;
+  return next;
+}
+
 /** The words the reader has taken this one for, most often first. */
 export function confusionsOf(stat: WordStatistics | undefined): string[] {
   return Object.entries(stat?.confusedWith ?? {})

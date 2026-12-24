@@ -255,3 +255,29 @@ test('keyboard shortcuts drive a full review session', async () => {
 
   await page.close();
 });
+
+test('undoing the last answer takes the review off the record', async () => {
+  const now = Date.now();
+  const helper = await openExtensionPage();
+  await seedStorage(helper, { [WORD_HIGH]: { count: 5, firstSeen: now, lastSeen: now } });
+
+  const page = await openFlashcardsPage();
+  await page.click('#show-answer-btn');
+  await expect(page.locator('#rating-btns')).toBeVisible({ timeout: 15000 });
+  await page.click('[data-rating="good"]');
+  await expect(page.locator('#finished')).toBeVisible();
+
+  await page.click('#finished .undo-rating-btn');
+  await expect(page.locator('#review')).toBeVisible();
+  await expect(page.locator('.card-characters')).toHaveText(WORD_HIGH);
+
+  await expect.poll(() => helper.evaluate(async (word) => {
+    const { statistics } = await chrome.runtime.sendMessage({ type: 'get_statistics' });
+    const { log } = await chrome.runtime.sendMessage({ type: 'get_review_log' });
+    const { history } = await chrome.runtime.sendMessage({ type: 'get_review_history' });
+    return { reviewed: 'flashcard' in statistics[word], log, history };
+  }, WORD_HIGH)).toEqual({ reviewed: false, log: {}, history: [] });
+
+  await page.close();
+  await helper.close();
+});

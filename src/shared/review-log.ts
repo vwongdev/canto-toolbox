@@ -52,6 +52,13 @@ export function withReview(log: ReviewLog, now: number): ReviewLog {
   return next;
 }
 
+/** The log with one review fewer on the day `reviewedAt` falls in. */
+export function withoutReview(log: ReviewLog, reviewedAt: number): ReviewLog {
+  const day = dayKey(reviewedAt);
+  const { [day]: count = 0, ...rest } = log;
+  return count > 1 ? { ...rest, [day]: count - 1 } : rest;
+}
+
 export async function readReviewLog(): Promise<ReviewLog> {
   const stored = (await chrome.storage.local.get([REVIEW_LOG_KEY]))[REVIEW_LOG_KEY];
   return stored && typeof stored === 'object' ? (stored as ReviewLog) : {};
@@ -64,13 +71,21 @@ export async function readReviewLog(): Promise<ReviewLog> {
  */
 let pending: Promise<void> = Promise.resolve();
 
-export function recordReview(now: number = Date.now()): Promise<void> {
+function changeReviewLog(change: (log: ReviewLog) => ReviewLog): Promise<void> {
   const write = pending.then(async () => {
     const log = await readReviewLog();
-    await chrome.storage.local.set({ [REVIEW_LOG_KEY]: withReview(log, now) });
+    await chrome.storage.local.set({ [REVIEW_LOG_KEY]: change(log) });
   });
 
   // A failed write must not wedge every write queued behind it.
   pending = write.catch(() => {});
   return write;
+}
+
+export function recordReview(now: number = Date.now()): Promise<void> {
+  return changeReviewLog(log => withReview(log, now));
+}
+
+export function unrecordReview(reviewedAt: number): Promise<void> {
+  return changeReviewLog(log => withoutReview(log, reviewedAt));
 }

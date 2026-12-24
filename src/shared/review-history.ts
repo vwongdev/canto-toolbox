@@ -153,3 +153,16 @@ export function appendReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
   pending = write.catch(() => {});
   return write;
 }
+
+/** Take one review back out, the latest if the history holds several alike. */
+export function removeReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
+  const write = pending.then(async () => {
+    const history = await readReviewHistory();
+    const index = history.map(held => JSON.stringify(held)).lastIndexOf(JSON.stringify(entry));
+    if (index === -1) return;
+    await writeReviewHistory(history.filter((_, at) => at !== index));
+  });
+
+  pending = write.catch(() => {});
+  return write;
+}

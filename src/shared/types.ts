@@ -188,6 +188,19 @@ export type ReviewHistoryEntry =
 
 export type ReviewHistory = ReviewHistoryEntry[];
 
+/** What one saved review changed, so it can be taken back. */
+export interface ReviewUndo {
+  /** The word's progress before the review; absent for its first. */
+  before?: FlashcardProgress;
+  /** The `lastReviewed` the review left, which says whether it is still the latest. */
+  reviewedAt: number;
+  /** When it was counted in the review log. */
+  loggedAt: number;
+  entry: ReviewHistoryEntry;
+  /** Set when the review buried the word as a leech, with whether that dropped a pin. */
+  buried?: { pinned: boolean };
+}
+
 /**
  * The review history as fsrs-browser's optimiser takes it: every item's
  * ratings and day gaps end to end, and each item's length.
@@ -347,8 +360,8 @@ interface Protocol {
       confusedWith?: string[];
     },
   ];
-  /** The reader mistook `word` for `other` in review. */
-  record_confusion: [{ word: string; other: string }, object];
+  /** The reader mistook `word` for `other` in review, or with `undo` takes that back. */
+  record_confusion: [{ word: string; other: string; undo?: boolean }, object];
   track_word: [
     {
       word: string;
@@ -375,8 +388,13 @@ interface Protocol {
       /** When the buttons were priced, so the word comes due when they said. */
       reviewedAt?: number;
     },
-    object,
+    {
+      /** Absent when the word is not tracked, so nothing was reviewed. */
+      undo?: ReviewUndo;
+    },
   ];
+  /** Take back a review, unless the word has been reviewed again since. */
+  undo_review: [{ word: string; undo: ReviewUndo }, object];
   /** Retire a word from review, or put a retired one back. */
   set_word_status: [WordStatus & { word: string }, object];
   /**

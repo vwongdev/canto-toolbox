@@ -2,6 +2,7 @@ import type {
   Confusables,
   DefinitionResult,
   FlashcardRating,
+  ReviewUndo,
   Statistics,
 } from '../shared/types.js';
 import { flashcardClient, type FlashcardClient } from './flashcard-client.js';
@@ -29,10 +30,12 @@ import {
   hideRetiredNotice,
   showSaveNotice,
   hideSaveNotice,
-  STATS_LINK_SELECTOR
+  setUndoRating,
+  STATS_LINK_SELECTOR,
+  UNDO_RATING_SELECTOR
 } from './flashcards-view.js';
 import { previewSchedule } from '../shared/scheduler.js';
-import { withConfusion } from '../shared/statistics-utils.js';
+import { withConfusion, withoutConfusion } from '../shared/statistics-utils.js';
 import { watchScheduleParameters } from '../shared/schedule-parameters.js';
 import { DEFAULT_SETTINGS, watchSettings, type Settings } from '../shared/settings.js';
 import { headwordFor } from '../shared/definition-section.js';
@@ -66,6 +69,19 @@ interface RetiredWord {
   queued: ReviewCard[];
   session: ReviewCard[];
   totalCount: number;
+}
+
+/** The session as it stood before the last answer, so undoing returns to it. */
+interface RatedCard {
+  card: ReviewCard;
+  /** The cards that were to follow it. */
+  queue: ReviewCard[];
+  correctCount: number;
+  sentenceHinted: boolean;
+  /** Takes the review back off the record; absent for a drill, which never reached it. */
+  revoke?: Write;
+  /** Takes back the mix-up that gave the answer, when one did. */
+  undoConfusion?: () => void;
 }
 
 type Write = () => Promise<void>;
@@ -126,6 +142,14 @@ export class FlashcardManager {
   private sentenceHinted = false;
   /** What the last retirement took out of the session, in case it was a slip. */
   private retired: RetiredWord | undefined;
+  /** The last answer given, until the reader retires a word or restarts. */
+  private rated: RatedCard | undefined;
+  /**
+   * Takes each word's undone review off the record. Run again before the word
+   * is next saved: should the first attempt fail, the new answer would
+   * otherwise be scheduled on top of the one it replaces.
+   */
+  private readonly revocations = new Map<string, Write>();
   /**
    * The latest write for each rating or status, kept until it lands. A later
    * write to the same key supersedes an earlier one, so undoing a retirement
@@ -253,13 +277,26 @@ export class FlashcardManager {
     return this.sentenceHinted ? 'hard' : DEFAULT_RATING;
   }
 
-  /** The record keeps the mix-up; this session's copy does, so its cards offer it. */
-  private recordConfusion(word: string, other: string): void {
-    for (const [a, b] of [[word, other], [other, word]] as const) {
-      const stat = this.statistics[a];
-      if (stat) this.statistics[a] = withConfusion(stat, b);
-    }
-    void this.client.recordConfusion(word, other).catch(() => {});
+  /**
+   * The record keeps the mix-up; this session's copy does, so its cards offer it.
+   * Returns what takes it back.
+   */
+  private recordConfusion(word: string, other: string): () => void {
+    const change = (apply: typeof withConfusion): void => {
+      for (const [a, b] of [[word, other], [other, word]] as const) {
+        const stat = this.statistics[a];
+        if (stat) this.statistics[a] = apply(stat, b);
+      }
+    };
+
+    change(withConfusion);
+    const recorded = this.client.recordConfusion(word, other);
+    recorded.catch(() => {});
+
+    return () => {
+      change(withoutConfusion);
+      void recorded.then(() => this.client.undoConfusion(word, other)).catch(() => {});
+    };
   }
 
   /** A word's definition from this session's cache or a lookup, undefined if it fails. */
@@ -310,6 +347,10 @@ export class FlashcardManager {
       this.document.getElementById(id)?.addEventListener('click', action);
     }
 
+    this.document.querySelectorAll(UNDO_RATING_SELECTOR).forEach(button => {
+      button.addEventListener('click', () => this.undoRating());
+    });
+
     // The button is drawn afresh with each card, so the front listens for it.
     this.document.getElementById(ELEMENT_IDS.cardFront)?.addEventListener('click', (e: Event) => {
       if (e.target instanceof Element && e.target.closest(`#${ELEMENT_IDS.showSentenceBtn}`)) this.showSentence();
@@ -326,8 +367,7 @@ export class FlashcardManager {
       words: partnersOf(card.word, this.statistics, this.confusables).slice(0, MAX_MIXUPS),
       onPick: (other: string) => {
         if (!this.isCurrent(card)) return;
-        this.recordConfusion(card.word, other);
-        this.rate('again');
+        this.rate('again', this.recordConfusion(card.word, other));
       },
     };
 
@@ -386,6 +426,11 @@ export class FlashcardManager {
 
   /** Returns true when the key was consumed by a shortcut. */
   private handleKey(key: string): boolean {
+    if ((key === 'z' || key === 'Z') && this.rated) {
+      this.undoRating();
+      return true;
+    }
+
     if (isScreenVisible(this.document, SCREEN_IDS.finished)) {
       if (!ADVANCE_KEYS.includes(key)) return false;
       this.restartSession();
@@ -418,12 +463,19 @@ export class FlashcardManager {
     return true;
   }
 
-  private rate(rating: FlashcardRating): void {
+  private rate(rating: FlashcardRating, undoConfusion?: () => void): void {
     const card = this.currentCard();
     if (!card) return;
 
     // Answering another card is moving on; the offer to undo goes with it.
     this.dismissRetired();
+    const rated: RatedCard = {
+      card,
+      queue: [...this.reviewQueue],
+      correctCount: this.correctCount,
+      sentenceHinted: this.sentenceHinted,
+      ...(undoConfusion && { undoConfusion }),
+    };
 
     if (rating === 'again') {
       this.reviewQueue.push(card);
@@ -435,10 +487,61 @@ export class FlashcardManager {
       this.scheduled.add(card.word);
       const reviewedAt = this.pricedAt.get(card.word);
       this.pricedAt.delete(card.word);
-      this.save(`rating:${card.word}`, () => this.client.updateFlashcard(card.word, rating, reviewedAt));
+      rated.revoke = this.saveRating(card.word, rating, reviewedAt);
     }
 
+    this.offerUndo(rated);
     this.showNextCard();
+  }
+
+  /** Saves the rating and returns what takes it back off the record. */
+  private saveRating(word: string, rating: FlashcardRating, reviewedAt: number | undefined): Write {
+    const revokeEarlier = this.revocations.get(word);
+    let undo: ReviewUndo | undefined;
+    let sent: Promise<void> = Promise.resolve();
+
+    this.save(`rating:${word}`, () => {
+      sent = (async () => {
+        await revokeEarlier?.();
+        undo = await this.client.updateFlashcard(word, rating, reviewedAt);
+      })();
+      return sent;
+    });
+
+    return async () => {
+      // What to take back is known only once the rating has landed or failed.
+      await sent.catch(() => {});
+      if (undo) await this.client.undoReview(word, undo);
+      else await revokeEarlier?.();
+    };
+  }
+
+  private offerUndo(rated: RatedCard | undefined): void {
+    this.rated = rated;
+    setUndoRating(this.document, rated?.card.word);
+  }
+
+  /** Return to the last card answered, as if its answer had not been given. */
+  private undoRating(): void {
+    const rated = this.rated;
+    if (!rated) return;
+
+    this.offerUndo(undefined);
+    rated.undoConfusion?.();
+
+    const { word } = rated.card;
+    if (rated.revoke) {
+      this.scheduled.delete(word);
+      this.revocations.set(word, rated.revoke);
+      this.save(`rating:${word}`, rated.revoke);
+    }
+
+    this.reviewQueue = [rated.card, ...rated.queue];
+    this.correctCount = rated.correctCount;
+    setScreen(this.document, SCREEN_IDS.review);
+    this.showNextCard();
+    // The reader has still seen the sentence, so the answer still offers Hard.
+    if (rated.sentenceHinted) this.showSentence();
   }
 
   /**
@@ -488,6 +591,7 @@ export class FlashcardManager {
     if (!card) return;
 
     this.dismissRetired();
+    this.offerUndo(undefined);
     this.save(`status:${card.word}`, () => this.client.setWordStatus(card.word, { suppressed: true }));
 
     // Its requeued appearances are owed no answer either, and a retired word must not
@@ -552,6 +656,7 @@ export class FlashcardManager {
   }
 
   private restartSession(): void {
+    this.offerUndo(undefined);
     this.reviewQueue = fisherYatesShuffle(this.sessionCards);
     this.correctCount = 0;
     this.totalCount = this.sessionCards.length;

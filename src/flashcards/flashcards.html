@@ -25,7 +25,10 @@
     <div class="counter-row">
       <button class="btn btn-subtle btn-back stats-link" type="button">‹ Statistics</button>
       <span id="counter">Card 1 of 1</span>
-      <button id="know-btn" class="btn btn-subtle btn-know" title="Stop reviewing this word">I know this<kbd class="key-hint">K</kbd></button>
+      <div class="counter-actions">
+        <button class="btn btn-subtle btn-undo undo-rating-btn" type="button" style="display: none;">Undo<kbd class="key-hint">Z</kbd></button>
+        <button id="know-btn" class="btn btn-subtle btn-know" title="Stop reviewing this word">I know this<kbd class="key-hint">K</kbd></button>
+      </div>
     </div>
 
     <!-- Retiring a word takes it out of review, so it says so and offers the
@@ -59,6 +62,7 @@
     <p id="result-summary" class="result-summary"></p>
     <div class="finished-actions">
       <button id="review-again-btn" class="btn btn-primary">Review Again<kbd class="key-hint">Enter</kbd></button>
+      <button class="btn btn-secondary undo-rating-btn" type="button" style="display: none;">Undo last answer<kbd class="key-hint">Z</kbd></button>
       <!-- The page is opened in a tab of its own, so without this the only way
            on from a finished session is to close it. -->
       <button class="btn btn-secondary stats-link" type="button">Your statistics</button>

@@ -6,19 +6,21 @@ vi.mock('../../shared/statistics-store.js', () => ({
 
 vi.mock('../../shared/review-log.js', () => ({
   recordReview: vi.fn(async () => {}),
+  unrecordReview: vi.fn(async () => {}),
 }));
 
 vi.mock('../../shared/review-history.js', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../shared/review-history.js')>(),
   appendReviewHistory: vi.fn(async () => {}),
+  removeReviewHistory: vi.fn(async () => {}),
 }));
 
 import { register } from '../background-handler.js';
 import { mutateStatistics } from '../../shared/statistics-store.js';
-import { recordReview } from '../../shared/review-log.js';
-import { FIRST_REVIEW, NEW_STATE, REVIEW_STATE, appendReviewHistory } from '../../shared/review-history.js';
+import { recordReview, unrecordReview } from '../../shared/review-log.js';
+import { FIRST_REVIEW, NEW_STATE, REVIEW_STATE, appendReviewHistory, removeReviewHistory } from '../../shared/review-history.js';
 import { LEECH_LAPSES, reviewCard } from '../../shared/scheduler.js';
-import type { BackgroundMessage, BackgroundResponse, Statistics } from '../../shared/types.js';
+import type { BackgroundMessage, BackgroundResponse, FlashcardRating, ReviewUndo, Statistics } from '../../shared/types.js';
 
 type Listener = (
   message: BackgroundMessage,
@@ -32,8 +34,11 @@ function registerAndGetListener(): Listener {
   return calls[calls.length - 1]![0] as unknown as Listener;
 }
 
-/** Run a message through the handler and return the record it wrote. */
-async function applied(message: BackgroundMessage, existing: Statistics): Promise<Statistics> {
+/** Run a message through the handler and return the record it wrote and its response. */
+async function handled(
+  message: BackgroundMessage,
+  existing: Statistics,
+): Promise<{ written: Statistics; response: BackgroundResponse }> {
   let written: Statistics = {};
   vi.mocked(mutateStatistics).mockImplementation(async (transform) => {
     written = transform(existing);
@@ -44,7 +49,11 @@ async function applied(message: BackgroundMessage, existing: Statistics): Promis
   listener(message, {}, sendResponse);
   await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
 
-  return written;
+  return { written, response: sendResponse.mock.calls[0]![0] };
+}
+
+async function applied(message: BackgroundMessage, existing: Statistics): Promise<Statistics> {
+  return (await handled(message, existing)).written;
 }
 
 const TRACKED: Statistics = { 你好: { count: 5, firstSeen: 1, lastSeen: 2 } };
@@ -165,6 +174,64 @@ describe('flashcard background-handler update_flashcard', () => {
   });
 });
 
+describe('flashcard background-handler undo_review', () => {
+  beforeEach(() => {
+    vi.mocked(chrome.runtime.onMessage.addListener).mockClear();
+    vi.mocked(mutateStatistics).mockReset();
+    vi.mocked(unrecordReview).mockClear();
+    vi.mocked(removeReviewHistory).mockClear();
+  });
+
+  async function reviewed(
+    existing: Statistics,
+    rating: FlashcardRating,
+  ): Promise<{ written: Statistics; undo: ReviewUndo }> {
+    const { written, response } = await handled({ type: 'update_flashcard', word: '你好', rating }, existing);
+    return { written, undo: (response as { undo: ReviewUndo }).undo };
+  }
+
+  it('leaves no trace of a first review', async () => {
+    const { written, undo } = await reviewed(TRACKED, 'good');
+
+    expect(await applied({ type: 'undo_review', word: '你好', undo }, written)).toEqual(TRACKED);
+    expect(unrecordReview).toHaveBeenCalledWith(undo.loggedAt);
+    expect(removeReviewHistory).toHaveBeenCalledWith(undo.entry);
+  });
+
+  it('digs up a pinned word the review buried as a leech', async () => {
+    const existing: Statistics = {
+      你好: {
+        ...TRACKED['你好']!,
+        pinned: true,
+        flashcard: {
+          reviews: 20,
+          consecutiveCorrect: 0,
+          lastReviewed: 0,
+          srs: {
+            due: 0, stability: 1, difficulty: 9, scheduledDays: 1,
+            learningSteps: 0, lapses: LEECH_LAPSES - 1, state: REVIEW_STATE,
+          },
+        },
+      },
+    };
+    const { written, undo } = await reviewed(existing, 'again');
+    expect(written['你好']!.suppressed).toBe(true);
+
+    expect(await applied({ type: 'undo_review', word: '你好', undo }, written))
+      .toEqual({ 你好: { ...existing['你好'], statusAt: expect.any(Number) } });
+  });
+
+  it('keeps a review given since', async () => {
+    const first = await reviewed(TRACKED, 'good');
+    const second = await reviewed(first.written, 'good');
+
+    expect(await applied({ type: 'undo_review', word: '你好', undo: first.undo }, second.written))
+      .toEqual(second.written);
+    expect(unrecordReview).not.toHaveBeenCalled();
+    expect(removeReviewHistory).not.toHaveBeenCalled();
+  });
+});
+
 describe('flashcard background-handler set_word_status', () => {
   beforeEach(() => {
     vi.mocked(chrome.runtime.onMessage.addListener).mockClear();
@@ -227,6 +294,16 @@ describe('flashcard background-handler record_confusion', () => {
 
     expect(stats['清']!.confusedWith).toEqual({ 晴: 1 });
     expect(stats['晴']!.confusedWith).toEqual({ 清: 2 });
+  });
+
+  it('takes a mix-up back off both words', async () => {
+    const stats = await applied({ type: 'record_confusion', word: '清', other: '晴', undo: true }, {
+      清: { count: 5, firstSeen: 1, lastSeen: 2, confusedWith: { 晴: 1 } },
+      晴: { count: 5, firstSeen: 1, lastSeen: 2, confusedWith: { 清: 2 } },
+    });
+
+    expect(stats['清']!.confusedWith).toBeUndefined();
+    expect(stats['晴']!.confusedWith).toEqual({ 清: 1 });
   });
 
   it('does not start tracking the other word', async () => {
@@ -307,7 +384,7 @@ describe('flashcard background-handler review log', () => {
     listener({ type: 'update_flashcard', word: '你好', rating: 'good' }, {}, sendResponse);
 
     await vi.waitFor(() =>
-      expect(sendResponse).toHaveBeenCalledWith({ success: true, type: 'update_flashcard' }),
+      expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true, type: 'update_flashcard' })),
     );
   });
 });
