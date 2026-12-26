@@ -27,11 +27,17 @@
   prefixes, reconciling a word held under both with the plain one as the sync
   side — a device still on an older version writes plain items back to sync —
   and every write removes the plain items, since they are never in the layout
-  it writes. Removals go before writes so sync never holds both layouts at
-  once past its quota. Older versions read only `word:` items, so they stop
+  it writes. In sync, removals go before writes so it never holds both layouts
+  at once past its quota; in local they go after, so a failed write has not
+  already removed the words it was moving. Older versions read only `word:` items, so they stop
   receiving synced words until updated.
 - **Local is the authority.** `unlimitedStorage` lifts its quota, so it is the
-  area every write reaches.
+  area every write reaches. `mutateStatistics` rejects when local cannot be
+  read or written, or the legacy item cannot be migrated, so a rating is
+  reported unsaved and the flashcard page offers a retry. An unreadable area is
+  never taken for an empty one: a write over a failed local read would replace
+  whole words with sync's trimmed copies. When sync cannot be read, local is
+  written and sync is left for the next write.
 - **Decisions are timed.** Retiring or choosing a word, or undoing either,
   stamps it with `statusAt` (`applyWordStatus`), and a merge takes the flags
   of whichever side decided last. Letting local decide regardless meant a
