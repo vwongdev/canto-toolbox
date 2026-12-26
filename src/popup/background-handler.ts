@@ -101,7 +101,7 @@ export function register(): void {
       };
     },
     track_word: async (msg) => {
-      popupStorage.updateStatistics(msg.word, {
+      await popupStorage.updateStatistics(msg.word, {
         ...(await describe(msg.word)),
         ...(msg.context && { context: msg.context }),
         ...(msg.source && { source: msg.source }),
@@ -115,7 +115,7 @@ export function register(): void {
      * recorded about it.
      */
     mark_known: async (msg) => {
-      popupStorage.setStatus(msg.word, { suppressed: msg.known }, {
+      await popupStorage.setStatus(msg.word, { suppressed: msg.known }, {
         ...(msg.known && (await describe(msg.word))),
         ...(msg.context && { context: msg.context }),
         ...(msg.source && { source: msg.source }),

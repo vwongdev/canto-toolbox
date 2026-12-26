@@ -20,11 +20,17 @@ export interface WordDetails {
 }
 
 export interface PopupStorage {
-  updateStatistics(word: string, details?: WordDetails): void;
-  setStatus(word: string, status: WordStatus, details?: WordDetails): void;
+  /** Both settle with the batch the call joined, so a failed write reaches the caller. */
+  updateStatistics(word: string, details?: WordDetails): Promise<void>;
+  setStatus(word: string, status: WordStatus, details?: WordDetails): Promise<void>;
   read(): Promise<Statistics>;
   readWords(words: Iterable<string>): Promise<Statistics>;
   statusOf(word: string, statistics: Statistics): WordStatus;
+}
+
+interface BatchCaller {
+  resolve: () => void;
+  reject: (error: unknown) => void;
 }
 
 export class PopupStorageClient implements PopupStorage {
@@ -49,26 +55,31 @@ export class PopupStorageClient implements PopupStorage {
    * taken back out of the count when the batch is written.
    */
   private readonly pendingDecisions = new Map<string, number>();
+  /** Everyone waiting to hear whether the batch was written. */
+  private pendingCallers: BatchCaller[] = [];
 
   constructor(private readonly store: StatisticsStore) {
     this.queueUpdate = createBatchedDebounce(
       (updates) => {
-        this.flushUpdates(updates).catch((error: unknown) => {
-          console.error('[Background] Failed to save statistics:', error);
-        });
+        const callers = this.pendingCallers;
+        this.pendingCallers = [];
+        this.flushUpdates(updates).then(
+          () => callers.forEach(caller => caller.resolve()),
+          (error: unknown) => callers.forEach(caller => caller.reject(error)),
+        );
       },
       DEBOUNCE_DELAY
     );
   }
 
-  updateStatistics(word: string, details: WordDetails = {}): void {
-    if (!isValidWord(word)) return;
+  updateStatistics(word: string, details: WordDetails = {}): Promise<void> {
+    if (!isValidWord(word)) return Promise.resolve();
 
     this.rememberDetails(word, details);
     // Asking for a word is also a way of saying it is no longer retired.
     if (details.pinned) this.pendingStatuses.set(word, { pinned: true });
 
-    this.queueUpdate(word);
+    return this.joinBatch(word);
   }
 
   /**
@@ -76,14 +87,21 @@ export class PopupStorageClient implements PopupStorage {
    * popup's Known button. A word not yet tracked is recorded with no sightings
    * at all, so the retirement has an entry to stick to.
    */
-  setStatus(word: string, status: WordStatus, details: WordDetails = {}): void {
-    if (!isValidWord(word)) return;
+  setStatus(word: string, status: WordStatus, details: WordDetails = {}): Promise<void> {
+    if (!isValidWord(word)) return Promise.resolve();
 
     this.rememberDetails(word, details);
     this.pendingStatuses.set(word, status);
     this.pendingDecisions.set(word, (this.pendingDecisions.get(word) ?? 0) + 1);
 
-    this.queueUpdate(word);
+    return this.joinBatch(word);
+  }
+
+  private joinBatch(word: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.pendingCallers.push({ resolve, reject });
+      this.queueUpdate(word);
+    });
   }
 
   /** The whole record, reconciled across both storage areas. */

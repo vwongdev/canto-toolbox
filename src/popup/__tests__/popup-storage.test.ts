@@ -22,13 +22,13 @@ describe('PopupStorageClient', () => {
 
     it('ignores empty strings', () => {
       const { client, local } = setup();
-      client.updateStatistics('');
+      void client.updateStatistics('');
       expect(local.mocks.set).not.toHaveBeenCalled();
     });
 
     it('ignores whitespace-only strings', () => {
       const { client, local } = setup();
-      client.updateStatistics('   ');
+      void client.updateStatistics('   ');
       expect(local.mocks.set).not.toHaveBeenCalled();
     });
 
@@ -38,7 +38,7 @@ describe('PopupStorageClient', () => {
         好: { count: 1, firstSeen: 1, lastSeen: 2 },
       });
 
-      client.updateStatistics('好');
+      void client.updateStatistics('好');
       await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
 
@@ -59,7 +59,7 @@ describe('PopupStorageClient', () => {
 
     async function flush(existing: Statistics): Promise<Statistics> {
       const { client, local } = setup(existing);
-      client.updateStatistics('觸發');
+      void client.updateStatistics('觸發');
       // The word that triggered the flush is itself evicted, so the flush may
       // only remove.
       await vi.runAllTimersAsync();
@@ -146,7 +146,7 @@ describe('PopupStorageClient', () => {
 
     it('records a word marked known without counting it as a sighting', async () => {
       const stats = await written({}, client => {
-        client.setStatus('謝謝', { suppressed: true }, { rank: 312 });
+        void client.setStatus('謝謝', { suppressed: true }, { rank: 312 });
       });
 
       expect(stats['謝謝']).toMatchObject({ count: 0, suppressed: true, rank: 312 });
@@ -154,8 +154,8 @@ describe('PopupStorageClient', () => {
 
     it('keeps a word retired when a dwell lands after Known', async () => {
       const stats = await written({}, client => {
-        client.setStatus('謝謝', { suppressed: true });
-        client.updateStatistics('謝謝');
+        void client.setStatus('謝謝', { suppressed: true });
+        void client.updateStatistics('謝謝');
       });
 
       expect(stats['謝謝']).toMatchObject({ count: 1, suppressed: true });
@@ -163,15 +163,15 @@ describe('PopupStorageClient', () => {
 
     it('lets the later of Study and Known decide', async () => {
       const known = await written({}, client => {
-        client.updateStatistics('謝謝', { pinned: true });
-        client.setStatus('謝謝', { suppressed: true });
+        void client.updateStatistics('謝謝', { pinned: true });
+        void client.setStatus('謝謝', { suppressed: true });
       });
       expect(known['謝謝']).toMatchObject({ count: 1, suppressed: true });
       expect(known['謝謝']!.pinned).toBeUndefined();
 
       const studied = await written({}, client => {
-        client.setStatus('謝謝', { suppressed: true });
-        client.updateStatistics('謝謝', { pinned: true });
+        void client.setStatus('謝謝', { suppressed: true });
+        void client.updateStatistics('謝謝', { pinned: true });
       });
       expect(studied['謝謝']).toMatchObject({ count: 1, pinned: true });
       expect(studied['謝謝']!.suppressed).toBeUndefined();
@@ -179,8 +179,8 @@ describe('PopupStorageClient', () => {
 
     it('pins a word when Study follows a dwell in the same batch', async () => {
       const stats = await written({}, client => {
-        client.updateStatistics('謝謝', { context: '真的很謝謝你' });
-        client.updateStatistics('謝謝', { pinned: true });
+        void client.updateStatistics('謝謝', { context: '真的很謝謝你' });
+        void client.updateStatistics('謝謝', { pinned: true });
       });
 
       expect(stats['謝謝']).toMatchObject({
@@ -201,13 +201,37 @@ describe('PopupStorageClient', () => {
 
     it('records nothing for a Known taken back before the word was ever tracked', async () => {
       const stats = await written({}, client => {
-        client.setStatus('謝謝', { suppressed: true });
-        client.setStatus('謝謝', { suppressed: false });
-        client.updateStatistics('好');
+        void client.setStatus('謝謝', { suppressed: true });
+        void client.setStatus('謝謝', { suppressed: false });
+        void client.updateStatistics('好');
       });
 
       expect(stats['謝謝']).toBeUndefined();
     });
+  });
+
+  it('tells every caller in a batch when it could not be written', async () => {
+    const { client, local } = setup();
+    local.mocks.set.mockRejectedValue(new Error('disk full'));
+
+    const calls = Promise.allSettled([
+      client.updateStatistics('好'),
+      client.setStatus('謝謝', { suppressed: true }),
+    ]);
+    await vi.runAllTimersAsync();
+
+    expect((await calls).map(call => call.status)).toEqual(['rejected', 'rejected']);
+  });
+
+  it('settles a call only once its batch is written', async () => {
+    const { client, local } = setup();
+    let wordsWhenSettled: Statistics = {};
+    const call = client.updateStatistics('好').then(() => { wordsWhenSettled = local.words() as Statistics; });
+
+    await vi.runAllTimersAsync();
+    await call;
+
+    expect(wordsWhenSettled['好']).toMatchObject({ count: 1 });
   });
 
   describe('lookups of reviewed words', () => {
@@ -225,7 +249,7 @@ describe('PopupStorageClient', () => {
 
     async function dwelled(stat: Statistics[string]) {
       const { client, local } = setup({ 謝謝: stat });
-      client.updateStatistics('謝謝');
+      void client.updateStatistics('謝謝');
       await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
       return (local.words() as Statistics)['謝謝']!;
@@ -249,7 +273,7 @@ describe('PopupStorageClient', () => {
   describe('sentences', () => {
     async function sighted(existing: Statistics, context: string, url = 'https://example.com/a') {
       const { client, local } = setup(existing);
-      client.updateStatistics('謝謝', { context, source: { url, title: '新聞' } });
+      void client.updateStatistics('謝謝', { context, source: { url, title: '新聞' } });
       await vi.runAllTimersAsync();
       await vi.waitFor(() => expect(local.mocks.set).toHaveBeenCalled());
       return (local.words() as Statistics)['謝謝']!;
@@ -306,7 +330,7 @@ describe('PopupStorageClient', () => {
 
     it('reports a decision still waiting for its batch', () => {
       const client = setup().client;
-      client.setStatus('謝謝', { suppressed: true });
+      void client.setStatus('謝謝', { suppressed: true });
 
       expect(client.statusOf('謝謝', record)).toEqual({ suppressed: true });
     });
