@@ -35,6 +35,22 @@ function addVideo(paused = true): HTMLVideoElement {
   return video;
 }
 
+function addImage(src: string): HTMLImageElement {
+  const image = document.createElement('img');
+  image.src = src;
+  image.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 640, height: 900, right: 640, bottom: 900 }) as DOMRect;
+  document.body.appendChild(image);
+  return image;
+}
+
+/** A read the test finishes when it chooses. */
+function pendingRead(): (result: OcrResult) => void {
+  let finish!: (result: OcrResult) => void;
+  ocr.readImage.mockReturnValueOnce(new Promise<OcrResult>(resolve => { finish = resolve; }));
+  return result => finish(result);
+}
+
 function hover(target: EventTarget): void {
   target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
 }
@@ -219,5 +235,95 @@ describe('following playback', () => {
     await settle();
 
     expect(captureFrame).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a picture that changes', () => {
+  it('drops its text and is offered again once the page gives it a new image', async () => {
+    const image = addImage('https://example.com/page-1.png');
+    hover(image);
+    badge()!.click();
+    await settle();
+    expect(document.querySelector('.canto-ocr-line')).not.toBeNull();
+
+    image.src = 'https://example.com/page-2.png';
+    image.dispatchEvent(new Event('load'));
+
+    expect(document.querySelector('.canto-ocr-line')).toBeNull();
+    expect(badge()).not.toBeNull();
+  });
+
+  it('keeps its text when the same image loads again', async () => {
+    const image = addImage('https://example.com/page-1.png');
+    hover(image);
+    badge()!.click();
+    await settle();
+
+    image.dispatchEvent(new Event('load'));
+
+    expect(document.querySelector('.canto-ocr-line')).not.toBeNull();
+  });
+
+  it('is not given the text of the image it held when the read began', async () => {
+    const finish = pendingRead();
+    const image = addImage('https://example.com/page-1.png');
+    hover(image);
+    badge()!.click();
+    await settle();
+
+    image.src = 'https://example.com/page-2.png';
+    finish(RESULT);
+    await settle();
+
+    expect(document.querySelector('.canto-ocr-line')).toBeNull();
+    expect(badge()?.dataset.state).toBe('idle');
+  });
+
+  it('gets no text when a video played on during the read', async () => {
+    const finish = pendingRead();
+    const video = addVideo(true);
+    hover(video);
+    badge()!.click();
+    await settle();
+
+    (video as { paused: boolean }).paused = false;
+    video.dispatchEvent(new Event('play'));
+    finish(RESULT);
+    await settle();
+
+    expect(document.querySelector('.canto-ocr-line')).toBeNull();
+  });
+});
+
+describe('moving on during a read', () => {
+  it('leaves the badge of the picture moved to alone', async () => {
+    const finish = pendingRead();
+    hover(addImage('https://example.com/a.png'));
+    badge()!.click();
+    await settle();
+
+    hover(addImage('https://example.com/b.png'));
+    finish({ ...RESULT, items: [] });
+    await settle();
+
+    expect(badge()?.dataset.state).toBe('idle');
+  });
+
+  it('does not read a picture again while it is still being read', async () => {
+    const finish = pendingRead();
+    const image = addImage('https://example.com/a.png');
+    hover(image);
+    badge()!.click();
+    await settle();
+
+    hover(document.body);
+    hover(image);
+    expect(badge()?.dataset.state).toBe('reading');
+    badge()!.click();
+    finish(RESULT);
+    await settle();
+
+    expect(ocr.readImage).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('.canto-ocr-line')).toHaveLength(1);
   });
 });
