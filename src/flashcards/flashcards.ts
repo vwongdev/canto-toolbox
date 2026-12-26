@@ -45,6 +45,8 @@ const NOTHING_TRACKED =
   'No words to review yet.\nPress + Study in the popup to add a word, ' +
   'or keep reading — a word you look up often enough joins the deck on its own.';
 
+const LOAD_FAILED = 'Your words could not be loaded.\nReload this page to try again.';
+
 const RATING_KEYS: Readonly<Record<string, FlashcardRating>> = {
   '1': 'again',
   '2': 'hard',
@@ -222,8 +224,9 @@ export class FlashcardManager {
 
         this.startSession(statistics, session, confusables);
       },
-      () => {
-        renderEmptyState(this.document, NOTHING_TRACKED);
+      (error: unknown) => {
+        console.error('[Flashcards] Failed to load statistics:', error);
+        renderEmptyState(this.document, LOAD_FAILED);
         this.onSessionDone();
       },
     );

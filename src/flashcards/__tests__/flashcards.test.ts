@@ -76,6 +76,15 @@ describe('FlashcardManager keyboard shortcuts', () => {
     document = new DOMParser().parseFromString(HTML, 'text/html');
   });
 
+  it('says a deck that failed to load is not an empty one', async () => {
+    await start({ getStatistics: vi.fn(async () => { throw new Error('asleep'); }) });
+
+    const message = document.getElementById('empty-state')!.textContent;
+    expect(isVisible('empty-state')).toBe(true);
+    expect(message).toContain('could not be loaded');
+    expect(message).not.toContain('No words to review yet');
+  });
+
   it('reveals the answer on Space', async () => {
     await start();
     const word = currentWord();
