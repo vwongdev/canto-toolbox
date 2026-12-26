@@ -708,6 +708,20 @@ describe('StatsManager search', () => {
     expect(study.textContent).toBe('Study this');
   });
 
+  it('offers a word again once the record is cleared', async () => {
+    await type('見');
+    results().querySelector<HTMLButtonElement>('[data-word="見"] [data-action="study"]')!
+      .dispatchEvent(new Event('click', { bubbles: true }));
+
+    const clear = page.getElementById('clear-btn')!;
+    clear.dispatchEvent(new Event('click', { bubbles: true }));
+    clear.dispatchEvent(new Event('click', { bubbles: true }));
+    await settle();
+    await type('見');
+
+    expect(results().querySelector('[data-word="見"] [data-action="study"]')!.textContent).toBe('Study this');
+  });
+
   it('repaints a met word retired from its search row', async () => {
     await type('見');
     const item = results().querySelector('[data-word="常見"]')!;
