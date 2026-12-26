@@ -99,7 +99,9 @@
   `MAX_TRACKED_WORDS` (20,000 — not a storage limit, but a bound on what every
   write reads back). Study and Known decisions ride the same batch, so they
   cannot race the sightings written beside them; the latest decision per word
-  wins, and a Known is taken back out of the count. `statusOf` overlays a
+  wins, and a Known is taken back out of the count. Each call returns a promise
+  that settles with its batch, which the worker awaits before replying.
+  `statusOf` overlays a
   decision still waiting for its batch, so re-hovering a word just marked
   Known shows it pressed. Eviction (`evictionRank`) is tiered rather than by
   study count alone —
