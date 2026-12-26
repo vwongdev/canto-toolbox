@@ -414,6 +414,9 @@ export class ChineseHoverPopupManager {
       (error: unknown) => {
         if (generation !== this.lookupGeneration) return;
         console.error('[Content] Lookup failed:', error);
+        // The cursor has left the word on screen; one a component was followed
+        // from is still being read.
+        if (!from) this.hidePopup();
       },
     );
   }

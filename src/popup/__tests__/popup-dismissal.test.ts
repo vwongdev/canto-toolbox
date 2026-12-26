@@ -150,6 +150,17 @@ describe('popup dismissal', () => {
    * The popup is positioned against the viewport, so scrolling has to move it
    * by hand or it hangs over whatever scrolled into the word's place.
    */
+  it('closes the popup when the cursor moves to a character with no entry', async () => {
+    await openPopup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(client.lookupWord).mockRejectedValueOnce(new Error('No word found'));
+
+    hoverAt(2);
+    await nextFrame();
+
+    expect(popup()).toBeNull();
+  });
+
   it('travels with the page when it scrolls', async () => {
     await openPopup();
     const before = popup()!.style.top;
