@@ -106,6 +106,16 @@ describe('saveSettings', () => {
   });
 });
 
+describe('saveSettings when the stored settings cannot be read', () => {
+  it('fails and leaves them as they are', async () => {
+    const area = makeArea({ [SETTINGS_KEY]: { maxCards: 30 } });
+    vi.mocked(area.get).mockRejectedValue(new Error('unavailable'));
+
+    await expect(saveSettings({ minCount: 3 }, area)).rejects.toThrow('unavailable');
+    expect(area.set).not.toHaveBeenCalled();
+  });
+});
+
 describe('watchSettings', () => {
   type Listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => void;
 

@@ -68,12 +68,14 @@ describe('SettingsPage', () => {
     expect(document.getElementById('settings-status')!.textContent).toBe('Saved');
   });
 
-  it('ignores an emptied number box', () => {
+  it('puts the stored number back in an emptied box', async () => {
     const input = control<HTMLInputElement>('maxCards');
+    await vi.waitFor(() => expect(input.value).toBe('20'));
     input.value = '';
     change(input);
 
     expect(save).not.toHaveBeenCalled();
+    expect(input.value).toBe('20');
   });
 
   it('saves a toggle and a choice', () => {
