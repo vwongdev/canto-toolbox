@@ -58,6 +58,8 @@
     The rule is `isKnown` in `statistics-utils.ts`, shared with the page's
     unknown-word marks so a word counts the same way on both.
 - Each row can retire a word or pin it for study, through `set_word_status`.
+  The press is drawn at once and taken back if its message fails, unless the
+  word was pressed again since. Study in search results does the same.
 - **Search** (the field beside Sort, above the list): typing pauses 150 ms, then
   `search_words` asks the dictionary. While a query stands, `body.is-searching`
   hides the list, its filters, backup and insights, and the results show

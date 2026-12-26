@@ -55,6 +55,9 @@
   as `leechBase` (`applyWordStatus`), and `isLeech` then counts only the
   lapses since: half the allowance again buries it, as Anki re-alerts a leech
   at half its threshold. A word with no `leechBase` is judged on its full count.
+- **Failed load**: says the words could not be loaded, since the empty deck's
+  message would tell a reader with words due that they have none. It still
+  counts as done for the distraction gate, which must not hold a site shut.
 - **Failed saves**: ratings and retirements go through `save`, keyed per word
   (`rating:` / `status:`). A write that fails is kept and counted in a
   `#save-notice` ("Couldn't save N changes.") with a Retry that resends each.
