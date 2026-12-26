@@ -21,7 +21,9 @@
 - **Following playback**: once a frame is read, `play` clears the overlay (text
   read off one frame is wrong for every frame after it) while `pause` and
   `seeked` read the new frame, so stepping between subtitles needs no further
-  clicks. A pause on the frame already read is ignored.
+  clicks. A pause on the frame already read is ignored, and so is a reply for a
+  frame since sought past. A new frame that cannot be read clears the old
+  frame's text and offers the badge again.
 - **A picture that changes**: manga readers and carousels turn the page by
   giving the same `<img>` a new address. On its `load`, text read off the old
   one is dropped and the badge offered again. `contentKey` compares `src` and
