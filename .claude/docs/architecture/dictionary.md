@@ -60,7 +60,8 @@
   query holding a Chinese character matches headwords (exact, then prefix,
   then contains); any other query is tried as English and as pinyin or
   Jyutping at once, since "he" and "man" are both. Romanisation matches with
-  or without tones and spaces, ü folded to `u`. English matches a whole
+  or without tones and spaces, ü folded to `u`; pinyin with tone marks matches
+  as if it had none. English matches a whole
   synonym (`;`-separated, a leading "to"/"a"/"the" dropped), then a prefix,
   then whole words anywhere. Within a tier, ranked words beat unranked ones,
   then a match on the word's first sense beats a later one (吃 before 用 for

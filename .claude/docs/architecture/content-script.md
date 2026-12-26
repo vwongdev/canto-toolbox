@@ -67,8 +67,11 @@
   already retired; pressing it again puts the word back. The two buttons
   redraw each other, since each decision clears the other.
 - **Failed presses**: Study and Known are drawn at once and taken back if the
-  message fails. The worker replies before its batch is written, so a storage
-  write that fails later is only logged.
+  message fails. The worker replies once the batch is written, so a storage
+  write that fails takes the press back too.
+- **Failed lookups**: a character with no entry fails its lookup, which closes
+  the popup of the word the cursor left. A component that fails keeps the word
+  it was followed from.
 - **What un-retires a word**: only a decision — Known pressed again, **+
   Study**, or the stats and flashcard pages' own controls. A dwell is a
   sighting, so it never undoes a Known pressed a moment earlier.
