@@ -14,11 +14,12 @@ import { registerHandlers } from '../shared/message-router.js';
  * `lookup_word` / `track_word` handlers only forward.
  */
 export function register(): void {
-  const dictionariesReady = initDictionaries();
+  // Started early for the first lookup, which reports a failure itself.
+  initDictionaries().catch(() => {});
 
   async function ready(): Promise<void> {
     try {
-      await dictionariesReady;
+      await initDictionaries();
     } catch (error) {
       console.error('[Offscreen] Dictionary init failed:', error);
       throw new Error('Dictionary failed to load', { cause: error });
