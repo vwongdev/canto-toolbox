@@ -7,6 +7,7 @@ import {
   syncSelection,
 } from '../statistics-store.js';
 import { SYNC_QUOTAS, asItems, asLegacyItems, fakeArea } from '../../__tests__/fake-storage.js';
+import { applyWordStatus } from '../statistics-utils.js';
 import type { Statistics, WordStatistics } from '../types.js';
 
 /** A word carrying about what one reaches once it is being reviewed. */
@@ -280,6 +281,16 @@ describe('what sync carries', () => {
 });
 
 describe('syncSelection', () => {
+  it('carries an undone retirement to a device that still holds it', async () => {
+    const retired = asItems({ 詞: { ...seen(), suppressed: true, statusAt: 100 } });
+    const here = setup(retired, retired);
+    await here.store.mutate(stats => ({ 詞: applyWordStatus(stats['詞']!, { suppressed: false }, 200) }));
+
+    const there = setup(retired, here.sync.items());
+
+    expect((await there.store.read())['詞']?.suppressed).toBeUndefined();
+  });
+
   it('keeps to the byte budget in order of eviction rank', () => {
     const record: Statistics = {};
     for (let n = 0; n < 1000; n++) record[`词${n}`] = studied(n);
