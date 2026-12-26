@@ -68,9 +68,12 @@ test('a listed site is covered by a review until the session is finished', async
 
   await review.locator('#show-answer-btn').click();
   // Playwright's input actions wait on the frame the unlock removes, so the
-  // rating key is dispatched inside the frame.
+  // rating key is dispatched inside the frame. The unlock can still remove it
+  // before the call returns, which is the outcome checked below.
   await review.locator('body').evaluate(() => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true }));
+  }).catch((error: Error) => {
+    if (!error.message.includes('Frame was detached')) throw error;
   });
 
   await expect(gate).toHaveCount(0);
