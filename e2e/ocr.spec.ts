@@ -270,7 +270,12 @@ test('playing the video clears the overlay', async () => {
 test('no badge is offered while the video is playing', async () => {
   const page = await openPausedVideo();
 
-  await page.evaluate(() => (document.querySelector('#target') as HTMLVideoElement).play());
+  await page.evaluate(() => {
+    const video = document.querySelector('#target') as HTMLVideoElement;
+    // The clip is under a second long, and a video that has ended is paused.
+    video.loop = true;
+    return video.play();
+  });
   await page.waitForTimeout(300);
   await page.hover('#target');
 
