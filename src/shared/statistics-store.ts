@@ -78,9 +78,16 @@ export function evictionRank(entry: WordStatistics): number {
   return entry.count;
 }
 
-/** Only these carry anything another device could not rebuild by reading. */
+/**
+ * Only these carry anything another device could not rebuild by reading. An
+ * undone decision leaves no flag, only its time, and has to be carried too: a
+ * device still holding the flag would otherwise sync it back.
+ */
 function worthSyncing(entry: WordStatistics): boolean {
-  return entry.pinned === true || entry.suppressed === true || lastReviewedAt(entry) !== undefined;
+  return entry.pinned === true
+    || entry.suppressed === true
+    || entry.statusAt !== undefined
+    || lastReviewedAt(entry) !== undefined;
 }
 
 const encoder = new TextEncoder();
