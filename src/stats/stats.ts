@@ -395,6 +395,7 @@ export class StatsManager {
   private async clearStatistics(): Promise<void> {
     await this.storage.clearStatistics();
     this.cachedStatistics = null;
+    this.studiedFromSearch.clear();
     this.view.stages.clear();
     this.view.bands.clear();
     this.view.showRetired = false;
