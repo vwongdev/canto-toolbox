@@ -292,6 +292,17 @@ describe('popup background-handler register()', () => {
     expect(sendResponse).toHaveBeenCalledWith({ success: true, type: 'mark_known' });
   });
 
+  it('reports a decision that could not be written', async () => {
+    vi.mocked(popupStorage.setStatus).mockRejectedValue(new Error('disk full'));
+    const listener = registerAndGetListener();
+    const sendResponse = vi.fn();
+
+    listener({ type: 'mark_known', word: '謝謝', known: true }, {}, sendResponse);
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    expect(sendResponse.mock.calls[0]![0]).toMatchObject({ success: false, error: 'disk full' });
+  });
+
   it('puts a word back into review when Known is taken back', async () => {
     const listener = registerAndGetListener();
     const sendResponse = vi.fn();
