@@ -132,6 +132,17 @@ describe('following a component from the popup', () => {
     expect(backButton()).toBeNull();
   });
 
+  it('keeps the word when a component cannot be looked up', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(client.lookupWord).mockRejectedValueOnce(new Error('asleep'));
+    const shown = popupWord();
+
+    componentChip()!.click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(popupWord()).toBe(shown);
+  });
+
   it('offers no way back before a component has been followed', async () => {
     expect(backButton()).toBeNull();
   });
