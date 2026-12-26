@@ -42,6 +42,10 @@ export function initDictionaries(): Promise<void> {
       cantoneseDict = cantonese;
       etymologyDict = etymology;
       frequencyRanks = frequency;
+    }).catch((error: unknown) => {
+      // The offscreen document outlives the failure, so the next call tries again.
+      dictionariesPromise = null;
+      throw error;
     });
   }
   return dictionariesPromise;
