@@ -65,10 +65,14 @@ export function speak(text: string, reading: Reading): void {
 
   speech.cancel();
 
+  // The button is offered before the voices load, so the reading may turn out
+  // to have none; the browser would then pick a voice of another language.
+  const voices = speech.getVoices();
+  const voice = findVoice(voices, reading);
+  if (!voice && voices.length > 0) return;
+
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = READING_LANG[reading];
-
-  const voice = findVoice(speech.getVoices(), reading);
   if (voice) utterance.voice = voice;
 
   speech.speak(utterance);
