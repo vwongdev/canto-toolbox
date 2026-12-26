@@ -270,6 +270,29 @@ describe('PageCoverageManager', () => {
     expect(markedText()).toEqual(['學']);
   });
 
+  it('asks about every word again after a refresh that failed', async () => {
+    document.body.innerHTML = '<p>我學</p>';
+    const known = new Set<string>();
+    start(known);
+    await vi.runAllTimersAsync();
+
+    known.add('我');
+    client.segment.mockRejectedValueOnce(new Error('No answer'));
+    storageListener()({
+      'word:我': {
+        oldValue: { count: 1, firstSeen: 1, lastSeen: 1 },
+        newValue: { count: 1, firstSeen: 1, lastSeen: 1, suppressed: true },
+      },
+    }, 'local');
+    await vi.runAllTimersAsync();
+
+    document.body.insertAdjacentHTML('beforeend', '<p>中</p>');
+    await mutationsDelivered();
+    await vi.runAllTimersAsync();
+
+    expect(markedText().sort()).toEqual(['學', '中'].sort());
+  });
+
   it('ignores a sighting, which cannot change what is known', async () => {
     document.body.innerHTML = '<p>我學</p>';
     start();
