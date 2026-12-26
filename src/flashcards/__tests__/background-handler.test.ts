@@ -69,6 +69,24 @@ describe('flashcard background-handler update_flashcard', () => {
     expect(stats['你好']!.flashcard?.reviews).toBe(1);
   });
 
+  it('reports a rating that could not be saved and logs no review', async () => {
+    vi.mocked(mutateStatistics).mockImplementation(async (transform) => {
+      transform(TRACKED);
+      throw new Error('disk full');
+    });
+    vi.mocked(recordReview).mockClear();
+    vi.mocked(appendReviewHistory).mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const sendResponse = vi.fn();
+    registerAndGetListener()({ type: 'update_flashcard', word: '你好', rating: 'good' }, {}, sendResponse);
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+
+    expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: false, error: 'disk full' }));
+    expect(recordReview).not.toHaveBeenCalled();
+    expect(appendReviewHistory).not.toHaveBeenCalled();
+  });
+
   it('counts correct answers for the accuracy the stats page reports', async () => {
     const stats = await applied({ type: 'update_flashcard', word: '你好', rating: 'again' }, TRACKED);
     expect(stats['你好']!.flashcard?.correct).toBe(0);

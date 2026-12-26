@@ -52,7 +52,11 @@ export class PopupStorageClient implements PopupStorage {
 
   constructor(private readonly store: StatisticsStore) {
     this.queueUpdate = createBatchedDebounce(
-      (updates) => this.flushUpdates(updates),
+      (updates) => {
+        this.flushUpdates(updates).catch((error: unknown) => {
+          console.error('[Background] Failed to save statistics:', error);
+        });
+      },
       DEBOUNCE_DELAY
     );
   }

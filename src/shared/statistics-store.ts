@@ -146,30 +146,37 @@ function heldItems(items: Record<string, unknown>): Map<string, string> {
   );
 }
 
+/**
+ * The items an area holds, or undefined if it could not be read. A caller about
+ * to write must tell that from an empty area: taking one for the other
+ * overwrites what the area still holds.
+ */
 async function readAll(
   area: chrome.storage.StorageArea,
   name: string,
   keys: string[] | null = null,
-): Promise<Record<string, unknown>> {
+): Promise<Record<string, unknown> | undefined> {
   try {
     return (await area.get(keys)) ?? {};
   } catch (error) {
     console.warn(`[Storage] Failed to read from ${name} storage:`, error);
-    return {};
+    return undefined;
   }
 }
 
 /**
  * Bring `area` to hold exactly `words`, touching only the items that differ
  * from `held`. Legacy items are never in `words`' layout, so the first write
- * after an upgrade moves every word to the compact one. Removals go first:
- * sync refuses a write that would take it past its quota, and during that move
- * both layouts held at once could.
+ * after an upgrade moves every word to the compact one. `removeFirst` is for
+ * sync, which refuses a write that would take it past its quota, as both
+ * layouts held at once during that move could. Local writes first, so a write
+ * that fails has not already removed the words it was moving.
  */
 async function writeDifference(
   area: chrome.storage.StorageArea,
   held: Map<string, string>,
   words: Statistics,
+  { removeFirst = false } = {},
 ): Promise<void> {
   const items = wordItems(words);
   const changed = Object.fromEntries(
@@ -177,8 +184,9 @@ async function writeDifference(
   );
   const gone = [...held.keys()].filter(key => !(key in items));
 
-  if (gone.length > 0) await area.remove(gone);
+  if (removeFirst && gone.length > 0) await area.remove(gone);
   if (Object.keys(changed).length > 0) await area.set(changed);
+  if (!removeFirst && gone.length > 0) await area.remove(gone);
 }
 
 /** The last time anything happened to the word: a sighting, a review, a decision or a restore. */
@@ -231,7 +239,7 @@ export class StatisticsStore {
   ) {}
 
   async read(): Promise<Statistics> {
-    await this.migrated();
+    await this.migrated().catch(() => {});
     const { sync, local, clearedAt } = await this.readAreas(null);
     return reconcileStatistics(sinceCleared(sync, clearedAt), sinceCleared(local, clearedAt));
   }
@@ -242,7 +250,7 @@ export class StatisticsStore {
    * wait on the size of the whole record.
    */
   async readWords(words: Iterable<string>): Promise<Statistics> {
-    await this.migrated();
+    await this.migrated().catch(() => {});
     const keys = [...new Set(words)].flatMap(word => [WORD_KEY_PREFIX + word, LEGACY_WORD_KEY_PREFIX + word]);
     const { sync, local, clearedAt } = await this.readAreas([...keys, CLEARED_AT_KEY]);
     return reconcileStatistics(sinceCleared(sync, clearedAt), sinceCleared(local, clearedAt));
@@ -253,8 +261,10 @@ export class StatisticsStore {
    * since each reads what the last one wrote; without the queue two flushes in
    * flight would each write back the record without the other's words.
    *
-   * Either area failing is logged and swallowed — statistics are best-effort,
-   * and sync is expected to refuse writes past its rate limits.
+   * Rejects, having written nothing to sync, when local cannot be read or
+   * written: the change is not saved, and the caller may retry it. Sync failing
+   * is logged and swallowed, since it is expected to refuse writes past its rate
+   * limits and local holds the record.
    */
   mutate(transform: (existing: Statistics) => Statistics): Promise<void> {
     const run = this.queue.then(() => this.apply(transform));
@@ -297,9 +307,11 @@ export class StatisticsStore {
   private async apply(transform: (existing: Statistics) => Statistics): Promise<void> {
     await this.migrated();
     const { sync, local, syncItems, localItems, clearedAt, localClearedAt } = await this.readAreas(null);
+    if (!localItems) throw new Error('Could not read the saved statistics');
+
     // Held before a clear is applied, so the words it drops are removed from storage.
     const existing = reconcileStatistics(sinceCleared(sync, clearedAt), sinceCleared(local, clearedAt));
-    await this.persist(heldItems(syncItems), heldItems(localItems), transform(existing));
+    await this.persist(syncItems && heldItems(syncItems), heldItems(localItems), transform(existing));
 
     if (localClearedAt < clearedAt) {
       try {
@@ -314,43 +326,44 @@ export class StatisticsStore {
    * Both areas' words, and the latest clear either knows of — a clear made on
    * another device arrives through sync, and local keeps it once seen. `keys`
    * null reads every item.
+   * An area that could not be read counts as empty, its items undefined.
    */
   private async readAreas(keys: string[] | null): Promise<{
     sync: Statistics;
     local: Statistics;
-    syncItems: Record<string, unknown>;
-    localItems: Record<string, unknown>;
+    syncItems: Record<string, unknown> | undefined;
+    localItems: Record<string, unknown> | undefined;
     clearedAt: number;
     localClearedAt: number;
   }> {
-    const [sync, local] = await Promise.all([
+    const [syncItems, localItems] = await Promise.all([
       readAll(this.sync, 'sync', keys),
       readAll(this.local, 'local', keys),
     ]);
+    const sync = syncItems ?? {};
+    const local = localItems ?? {};
     const localClearedAt = clearedAtIn(local);
     return {
       sync: wordsIn(sync),
       local: wordsIn(local),
-      syncItems: sync,
-      localItems: local,
+      syncItems,
+      localItems,
       clearedAt: Math.max(clearedAtIn(sync), localClearedAt),
       localClearedAt,
     };
   }
 
+  /** `syncHeld` is undefined when sync could not be read, which leaves it for a later write. */
   private async persist(
-    syncHeld: Map<string, string>,
+    syncHeld: Map<string, string> | undefined,
     localHeld: Map<string, string>,
     next: Statistics,
   ): Promise<void> {
-    try {
-      await writeDifference(this.local, localHeld, next);
-    } catch (error) {
-      console.error('[Storage] Local write failed:', error);
-    }
+    await writeDifference(this.local, localHeld, next);
+    if (!syncHeld) return;
 
     try {
-      await writeDifference(this.sync, syncHeld, syncSelection(next));
+      await writeDifference(this.sync, syncHeld, syncSelection(next), { removeFirst: true });
     } catch (error) {
       console.warn('[Storage] Sync write failed; local holds the record:', error);
     }
@@ -359,13 +372,16 @@ export class StatisticsStore {
   /**
    * Once per store, before anything reads or writes: fold the legacy single
    * item into the per-word layout, then remove it. Concurrent first calls share
-   * the one migration, so none of them reads a half-moved record.
+   * the one migration, so none of them reads a half-moved record. Rejects if
+   * local could not take the words; a read goes on without them, but a write
+   * must not, since its transform would miss them.
    */
   private migrated(): Promise<void> {
     this.migration ??= this.migrate().catch((error: unknown) => {
       // The words are still in the legacy item, so the next call tries again.
       console.error('[Storage] Statistics migration failed:', error);
       this.migration = undefined;
+      throw error;
     });
     return this.migration;
   }
@@ -382,21 +398,23 @@ export class StatisticsStore {
       readAll(this.sync, 'sync'),
       readAll(this.local, 'local'),
     ]);
+    if (!localItems) throw new Error('Could not read the saved statistics');
 
-    const legacySync = syncItems[LEGACY_STATISTICS_KEY] as Statistics | undefined;
+    const legacySync = syncItems?.[LEGACY_STATISTICS_KEY] as Statistics | undefined;
     const legacyLocal = localItems[LEGACY_STATISTICS_KEY] as Statistics | undefined;
     if (legacySync === undefined && legacyLocal === undefined) return;
 
-    const sync = wordsIn(syncItems);
     const local = wordsIn(localItems);
     const moved = mergeStatistics(reconcileStatistics(legacySync, legacyLocal), local);
 
     // Not swallowed: the legacy item goes only once local holds every word.
     await writeDifference(this.local, heldItems(localItems), moved);
     await this.local.remove(LEGACY_STATISTICS_KEY);
+    if (!syncItems) return;
 
     try {
-      await writeDifference(this.sync, heldItems(syncItems), syncSelection(reconcileStatistics(sync, moved)));
+      const share = syncSelection(reconcileStatistics(wordsIn(syncItems), moved));
+      await writeDifference(this.sync, heldItems(syncItems), share, { removeFirst: true });
       await this.sync.remove(LEGACY_STATISTICS_KEY);
     } catch (error) {
       console.warn('[Storage] Sync migration failed; local holds the record:', error);

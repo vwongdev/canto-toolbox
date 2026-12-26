@@ -137,6 +137,64 @@ describe('StatisticsStore.mutate', () => {
     expect(local.words()['詞']).toEqual(studied(0));
   });
 
+  it('rejects when local refuses the write and leaves sync alone', async () => {
+    const { store, local, sync } = setup(asItems({ 詞: seen() }));
+    local.mocks.set.mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(store.mutate(() => ({ 詞: studied(0) }))).rejects.toThrow('disk full');
+
+    expect(local.words()).toEqual({ 詞: seen() });
+    expect(sync.words()).toEqual({});
+
+    // The failure does not wedge the writes queued behind it.
+    await store.mutate(() => ({ 詞: studied(0) }));
+    expect(local.words()['詞']).toEqual(studied(0));
+  });
+
+  it('keeps words in the plain layout when local refuses to take the compact ones', async () => {
+    const { store, local } = setup(asLegacyItems({ 一: seen(3) }));
+    local.mocks.set.mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(store.mutate(existing => existing)).rejects.toThrow('disk full');
+
+    expect(local.words()).toEqual({ 一: seen(3) });
+  });
+
+  // Sync's copy of a word has no sentences, and used to replace local's.
+  it('writes nothing when local cannot be read', async () => {
+    const word = { ...seen(), pinned: true };
+    const { store, local, sync } = setup(
+      asItems({ 詞: { ...word, contexts: [{ text: '這個詞', seen: 1 }] }, 本地: seen() }),
+      asItems({ 詞: word }),
+    );
+    await store.read(); // Past the once-per-store migration check.
+    const before = { local: local.items(), sync: sync.items() };
+    local.mocks.get.mockRejectedValueOnce(new Error('unavailable'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const transform = vi.fn((existing: Statistics) => existing);
+
+    await expect(store.mutate(transform)).rejects.toThrow();
+
+    expect(transform).not.toHaveBeenCalled();
+    expect({ local: local.items(), sync: sync.items() }).toEqual(before);
+  });
+
+  it('writes local and leaves sync alone when sync cannot be read', async () => {
+    const { store, local, sync } = setup(
+      asItems({ 詞: studied(0, 1000) }),
+      asItems({ 詞: studied(0, 5000), 遠方: studied(1) }),
+    );
+    await store.read();
+    const before = sync.items();
+    sync.mocks.get.mockRejectedValueOnce(new Error('unavailable'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await store.mutate(existing => ({ ...existing, 新: seen() }));
+
+    expect(local.words()).toHaveProperty('新');
+    expect(sync.items()).toEqual(before);
+  });
+
   it('writes a review another device synced into local', async () => {
     const older = studied(0, 1000);
     const newer = studied(0, 2000);
@@ -329,6 +387,30 @@ describe('migrating the legacy single item', () => {
     // The next call tries again.
     expect((await store.read())['舊']).toEqual(seen(2));
     expect(local.items()).not.toHaveProperty(LEGACY_STATISTICS_KEY);
+  });
+
+  it('rejects a write rather than run it without the words still to be moved', async () => {
+    const { store, local } = setup({ [LEGACY_STATISTICS_KEY]: { 舊: seen(2) } });
+    local.mocks.set.mockRejectedValueOnce(new Error('disk full'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(store.mutate(existing => existing)).rejects.toThrow('disk full');
+
+    expect(local.items()).toEqual({ [LEGACY_STATISTICS_KEY]: { 舊: seen(2) } });
+  });
+
+  it('does not migrate over a local area it cannot read', async () => {
+    const { store, local } = setup(
+      asItems({ 詞: studied(0) }),
+      { [LEGACY_STATISTICS_KEY]: { 詞: seen() } },
+    );
+    local.mocks.get.mockRejectedValueOnce(new Error('unavailable'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await store.read();
+
+    expect(local.words()['詞']).toEqual(studied(0));
   });
 });
 
