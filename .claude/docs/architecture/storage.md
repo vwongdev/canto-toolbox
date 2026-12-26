@@ -51,7 +51,9 @@
   single item passed 8 KB at a few dozen studied words, after which sync kept a
   fossil and silently dropped every retirement and rating made since. Now
   `syncSelection` picks the words another device could not rebuild by reading —
-  those with review progress, pinned or retired — ranked by the same order
+  those with review progress, pinned or retired, or with such a decision
+  undone, which another device still holding the flag would otherwise sync
+  back — ranked by the same order
   eviction uses (most recent review first) and cut off at
   `SYNC_BUDGET_BYTES` / `SYNC_BUDGET_ITEMS`, with the met-in sentences left
   behind. Every write brings sync to exactly that share, one item per word,
