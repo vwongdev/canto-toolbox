@@ -256,6 +256,55 @@ test('keyboard shortcuts drive a full review session', async () => {
   await page.close();
 });
 
+test('Enter and Space press the control tabbed to', async () => {
+  const setup = await openExtensionPage();
+  const now = Date.now();
+  await seedStorage(setup, {
+    [WORD_HIGH]: { count: 5, firstSeen: now, lastSeen: now },
+    [WORD_MID]: { count: 5, firstSeen: now, lastSeen: now },
+  });
+  await setup.close();
+
+  const page = await openFlashcardsPage();
+  await page.locator('#show-answer-btn').click();
+  await expect(page.locator('[data-rating="good"]')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-rating="again"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#show-answer-btn')).toBeVisible();
+  await expect(page.locator('#counter')).toHaveText('Card 1 of 2');
+
+  // Clicked with the mouse, a control keeps focus but not the keys.
+  await page.keyboard.press('Space');
+  await page.locator('.popup-etymology-toggle').click();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#counter')).toHaveText('Card 2 of 2');
+  await page.close();
+});
+
+test('holding Space reveals the answer without rating it', async () => {
+  const setup = await openExtensionPage();
+  const now = Date.now();
+  await seedStorage(setup, {
+    [WORD_HIGH]: { count: 5, firstSeen: now, lastSeen: now },
+    [WORD_MID]: { count: 5, firstSeen: now, lastSeen: now },
+  });
+  await setup.close();
+
+  for (const key of ['Space', 'Enter']) {
+    const page = await openFlashcardsPage();
+    await expect(page.locator('#show-answer-btn')).toBeVisible();
+    await page.keyboard.down(key);
+    await expect(page.locator('#rating-btns')).toBeVisible();
+    await page.keyboard.down(key);
+    await page.keyboard.up(key);
+    await expect(page.locator('#rating-btns')).toBeVisible();
+    await expect(page.locator('#counter')).toHaveText('Card 1 of 2');
+    await page.close();
+  }
+});
+
 test('undoing the last answer takes the review off the record', async () => {
   const now = Date.now();
   const helper = await openExtensionPage();

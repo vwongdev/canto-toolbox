@@ -421,8 +421,25 @@ export class FlashcardManager {
   }
 
   private setupKeyboardShortcuts(): void {
+    // Space and Enter press a control the reader has tabbed to. One clicked, or
+    // focused by the page, has focus too, but the keys then drive the review.
+    let tabbing = false;
+    let tabbedTo: EventTarget | null = null;
+    this.document.addEventListener('focusin', (e: FocusEvent) => {
+      tabbedTo = tabbing ? e.target : null;
+      tabbing = false;
+    });
+
     this.document.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      tabbing = e.key === 'Tab';
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const advances = ADVANCE_KEYS.includes(e.key);
+      if (e.repeat) {
+        // The answer focuses a rating, which the browser would press again for a held key.
+        if (advances) e.preventDefault();
+        return;
+      }
+      if (advances && e.target === tabbedTo && (e.target as Element).checkVisibility()) return;
       if (this.handleKey(e.key)) e.preventDefault();
     });
   }
