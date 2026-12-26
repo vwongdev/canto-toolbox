@@ -22,6 +22,12 @@
   read off one frame is wrong for every frame after it) while `pause` and
   `seeked` read the new frame, so stepping between subtitles needs no further
   clicks. A pause on the frame already read is ignored.
+- **A picture that changes**: manga readers and carousels turn the page by
+  giving the same `<img>` a new address. On its `load`, text read off the old
+  one is dropped and the badge offered again. `contentKey` compares `src` and
+  `srcset`, leaving out `currentSrc`: the browser moves that between sizes of
+  one image. A read whose picture changed before it finished is discarded, and
+  its outcome only reaches the badge while that is still on the same picture.
 - **Capturing a frame** (`capture.ts`): drawing the element is tried first —
   free, no permission, and it yields the video's own resolution. On a 1080p
   stream in an 822px-wide player that is over twice the linear resolution a
