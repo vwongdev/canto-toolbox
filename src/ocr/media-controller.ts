@@ -297,18 +297,26 @@ export class MediaOcrManager {
     const entry = this.attached.get(video);
     if (!entry || entry.readAt === video.currentTime) return;
 
+    const frame = contentKey(video);
+    // The reader may have played on, sought again or left while the model was busy.
+    const isCurrent = (): boolean =>
+      this.attached.get(video) === entry && video.isConnected && contentKey(video) === frame;
+
     try {
       const { src } = await captureFrame(video, () => this.client.captureTab());
       const result = await this.client.readImage(src);
 
-      // The reader may have played on, or left, while the model was busy.
-      if (!this.attached.has(video) || !video.isConnected) return;
+      if (!isCurrent()) return;
 
       this.replaceOverlay(video, result);
-      const current = this.attached.get(video);
-      if (current) current.readAt = video.currentTime;
+      entry.readAt = video.currentTime;
     } catch (error) {
       console.error('[OCR] Could not read the frame:', error);
+      if (!isCurrent()) return;
+
+      // The text is the last frame's. Without it the badge offers another try.
+      this.detach(video);
+      this.refreshBadge();
     }
   }
 

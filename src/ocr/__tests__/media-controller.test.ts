@@ -216,6 +216,33 @@ describe('following playback', () => {
     expect(document.querySelector('.canto-ocr-line')).not.toBeNull();
   });
 
+  it('drops the old text and is offered again when the new frame cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const video = await readVideo();
+    ocr.readImage.mockRejectedValueOnce(new Error('asleep'));
+
+    Object.defineProperty(video, 'currentTime', { value: 42, configurable: true });
+    video.dispatchEvent(new Event('seeked'));
+    await settle();
+
+    expect(document.querySelector('.canto-ocr-overlay')).toBeNull();
+    expect(badge()).not.toBeNull();
+  });
+
+  it('ignores a frame sought past while it was being read', async () => {
+    const video = await readVideo();
+    const finish = pendingRead();
+    Object.defineProperty(video, 'currentTime', { value: 42, configurable: true });
+    video.dispatchEvent(new Event('seeked'));
+    await settle();
+
+    Object.defineProperty(video, 'currentTime', { value: 43, configurable: true });
+    finish({ ...RESULT, items: [{ ...RESULT.items[0]!, text: '过时' }] });
+    await settle();
+
+    expect(document.querySelector('.canto-ocr-overlay')!.textContent).not.toContain('过时');
+  });
+
   it('does not read the same frame twice', async () => {
     const video = await readVideo();
 
