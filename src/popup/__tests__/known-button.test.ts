@@ -85,6 +85,21 @@ describe('the Known button', () => {
     expect(known().getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('takes back a decision that could not be saved', async () => {
+    await open();
+    vi.mocked(client.markKnown).mockRejectedValueOnce(new Error('asleep'));
+    vi.mocked(client.pinWord).mockRejectedValueOnce(new Error('asleep'));
+
+    known().click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(known().getAttribute('aria-pressed')).toBe('false');
+
+    study().click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(study().textContent).toBe('+ Study');
+    expect(study().disabled).toBe(false);
+  });
+
   it('gives up the Study it overrides, and the reverse', async () => {
     await open({ pinned: true });
     expect(study().disabled).toBe(true);

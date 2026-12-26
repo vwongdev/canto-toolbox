@@ -1,4 +1,4 @@
-import type { SearchHit, Statistics, WordStatus } from '../shared/types.js';
+import type { SearchHit, Statistics, WordStatistics, WordStatus } from '../shared/types.js';
 import { statsClient, type StatsClient } from './stats-client.js';
 import { statsStorage, type StatsStorage } from './stats-storage.js';
 import {
@@ -221,15 +221,23 @@ export class StatsManager {
 
     const updated = applyWordStatus(stat, status);
 
-    this.cachedStatistics = { ...this.cachedStatistics, [word]: updated };
-    void this.client.setWordStatus(word, status).catch(() => {});
+    this.showWord(elements, word, updated);
+    this.client.setWordStatus(word, status).catch((error: unknown) => {
+      console.error('[Stats] Could not save word status:', error);
+      // A later press has its own save to answer for.
+      if (this.cachedStatistics?.[word] === updated) this.showWord(elements, word, stat);
+    });
+  }
+
+  private showWord(elements: StatsElements, word: string, stat: WordStatistics): void {
+    this.cachedStatistics = { ...this.cachedStatistics, [word]: stat };
 
     renderOverview(this.document, summarise(this.cachedStatistics));
     this.renderInsights(this.cachedStatistics);
     updateFilterCounts(elements, this.cachedStatistics, this.view);
 
-    refreshSearchRow(elements, word, updated, this.view);
-    if (!refreshStatRow(elements, word, updated, this.view)) {
+    refreshSearchRow(elements, word, stat, this.view);
+    if (!refreshStatRow(elements, word, stat, this.view)) {
       this.render(elements, this.cachedStatistics);
     }
   }
@@ -290,16 +298,17 @@ export class StatsManager {
       {
         loadDefinition: (word, container) => this.loadDefinition(word, container),
         setStatus: (word, status) => this.setWordStatus(elements, word, status),
-        study: word => this.studyWord(word),
+        study: word => this.studyWord(elements, word),
       },
     );
   }
 
-  private studyWord(word: string): void {
+  private studyWord(elements: StatsElements, word: string): void {
     this.studiedFromSearch.add(word);
     this.client.studyWord(word).catch((error: unknown) => {
       console.error('[Stats] Could not add word to the deck:', error);
       this.studiedFromSearch.delete(word);
+      this.renderSearch(elements);
     });
   }
 

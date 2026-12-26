@@ -446,8 +446,17 @@ export class ChineseHoverPopupManager {
    */
   private createActions(shown: ShownWord): HTMLElement {
     const { word, context } = shown;
-    const report = (label: string) => (error: unknown) => {
-      console.error(`[Content] ${label} failed:`, error);
+    /** Shows the decision at once, and takes it back if it could not be saved. */
+    const decide = (status: WordStatus, label: string, save: () => Promise<void>): void => {
+      const before = shown.status;
+      shown.status = status;
+      render();
+      save().catch((error: unknown) => {
+        console.error(`[Content] ${label} failed:`, error);
+        if (shown.status !== status) return;
+        shown.status = before;
+        render();
+      });
     };
 
     const study = createElement<HTMLButtonElement>({
@@ -458,9 +467,7 @@ export class ChineseHoverPopupManager {
         click: (event: Event) => {
           event.stopPropagation();
           this.clearTimer('track');
-          shown.status = { pinned: true };
-          render();
-          this.client.pinWord(word, context).catch(report('Study word'));
+          decide({ pinned: true }, 'Study word', () => this.client.pinWord(word, context));
         },
       },
     });
@@ -475,9 +482,8 @@ export class ChineseHoverPopupManager {
           event.stopPropagation();
           this.clearTimer('track');
           const retire = !shown.status.suppressed;
-          shown.status = retire ? { suppressed: true } : {};
-          render();
-          this.client.markKnown(word, retire, context).catch(report('Mark known'));
+          decide(retire ? { suppressed: true } : {}, 'Mark known',
+            () => this.client.markKnown(word, retire, context));
         },
       },
     });

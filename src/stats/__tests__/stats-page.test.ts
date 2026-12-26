@@ -490,6 +490,17 @@ describe('StatsManager row status', () => {
     expect(item.querySelector('[data-action="retire"]')!.textContent).toBe('I know this');
   });
 
+  it('takes back a press that could not be saved', async () => {
+    vi.mocked(client.setWordStatus).mockRejectedValueOnce(new Error('asleep'));
+    press(openRow('常見'), 'retire');
+    expect(document.getElementById('overview-retired')!.textContent).toBe('2');
+
+    await settle();
+
+    expect(row('常見').querySelector('[data-action="retire"]')!.textContent).toBe('I know this');
+    expect(document.getElementById('overview-retired')!.textContent).toBe('1');
+  });
+
   it('redraws the stage the word now counts towards', () => {
     const item = openRow('少見');
     expect(item.querySelector('.stage-badge')!.textContent).toBe('Candidate');
@@ -683,6 +694,18 @@ describe('StatsManager search', () => {
     expect(client.studyWord).toHaveBeenCalledWith('見');
     expect(study.disabled).toBe(true);
     expect(study.textContent).toBe('Added to deck');
+  });
+
+  it('offers a word again when adding it failed', async () => {
+    vi.mocked(client.studyWord).mockRejectedValueOnce(new Error('asleep'));
+    await type('見');
+    results().querySelector<HTMLButtonElement>('[data-word="見"] [data-action="study"]')!
+      .dispatchEvent(new Event('click', { bubbles: true }));
+    await settle();
+
+    const study = results().querySelector<HTMLButtonElement>('[data-word="見"] [data-action="study"]')!;
+    expect(study.disabled).toBe(false);
+    expect(study.textContent).toBe('Study this');
   });
 
   it('repaints a met word retired from its search row', async () => {
