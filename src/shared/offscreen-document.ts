@@ -28,7 +28,9 @@ async function hasOffscreenDocument(): Promise<boolean> {
 
 export async function ensureOffscreenDocument(): Promise<void> {
   if (running) return;
-  if (await hasOffscreenDocument()) {
+  // Chrome lists the document from the moment it starts loading, before it can
+  // answer anything, so one being created is waited for.
+  if ((await hasOffscreenDocument()) && !creating) {
     running = true;
     return;
   }
