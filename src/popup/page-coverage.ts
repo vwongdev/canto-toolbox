@@ -294,6 +294,7 @@ export class PageCoverageManager {
 
     this.running = true;
     const generation = this.generation;
+    const refresh = this.stale;
 
     try {
       this.followNavigation();
@@ -316,6 +317,7 @@ export class PageCoverageManager {
       // drawn stay, and the next change to the page tries again — all of it,
       // since the text this pass did not reach is in no change.
       this.walkAll = true;
+      if (refresh) this.stale = true;
       console.warn('[Coverage] Could not segment the page:', error);
     } finally {
       this.running = false;
