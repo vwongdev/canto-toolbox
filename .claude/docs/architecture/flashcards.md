@@ -83,6 +83,10 @@
   taken in turn by the card's review count, so the answer shows a different
   sentence each session rather than the same one every time, with a link to
   its page.
+- **Space and Enter** drive the review (show, rate, restart) unless the reader
+  has tabbed to a control, which they then press. Focus from a click or from
+  the page itself does not count: pressing a speaker button and then Space
+  still rates. A held key acts once.
 - **Sentence hint on the front**: a card with a sentence shows **Show
   sentence** (`S`) under the word, which swaps in the sentence with the word
   highlighted. Once used, the answer focuses Hard, and Space/Enter rate Hard,
