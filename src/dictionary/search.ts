@@ -54,6 +54,11 @@ function normaliseRomanisation(text: string): string {
   return text.toLowerCase().replace(/u:|ü|v/g, 'u').replace(/[\s'·-]/g, '');
 }
 
+/** Pinyin as the popup writes it, `nǐ hǎo`, without its marks. */
+function withoutToneMarks(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 /** A sense without its glosses-on-the-gloss: "(of a person) kind" is "kind", "to eat" is "eat". */
 function bareSense(sense: string): string {
   return sense.replace(BRACKETED, '').replace(/\s+/g, ' ').trim().replace(LEADING_FILLER, '');
@@ -175,7 +180,8 @@ export function createSearcher(
 
     const english = bareSense(query);
     const wholeWord = new RegExp(`(?:^|[^a-z])${escapeRegExp(english)}(?:$|[^a-z])`);
-    const reading = ROMANISATION.test(query) ? normaliseRomanisation(query) : '';
+    const unmarked = withoutToneMarks(query);
+    const reading = ROMANISATION.test(unmarked) ? normaliseRomanisation(unmarked) : '';
     const toned = /\d/.test(reading);
 
     for (const text of rowTexts) {

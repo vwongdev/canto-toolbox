@@ -88,6 +88,11 @@ describe('createSearcher', () => {
       expect(words('ni4hao3')).toEqual([]);
     });
 
+    it('matches pinyin written with tone marks', () => {
+      expect(words('nǐ hǎo')).toEqual(['你好']);
+      expect(words('nǐhǎo')).toEqual(['你好']);
+    });
+
     it('finds a word by a Jyutping reading that carries no English of its own', () => {
       expect(words('nei5 hou2')).toEqual(['你好']);
     });
