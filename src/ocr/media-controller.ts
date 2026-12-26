@@ -37,6 +37,8 @@ interface Attached {
   result: OcrResult;
   width: number;
   height: number;
+  /** What the picture showed when it was read, as `contentKey` names it. */
+  content: string;
   /** Which frame this was read from, so the same pause is not read twice. */
   readAt?: number;
   /** Torn down with the overlay, since they are bound to this element. */
@@ -61,6 +63,8 @@ export class MediaOcrManager {
   private readonly document: Document;
   private readonly client: OcrClient;
   private readonly attached = new Map<MediaElement, Attached>();
+  /** Pictures being read, which can outlast the badge that started them. */
+  private readonly reading = new Set<MediaElement>();
   private badge: HTMLElement | null = null;
   private badgeTarget: MediaElement | null = null;
   /**
@@ -75,6 +79,7 @@ export class MediaOcrManager {
   private readonly boundMouseOver: (e: MouseEvent) => void;
   private readonly boundReposition: () => void;
   private readonly boundPlayback: (e: Event) => void;
+  private readonly boundLoad: (e: Event) => void;
 
   constructor(document: Document, client: OcrClient) {
     this.document = document;
@@ -82,6 +87,7 @@ export class MediaOcrManager {
     this.boundMouseOver = (e) => this.handleMouseOver(e);
     this.boundReposition = () => this.scheduleReposition();
     this.boundPlayback = (e) => this.handlePlayback(e);
+    this.boundLoad = (e) => this.handleLoad(e);
   }
 
   /**
@@ -103,6 +109,7 @@ export class MediaOcrManager {
     this.document.addEventListener('mouseover', this.boundMouseOver, true);
     this.document.addEventListener('play', this.boundPlayback, true);
     this.document.addEventListener('pause', this.boundPlayback, true);
+    this.document.addEventListener('load', this.boundLoad, true);
     window.addEventListener('scroll', this.boundReposition, true);
     window.addEventListener('resize', this.boundReposition);
     this.resizeObserver = new ResizeObserver(() => this.scheduleReposition());
@@ -112,6 +119,7 @@ export class MediaOcrManager {
     this.document.removeEventListener('mouseover', this.boundMouseOver, true);
     this.document.removeEventListener('play', this.boundPlayback, true);
     this.document.removeEventListener('pause', this.boundPlayback, true);
+    this.document.removeEventListener('load', this.boundLoad, true);
     window.removeEventListener('scroll', this.boundReposition, true);
     window.removeEventListener('resize', this.boundReposition);
     this.resizeObserver?.disconnect();
@@ -149,6 +157,21 @@ export class MediaOcrManager {
    */
   private handlePlayback(event: Event): void {
     if (event.target === this.hovered) this.refreshBadge();
+  }
+
+  /**
+   * A reader or carousel turns the page by giving the same `<img>` a new
+   * address, which leaves the text read off the last one lying over it.
+   */
+  private handleLoad(event: Event): void {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
+
+    const entry = this.attached.get(image);
+    if (entry && entry.content !== contentKey(image)) this.detach(image);
+
+    if (!this.reading.has(image)) this.setBadgeState(image, 'idle');
+    if (image === this.hovered) this.refreshBadge();
   }
 
   /** Offers the hovered picture, or withdraws an offer that no longer holds. */
@@ -195,6 +218,7 @@ export class MediaOcrManager {
     });
 
     this.document.body.appendChild(this.badge);
+    if (this.reading.has(media)) this.setBadgeState(media, 'reading');
     this.positionBadge();
   }
 
@@ -209,9 +233,12 @@ export class MediaOcrManager {
    * outcome has to land on it. Its title carries the words, since the badge
    * itself cannot: a label legible enough to say "nothing here" would be
    * Chinese on the page, which the popup would stop and look up.
+   *
+   * The badge may have moved to another picture since a read began, and that
+   * one must not be given this one's outcome.
    */
-  private setBadgeState(state: BadgeState): void {
-    if (!this.badge) return;
+  private setBadgeState(media: MediaElement, state: BadgeState): void {
+    if (!this.badge || this.badgeTarget !== media) return;
     this.badge.dataset.state = state;
     this.badge.toggleAttribute('disabled', state === 'reading');
 
@@ -225,7 +252,12 @@ export class MediaOcrManager {
   }
 
   private async read(media: MediaElement): Promise<void> {
-    this.setBadgeState('reading');
+    if (this.reading.has(media)) return;
+    this.reading.add(media);
+    this.setBadgeState(media, 'reading');
+
+    const content = contentKey(media);
+    let outcome: BadgeState = 'idle';
 
     try {
       const source = isVideo(media)
@@ -234,18 +266,25 @@ export class MediaOcrManager {
 
       const result = await this.client.readImage(source);
 
+      // The page may have moved on while the model was busy, and this text
+      // belongs to what was there before.
+      if (!media.isConnected || contentKey(media) !== content) return;
+
       // Nothing found is an answer, not a no-op. The reader clicked, waited
       // out a model load, and without this the badge simply vanished.
       if (result.items.length === 0) {
-        this.setBadgeState('empty');
+        outcome = 'empty';
         return;
       }
 
-      this.hideBadge();
-      this.attach(media, result);
+      if (this.badgeTarget === media) this.hideBadge();
+      this.attach(media, result, content);
     } catch (error) {
       console.error('[OCR] Could not read the media:', error);
-      this.setBadgeState('failed');
+      outcome = 'failed';
+    } finally {
+      this.reading.delete(media);
+      this.setBadgeState(media, outcome);
     }
   }
 
@@ -273,7 +312,7 @@ export class MediaOcrManager {
     }
   }
 
-  private attach(media: MediaElement, result: OcrResult): void {
+  private attach(media: MediaElement, result: OcrResult, content: string): void {
     const { width, height } = media.getBoundingClientRect();
     const overlay = createOverlay(result, { width, height });
 
@@ -283,6 +322,7 @@ export class MediaOcrManager {
       result,
       width,
       height,
+      content,
       ...(isVideo(media) && { readAt: media.currentTime }),
     });
     this.resizeObserver?.observe(media);
@@ -403,6 +443,17 @@ export class MediaOcrManager {
 
 function isMedia(target: EventTarget | null): target is MediaElement {
   return target instanceof HTMLImageElement || target instanceof HTMLVideoElement;
+}
+
+/**
+ * What a picture is showing: the frame a video is paused on, or the address the
+ * page gave an image. `currentSrc` is left out, since the browser moves it
+ * between sizes of the same image as the layout changes.
+ */
+function contentKey(media: MediaElement): string {
+  return isVideo(media)
+    ? `${media.paused ? 'paused' : 'playing'}@${media.currentTime}`
+    : `${media.src} ${media.srcset}`;
 }
 
 /**
