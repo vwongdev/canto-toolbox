@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { findVoice } from '../speech.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { findVoice, speak } from '../speech.js';
 
 function voice(lang: string, name = lang): SpeechSynthesisVoice {
   return { lang, name, default: false, localService: true, voiceURI: name } as SpeechSynthesisVoice;
@@ -40,5 +40,28 @@ describe('findVoice', () => {
 
   it('returns null for an empty voice list', () => {
     expect(findVoice([], 'pinyin')).toBeNull();
+  });
+});
+
+describe('speak', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubSpeech(voices: SpeechSynthesisVoice[]) {
+    const speech = { cancel: vi.fn(), speak: vi.fn(), getVoices: () => voices };
+    vi.stubGlobal('speechSynthesis', speech);
+    vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(readonly text: string) {} });
+    return speech;
+  }
+
+  it('stays silent when the loaded voices include none for the reading', () => {
+    const speech = stubSpeech([voice('zh-CN')]);
+    speak('你好', 'jyutping');
+    expect(speech.speak).not.toHaveBeenCalled();
+  });
+
+  it('speaks by language tag while the voices are still loading', () => {
+    const speech = stubSpeech([]);
+    speak('你好', 'jyutping');
+    expect(speech.speak).toHaveBeenCalledWith(expect.objectContaining({ lang: 'zh-HK' }));
   });
 });
