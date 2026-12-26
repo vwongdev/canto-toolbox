@@ -1,4 +1,4 @@
-import { saveSettings, watchSettings, type Settings } from '../shared/settings.js';
+import { DEFAULT_SETTINGS, saveSettings, watchSettings, type Settings } from '../shared/settings.js';
 import { fillSettingsForm, renderSettingsForm, showStatus, type SettingChange } from './settings-view.js';
 
 export const ELEMENT_IDS = {
@@ -30,10 +30,17 @@ export class SettingsPage {
       return;
     }
 
+    let stored = DEFAULT_SETTINGS;
+    const show = (settings: Settings): void => {
+      stored = settings;
+      fillSettingsForm(this.document, settings);
+    };
+    const restore = (): void => fillSettingsForm(this.document, stored);
+
     const change: SettingChange = (key, value) => {
       this.save({ [key]: value })
         .then(saved => {
-          fillSettingsForm(this.document, saved);
+          show(saved);
           showStatus(status, 'Saved');
         })
         .catch((error: unknown) => {
@@ -42,11 +49,11 @@ export class SettingsPage {
         });
     };
 
-    renderSettingsForm(form, change);
+    renderSettingsForm(form, change, restore);
 
     // Another window's options page, or another machine through sync, can
     // change these while this one is open.
-    watchSettings(settings => fillSettingsForm(this.document, settings));
+    watchSettings(show);
   }
 }
 

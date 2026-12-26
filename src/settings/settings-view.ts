@@ -108,7 +108,7 @@ function controlId(key: SettingKey): string {
   return `setting-${key}`;
 }
 
-function createControl(field: FieldCopy, onChange: SettingChange): HTMLElement {
+function createControl(field: FieldCopy, onChange: SettingChange, restore: () => void): HTMLElement {
   const spec = SETTING_SPECS[field.key];
   const id = controlId(field.key);
 
@@ -127,9 +127,11 @@ function createControl(field: FieldCopy, onChange: SettingChange): HTMLElement {
         },
       });
       input.addEventListener('change', () => {
-        // An emptied box is not a request for zero; the stored value is drawn
-        // back over it once the save comes round.
-        if (input.value.trim() === '') return;
+        // An emptied box is not a request for zero.
+        if (input.value.trim() === '') {
+          restore();
+          return;
+        }
         onChange(field.key, Number(input.value) as Settings[typeof field.key]);
       });
       return input;
@@ -182,8 +184,8 @@ function createControl(field: FieldCopy, onChange: SettingChange): HTMLElement {
   }
 }
 
-function createField(field: FieldCopy, onChange: SettingChange): HTMLElement {
-  const control = createControl(field, onChange);
+function createField(field: FieldCopy, onChange: SettingChange, restore: () => void): HTMLElement {
+  const control = createControl(field, onChange, restore);
   const isToggle = SETTING_SPECS[field.key].kind === 'boolean';
 
   const text = createElement({
@@ -207,7 +209,8 @@ function createField(field: FieldCopy, onChange: SettingChange): HTMLElement {
   });
 }
 
-export function renderSettingsForm(container: HTMLElement, onChange: SettingChange): void {
+/** `restore` draws the stored values back over an entry that will not be saved. */
+export function renderSettingsForm(container: HTMLElement, onChange: SettingChange, restore: () => void): void {
   container.replaceChildren(
     ...SECTIONS.map(section =>
       createElement({
@@ -215,7 +218,7 @@ export function renderSettingsForm(container: HTMLElement, onChange: SettingChan
         className: 'settings-section',
         children: [
           createElement({ tag: 'h2', textContent: section.title }),
-          ...section.fields.map(field => createField(field, onChange)),
+          ...section.fields.map(field => createField(field, onChange, restore)),
         ],
       }),
     ),

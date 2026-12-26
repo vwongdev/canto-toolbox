@@ -141,23 +141,30 @@ export function normaliseSettings(raw: unknown): Settings {
   ) as unknown as Settings;
 }
 
+async function readSettings(area: chrome.storage.StorageArea): Promise<Settings> {
+  return normaliseSettings((await area.get([SETTINGS_KEY]))[SETTINGS_KEY]);
+}
+
 export async function loadSettings(
   area: chrome.storage.StorageArea = chrome.storage.sync,
 ): Promise<Settings> {
   try {
-    return normaliseSettings((await area.get([SETTINGS_KEY]))[SETTINGS_KEY]);
+    return await readSettings(area);
   } catch (error) {
     console.warn('[Settings] Failed to read settings:', error);
     return DEFAULT_SETTINGS;
   }
 }
 
-/** Applies a change on top of what is stored, and returns what was written. */
+/**
+ * Applies a change on top of what is stored, and returns what was written. A
+ * failed read fails the save: writing over the defaults would reset the rest.
+ */
 export async function saveSettings(
   changes: Partial<Settings>,
   area: chrome.storage.StorageArea = chrome.storage.sync,
 ): Promise<Settings> {
-  const next = normaliseSettings({ ...(await loadSettings(area)), ...changes });
+  const next = normaliseSettings({ ...(await readSettings(area)), ...changes });
   await area.set({ [SETTINGS_KEY]: next });
   return next;
 }
