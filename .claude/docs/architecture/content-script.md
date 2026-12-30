@@ -8,9 +8,11 @@
   (throttled on the animation frame alone, cancelled on `destroy()`); skip
   hit-testing replaced elements that cannot hold a caret; ignore lookup
   replies for a word the cursor has already left; detect Chinese with
-  `[一-鿿]+`; take the whole run at the caret
+  `\p{Script=Han}+`, which takes in the Cantonese characters outside the basic
+  block (㩒, 𨋢); take the whole run at the caret
   (`document.caretRangeFromPoint`, with a realm-safe `nodeType` check so
-  frames work) and send it with the hovered offset, leaving segmentation to
+  frames work) and send it with the hovered offset, in whole
+  characters where the caret's is in UTF-16 units, leaving segmentation to
   the dictionary; request a lookup via `popup-client` (`request`); render
   the popup with the shared section components. The page-reading helpers
   (run under the caret, sentence context, text block, Shift-hold) live in

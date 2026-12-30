@@ -17,7 +17,8 @@
   forms share a row. Etymology and frequency stay keyed maps.
 - **Lookup**: after the one-time async load, `lookupWordAt` is synchronous —
   the longest word covering the given offset (0 by default), over up to
-  `MAX_WORD_LENGTH`, Cantonese-marker filtering, and
+  `MAX_WORD_LENGTH` (the longest entry in Chinese characters alone),
+  Cantonese-marker filtering, and
   `lookupEtymology` for character breakdown.
 - **Cantonese senses in CC-CEDICT**: the Mandarin column drops senses marked
   `(Cantonese)` and the dictionaries' equivalent notes ("Mandarin equivalent:
@@ -69,5 +70,5 @@
   capped separately from the rest. A word is found only if either dictionary
   defines it — 你好's CC-Canto row has no English, but `nei5 hou2` still
   finds it — and only up to `MAX_WORD_LENGTH`, since a longer word can never
-  be hovered or looked up as itself. The per-row text is built on the first
+  be looked up as itself. The per-row text is built on the first
   search (~200 ms); later ones scan it in ~15 ms.
