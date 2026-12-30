@@ -62,7 +62,7 @@ describe('createSearcher', () => {
       ]);
     });
 
-    it('leaves out words too long to be hovered', () => {
+    it('leaves out words too long to be looked up', () => {
       expect(words('病')).toEqual([]);
     });
   });

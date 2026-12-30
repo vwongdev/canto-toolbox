@@ -26,6 +26,8 @@ const mockMandarin: CompactDictionary = {
     ['喺', '喺', 'xi3', ['to be at, in or on (Cantonese)', 'Mandarin equivalent: 在[zai4]']],
     ['在', '在', 'zai4', ['to exist', 'to be at']],
     ['他', '他', 'ta1', ['he or him']],
+    ['人民', '人民', 'ren2 min2', ['the people']],
+    ['中華人民共和國', '中华人民共和国', 'Zhong1 hua2 Ren2 min2 Gong4 he2 guo2', ["People's Republic of China"]],
   ],
   index: {
     '好': [0, 1],
@@ -41,6 +43,9 @@ const mockMandarin: CompactDictionary = {
     '喺': 9,
     '在': 10,
     '他': 11,
+    '人民': 12,
+    '中華人民共和國': 13,
+    '中华人民共和国': 13,
   },
 };
 
@@ -344,6 +349,12 @@ describe('lookupWordAt', () => {
     const definition = lookupWordAt('囧好字', 2);
     expect(definition.word).toBe('好字');
     expect(definition.span).toEqual({ start: 1, end: 3 });
+  });
+
+  it('finds a word of more than four characters from the middle of it', () => {
+    const definition = lookupWordAt('在中華人民共和國', 4);
+    expect(definition.word).toBe('中華人民共和國');
+    expect(definition.span).toEqual({ start: 1, end: 8 });
   });
 
   it('throws when no word covers the offset', () => {

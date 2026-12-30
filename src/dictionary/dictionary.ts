@@ -19,7 +19,8 @@ import { buildLookalikeIndex, type LookalikeMatch } from './lookalikes.js';
 import { createSearcher, type Searcher } from './search.js';
 
 const CANTONESE_MARKER = '(cantonese)';
-const MAX_WORD_LENGTH = 4;
+/** The longest entry written in Chinese characters alone: 中央人民政府駐香港特別行政區聯絡辦公室. */
+const MAX_WORD_LENGTH = 19;
 
 const EMPTY_DICT: CompactDictionary = { rows: [], index: {} };
 

@@ -124,8 +124,8 @@ function byRelevance(a: Candidate, b: Candidate): number {
  * Searches both dictionaries by headword, English sense, pinyin or Jyutping.
  * A query holding a Chinese character matches headwords; anything else is
  * tried as English and as romanisation at once, since "he" and "man" are both.
- * Words longer than `maxLength` are left out: the reader can never hover one,
- * so it could never be looked up or tracked as itself.
+ * Words longer than `maxLength` are left out: a lookup never matches one, so it
+ * could never be opened or tracked as itself.
  */
 export function createSearcher(
   mandarin: CompactDictionary,
