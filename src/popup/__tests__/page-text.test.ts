@@ -15,6 +15,14 @@ describe('findChineseRunAt', () => {
     expect(findChineseRunAt('好 字典', 3)).toEqual({ run: '字典', runOffset: 1 });
   });
 
+  it('counts whole characters past one outside the BMP', () => {
+    expect(findChineseRunAt('我搭𨋢上去', 4)).toEqual({ run: '我搭𨋢上去', runOffset: 3 });
+  });
+
+  it('reads characters outside the basic block', () => {
+    expect(findChineseRunAt('㩒掣', 0)).toEqual({ run: '㩒掣', runOffset: 0 });
+  });
+
   it('returns null when the cursor is not on Chinese text', () => {
     expect(findChineseRunAt('hello 中文', 2)).toBeNull();
   });

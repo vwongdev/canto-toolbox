@@ -3,6 +3,7 @@ import { request } from '../shared/message-manager.js';
 import type { Settings } from '../shared/settings.js';
 import type { PageWord } from '../shared/types.js';
 import { changesKnown } from './known-words.js';
+import { CHINESE_REGEX } from './page-text.js';
 import coverageStyles from './page-coverage.scss?inline';
 
 /**
@@ -34,8 +35,7 @@ declare global {
 
 export const HIGHLIGHT_NAME = 'canto-unknown';
 
-const CHINESE_RUN = /[一-鿿]+/g;
-const HAS_CHINESE = /[一-鿿]/;
+const HAS_CHINESE = /\p{Script=Han}/u;
 
 /**
  * Characters sent per round trip. The offscreen document has one thread and a
@@ -530,7 +530,7 @@ interface PendingNode {
 }
 
 function chineseRuns(data: string): ChineseRun[] {
-  return [...data.matchAll(CHINESE_RUN)].map(match => ({ text: match[0], offset: match.index }));
+  return [...data.matchAll(CHINESE_REGEX)].map(match => ({ text: match[0], offset: match.index }));
 }
 
 /** Whole nodes per slice, so a node's words always arrive together. */

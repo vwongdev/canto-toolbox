@@ -1,13 +1,17 @@
 import { MAX_CONTEXT_CHARS } from '../shared/context-sentence.js';
 
-export const CHINESE_REGEX = /[\u4e00-\u9fff]+/g;
+/**
+ * By script, since Cantonese is written with characters outside the basic
+ * block: 㩒 and 㗎 are in Extension A, 𨋢 beyond the BMP.
+ */
+export const CHINESE_REGEX = /\p{Script=Han}+/gu;
 
 const SENTENCE_BOUNDARY = /[\u3002\uff01\uff1f\uff1b\uff1a\u3001\n.!?;]/;
 
 export interface CursorResult {
   /** The contiguous run of Chinese characters under the cursor. */
   run: string;
-  /** Index of the hovered character within `run`. */
+  /** Index of the hovered character within `run`, in whole characters. */
   runOffset: number;
   textNode: Text;
   offset: number;
@@ -43,15 +47,14 @@ export function findChineseRunAt(
   text: string,
   offset: number,
 ): { run: string; runOffset: number } | null {
-  CHINESE_REGEX.lastIndex = 0;
-  let match;
-
-  while ((match = CHINESE_REGEX.exec(text)) !== null) {
+  for (const match of text.matchAll(CHINESE_REGEX)) {
     const start = match.index;
     const end = start + match[0].length;
 
     if (offset >= start && offset < end) {
-      return { run: match[0], runOffset: offset - start };
+      // The caret counts UTF-16 units and the dictionary whole characters,
+      // which differ after a character outside the BMP.
+      return { run: match[0], runOffset: [...text.slice(start, offset)].length };
     }
 
     if (start > offset) break;

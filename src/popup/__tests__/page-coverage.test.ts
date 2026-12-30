@@ -126,6 +126,15 @@ describe('PageCoverageManager', () => {
     expect(document.body.innerHTML.startsWith(before)).toBe(true);
   });
 
+  it('reads text written only in characters outside the basic block', async () => {
+    document.body.innerHTML = '<p>𨋢㗎</p>';
+
+    start();
+    await vi.runAllTimersAsync();
+
+    expect(client.segment).toHaveBeenCalledWith(['𨋢㗎']);
+  });
+
   it('leaves editable fields, scripts and read-off pictures alone', async () => {
     document.body.innerHTML = [
       '<p>我</p>',
