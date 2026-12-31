@@ -27,7 +27,8 @@
   own UI) schedules a pass `RESCAN_DELAY_MS` after the first change — not
   pushed back by later ones, or a ticking clock would starve it. That pass
   walks only what the mutations added and the text they edited, and drops
-  the nodes it held that left the page: a live feed or chat changes every
+  the nodes it held that left the page or no longer hold the text they were
+  read with: a live feed or chat changes every
   second, and walking the whole page each time checked every node's
   visibility. The first pass, a navigation, a re-ask and the pass after one
   that failed walk the whole page. A URL change
