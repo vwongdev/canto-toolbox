@@ -157,16 +157,27 @@ export async function loadSettings(
 }
 
 /**
+ * Each save waits for the one before it: two overlapping read-modify-writes
+ * would both read the same settings and one change would be lost.
+ */
+let pending: Promise<unknown> = Promise.resolve();
+
+/**
  * Applies a change on top of what is stored, and returns what was written. A
  * failed read fails the save: writing over the defaults would reset the rest.
  */
-export async function saveSettings(
+export function saveSettings(
   changes: Partial<Settings>,
   area: chrome.storage.StorageArea = chrome.storage.sync,
 ): Promise<Settings> {
-  const next = normaliseSettings({ ...(await readSettings(area)), ...changes });
-  await area.set({ [SETTINGS_KEY]: next });
-  return next;
+  const save = pending.then(async () => {
+    const next = normaliseSettings({ ...(await readSettings(area)), ...changes });
+    await area.set({ [SETTINGS_KEY]: next });
+    return next;
+  });
+
+  pending = save.catch(() => {});
+  return save;
 }
 
 /**

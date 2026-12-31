@@ -7,6 +7,7 @@ import {
   saveSettings,
   watchSettings,
 } from '../settings.js';
+import { fakeArea } from '../../__tests__/fake-storage.js';
 
 function makeArea(stored: Record<string, unknown> = {}): chrome.storage.StorageArea {
   return {
@@ -103,6 +104,16 @@ describe('saveSettings', () => {
 
     expect(saved).toEqual({ ...DEFAULT_SETTINGS, maxCards: 30, minCount: 50 });
     expect(area.set).toHaveBeenCalledWith({ [SETTINGS_KEY]: saved });
+  });
+});
+
+describe('saveSettings called again before the first save lands', () => {
+  it('keeps both changes', async () => {
+    const { area } = fakeArea({});
+
+    await Promise.all([saveSettings({ maxCards: 30 }, area), saveSettings({ minCount: 3 }, area)]);
+
+    expect(await loadSettings(area)).toEqual({ ...DEFAULT_SETTINGS, maxCards: 30, minCount: 3 });
   });
 });
 
