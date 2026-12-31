@@ -149,6 +149,8 @@ export class ChineseHoverPopupManager {
    * selection already has its lookup on mouseup.
    */
   private selectingWithoutMouse = false;
+  /** Whether the latest press began inside the popup, and so selects nothing on the page. */
+  private pressedInPopup = false;
   /** The selection last looked up, so a keyboard lookup does not repeat it. */
   private lastSelectedText: string | null = null;
   /** Read afresh by every popup, so a change applies from the next word on. */
@@ -162,12 +164,17 @@ export class ChineseHoverPopupManager {
     this.popupRoot.appendChild(createElement({ tag: 'style', textContent: popupStyles }));
     this.boundMouseMove = (e) => this.handleMouseMove(e);
     this.boundMouseOut = (e) => this.handleMouseOut(e);
-    this.boundMouseUp = () => this.handleSelection();
+    this.boundMouseUp = () => {
+      // The page's selection outlasts a press inside the popup, and looking it
+      // up again would replace a word the reader had followed.
+      if (!this.pressedInPopup) this.handleSelection();
+    };
     this.boundScroll = () => this.followScroll();
     this.boundKeyDown = (e) => this.handleKeyDown(e);
     this.boundKeyUp = (e) => this.handleKeyUp(e);
     this.boundPointerDown = (e) => {
       this.selectingWithoutMouse = e.pointerType === 'touch';
+      this.pressedInPopup = this.isInPopup(e.target);
     };
     this.boundSelectionChange = () => this.handleSelectionChange();
   }

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
+import { popupRoot } from './popup-root.js';
 import type { DefinitionResult } from '../../shared/types.js';
 
 const DEFINITION: DefinitionResult = {
@@ -102,6 +103,22 @@ describe('selection lookup without a mouse', () => {
     document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     await vi.advanceTimersByTimeAsync(0);
     key('keyup', 'Shift');
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+
+    expect(client.lookupWord).toHaveBeenCalledTimes(1);
+  });
+
+  // The page's selection outlasts a press inside the popup, whose mouseup used
+  // to look it up again over the word the reader had followed.
+  it('keeps the popup as it is when pressed with text still selected', async () => {
+    pointerDown('mouse');
+    select(0, 2);
+    document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const study = popupRoot().querySelector('.popup-study')!;
+    study.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true, composed: true }));
+    study.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, composed: true }));
     await vi.advanceTimersByTimeAsync(SETTLE_MS);
 
     expect(client.lookupWord).toHaveBeenCalledTimes(1);
