@@ -80,6 +80,24 @@ describe('removeReviewHistory', () => {
   });
 });
 
+describe('removeReviewHistory from a history of several chunks', () => {
+  const original = chrome.storage.local;
+  afterEach(() => { Object.assign(chrome.storage, { local: original }); });
+
+  it('writes only the last chunk when it holds the review', async () => {
+    const full: ReviewHistory = Array.from({ length: HISTORY_CHUNK_SIZE }, (_, i) => ['字', i, 3, 1, 2]);
+    const fake = useFakeLocal();
+    await restoreReviewHistory([...full, ['一', 1000, 3, 1, 2]]);
+
+    fake.mocks.set.mockClear();
+    await removeReviewHistory(['一', 1000, 3, 1, 2]);
+    expect(fake.mocks.set).toHaveBeenCalledExactlyOnceWith({ 'reviewHistory:1': [] });
+
+    await removeReviewHistory(['字', 7, 3, 1, 2]);
+    expect(await readReviewHistory()).toEqual(full.filter(([, minute]) => minute !== 7));
+  });
+});
+
 describe('appendReviewHistory', () => {
   const original = chrome.storage.local;
   afterEach(() => { Object.assign(chrome.storage, { local: original }); });

@@ -154,13 +154,30 @@ export function appendReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
   return write;
 }
 
-/** Take one review back out, the latest if the history holds several alike. */
+/** The history without the latest review like `entry`, or undefined if it holds none. */
+function withoutEntry(history: ReviewHistory, entry: ReviewHistoryEntry): ReviewHistory | undefined {
+  const index = history.map(held => JSON.stringify(held)).lastIndexOf(JSON.stringify(entry));
+  return index === -1 ? undefined : history.filter((_, at) => at !== index);
+}
+
+/**
+ * Take one review back out, the latest if the history holds several alike. An
+ * undone answer is nearly always in the last chunk, which is then all that is written.
+ */
 export function removeReviewHistory(entry: ReviewHistoryEntry): Promise<void> {
   const write = pending.then(async () => {
-    const history = await readReviewHistory();
-    const index = history.map(held => JSON.stringify(held)).lastIndexOf(JSON.stringify(entry));
-    if (index === -1) return;
-    await writeReviewHistory(history.filter((_, at) => at !== index));
+    const count = chunkCountIn(await chrome.storage.local.get([REVIEW_HISTORY_CHUNKS_KEY]));
+    if (count > 0) {
+      const key = chunkKey(count - 1);
+      const last = withoutEntry(asHistory((await chrome.storage.local.get([key]))[key]), entry);
+      if (last) {
+        await chrome.storage.local.set({ [key]: last });
+        return;
+      }
+    }
+
+    const history = withoutEntry(await readReviewHistory(), entry);
+    if (history) await writeReviewHistory(history);
   });
 
   pending = write.catch(() => {});
