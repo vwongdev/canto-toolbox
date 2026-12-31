@@ -143,8 +143,9 @@
   writes only the last chunk: as one array, each rewrote the whole history
   and `storage.onChanged` handed both copies to every tab listening. The
   one-array `reviewHistory` key of older versions is read first and moved
-  into chunks by the next write. Restores, clears and undone reviews rewrite every chunk.
-  One
+  into chunks by the next write. Restores and clears rewrite every chunk. An
+  undone review rewrites the last alone, or every chunk if it is in an earlier
+  one. One
   `[word, minutesSinceEpoch, grade 1–4, elapsedDays, state]` tuple per
   review, appended by `update_flashcard`, `elapsedDays` −1 on a card's first
   review and `state` the card's FSRS state before it (entries from before
