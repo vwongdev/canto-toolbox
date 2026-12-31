@@ -34,6 +34,10 @@ describe('findVoice', () => {
     expect(findVoice([voice('zh-HK-hant')], 'jyutping')?.lang).toBe('zh-HK-hant');
   });
 
+  it('never reads Pinyin with a Cantonese voice', () => {
+    expect(findVoice([voice('zh-HK'), voice('zh-MO'), voice('zh-Hant-HK')], 'pinyin')).toBeNull();
+  });
+
   it('returns null when no voice fits', () => {
     expect(findVoice([voice('en-US'), voice('ja-JP')], 'pinyin')).toBeNull();
   });

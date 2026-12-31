@@ -21,6 +21,9 @@ const ACCEPTABLE_LANGS: Readonly<Record<Reading, readonly string[]>> = {
   jyutping: ['zh-hk', 'yue', 'yue-hant', 'zh-yue'],
 };
 
+/** Hong Kong and Macau voices, which the bare `zh` would otherwise take in as Mandarin. */
+const CANTONESE_TAG = /^(?:yue|zh-yue)\b|-(?:hk|mo)\b/;
+
 /** Both halves of the API are needed; either can be missing. */
 function synthesis(): SpeechSynthesis | null {
   if (typeof globalThis.speechSynthesis === 'undefined') return null;
@@ -42,7 +45,10 @@ export function findVoice(voices: SpeechSynthesisVoice[], reading: Reading): Spe
 
   // A regional variant of an acceptable tag (zh-HK-... ) still carries it.
   for (const wanted of acceptable) {
-    const match = voices.find(voice => normalise(voice.lang).startsWith(`${wanted}-`));
+    const match = voices.find(voice => {
+      const lang = normalise(voice.lang);
+      return lang.startsWith(`${wanted}-`) && (reading === 'jyutping' || !CANTONESE_TAG.test(lang));
+    });
     if (match) return match;
   }
 
