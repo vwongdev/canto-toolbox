@@ -45,6 +45,9 @@
   looked up again, so a Shift-click followed by releasing Shift costs one
   lookup. Releasing Shift with nothing selected does nothing, which leaves
   Shift-hold alone.
+- **Presses inside the popup** leave the page's selection standing, so a
+  `mouseup` whose press began in the popup is not a selection. Looking the
+  selection up again replaced a word followed from it.
 - **One lookup per word**: a segmented lookup's reply carries the matched
   word's `span` in its run. While the cursor stays on a character inside it,
   the popup is moved to the cursor without another lookup, which would make
