@@ -243,6 +243,20 @@ describe('PageCoverageManager', () => {
     expect(markedText()).toEqual(['習']);
   });
 
+  it('drops the marks of text edited to hold no Chinese', async () => {
+    document.body.innerHTML = '<p id="a">学习</p>';
+    start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(manager.summary().words).toBe(2);
+
+    (document.getElementById('a')!.firstChild as Text).data = 'study';
+    await mutationsDelivered();
+    await vi.advanceTimersByTimeAsync(RESCAN_DELAY_MS);
+
+    expect(markedText()).toEqual([]);
+    expect(manager.summary().words).toBe(0);
+  });
+
   it('does not read the page again when the popup opens over it', async () => {
     document.body.innerHTML = '<p>我</p>';
     start();

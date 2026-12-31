@@ -367,9 +367,10 @@ export class PageCoverageManager {
     }
 
     // A walk of the whole page saw every node it still holds; one of the
-    // changes alone leaves the rest to be checked for having been removed.
-    for (const node of [...this.nodes.keys()]) {
-      if (all ? !found.has(node) : !node.isConnected) this.forget(node);
+    // changes alone leaves the rest to be checked for having been removed, or
+    // edited to hold no Chinese, which the walk passes over.
+    for (const [node, entry] of [...this.nodes]) {
+      if (all ? !found.has(node) : !node.isConnected || node.data !== entry.data) this.forget(node);
     }
 
     let budget = MAX_PAGE_CHARS;
