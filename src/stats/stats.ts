@@ -112,6 +112,7 @@ export class StatsManager {
     updateFilterCounts(elements, statistics, this.view);
     this.setupListControls(elements);
     this.render(elements, statistics);
+    if (this.searchHits.length > 0) this.renderSearch(elements);
   }
 
   private render(elements: StatsElements, statistics: Statistics): void {

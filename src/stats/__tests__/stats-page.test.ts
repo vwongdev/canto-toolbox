@@ -722,6 +722,19 @@ describe('StatsManager search', () => {
     expect(results().querySelector('[data-word="見"] [data-action="study"]')!.textContent).toBe('Study this');
   });
 
+  it('redraws the results when the record is loaded again', async () => {
+    await type('見');
+    vi.mocked(client.getStatistics).mockResolvedValue({});
+
+    const clear = page.getElementById('clear-btn')!;
+    clear.dispatchEvent(new Event('click', { bubbles: true }));
+    clear.dispatchEvent(new Event('click', { bubbles: true }));
+    await settle();
+
+    expect(results().textContent).not.toContain('Your words');
+    expect(results().querySelector('[data-word="常見"] [data-action="study"]')!.textContent).toBe('Study this');
+  });
+
   it('repaints a met word retired from its search row', async () => {
     await type('見');
     const item = results().querySelector('[data-word="常見"]')!;
