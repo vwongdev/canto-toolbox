@@ -86,7 +86,8 @@
   again has it folded in at the next service-worker start.
 - **Settings**: one `chrome.storage.sync` item, `SETTINGS_KEY` (`settings`),
   written whole by `saveSettings`. It is a few dozen bytes, well inside sync's
-  quotas in the headroom the statistics share's budget leaves, and preferences
+  quotas in the headroom the statistics share's budget leaves. Saves run one at
+  a time, so two controls changed together both keep their change. Preferences
   are what a reader expects to follow them between machines. The statistics
   store only touches word keys, so clearing statistics keeps the settings.
 - **Fitted schedule**: one `chrome.storage.sync` item, `scheduleParameters`
