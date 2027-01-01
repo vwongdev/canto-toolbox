@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { createSearcher } from '../search.js';
-import type { CompactDictionary } from '../../shared/types.js';
+import { withLongestFrom } from '../../../build-tools/processors/utils.js';
 
-const mandarin: CompactDictionary = {
+const mandarin = withLongestFrom({
   rows: [
     ['吃', '吃', 'chi1', ['to eat; to consume', 'to eat at (a cafeteria etc)', 'to eradicate; to destroy', 'to absorb', 'to suffer (shock, injury, defeat etc)']],
     ['用', '用', 'yong4', ['to use; to make use of; to employ', '(coverb) with; using', 'to need; to have to (usu. used in the negative or in questions)', 'usefulness; utility', '(bound form) expense; outlay', '(courteous) to eat; to drink', '(literary) hence; therefore']],
@@ -24,9 +24,9 @@ const mandarin: CompactDictionary = {
     '2019冠狀病毒病': 6,
     '2019冠状病毒病': 6,
   },
-};
+});
 
-const cantonese: CompactDictionary = {
+const cantonese = withLongestFrom({
   rows: [
     ['吃', '吃', 'hek3', ['to eat', 'to consume', 'to eat at (a cafeteria etc)', 'to eradicate', 'to destroy', 'to absorb', 'to suffer']],
     ['你好', '你好', 'nei5 hou2', []],
@@ -38,7 +38,7 @@ const cantonese: CompactDictionary = {
     '學習': 2,
     '学习': 2,
   },
-};
+});
 
 // Real SUBTLEX-CH ranks; 血洗 is outside the cap.
 const ranks: Record<string, number> = { 吃: 153, 用: 81, 吃饭: 1336, 你好: 2021, 学习: 1218 };

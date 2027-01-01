@@ -13,7 +13,7 @@ it('loads the dictionaries again for the lookup after a failed load', async () =
   let failing = true;
   vi.stubGlobal('fetch', vi.fn(async (path: string) => {
     if (failing) throw new TypeError('Failed to fetch');
-    return { json: async () => (/mandarin|cantonese/.test(path) ? { rows: [], index: {} } : {}) };
+    return { json: async () => (/mandarin|cantonese/.test(path) ? { rows: [], index: {}, longestFrom: {} } : {}) };
   }));
 
   register();

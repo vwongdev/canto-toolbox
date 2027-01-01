@@ -17,6 +17,7 @@ describe('compactDictionary', () => {
     expect(compactDictionary(dict)).toEqual({
       rows: [['漢字', '汉字', 'han4 zi4', ['Chinese character']]],
       index: { 汉字: 0, 漢字: 0 },
+      longestFrom: { 汉: 2, 漢: 2 },
     });
   });
 
@@ -34,10 +35,20 @@ describe('compactDictionary', () => {
         ['好', '好', 'hao4', ['to be fond of']],
       ],
       index: { 好: [0, 1] },
+      longestFrom: { 好: 1 },
     });
   });
 
   it('returns empty rows when the dictionary is empty', () => {
-    expect(compactDictionary({})).toEqual({ rows: [], index: {} });
+    expect(compactDictionary({})).toEqual({ rows: [], index: {}, longestFrom: {} });
+  });
+
+  it('gives the longest word a lookup can reach from each character', () => {
+    const dict: Dictionary = {};
+    for (const word of ['一', '一石二鳥', '一把鑰匙開一把鎖，鑰匙不能劈柴，斧子不能開鎖']) {
+      addDictionaryEntry(dict, entry(word, word, '', []));
+    }
+
+    expect(compactDictionary(dict).longestFrom).toEqual({ 一: 4 });
   });
 });

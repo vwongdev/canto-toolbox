@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { initDictionaries, segmentRun } from '../dictionary.js';
-import type { CompactDictionary } from '../../shared/types.js';
+import { withLongestFrom } from '../../../build-tools/processors/utils.js';
 
 // CC-CEDICT and CC-Canto lines, trimmed to the senses the tests need.
-const mockMandarin: CompactDictionary = {
+const mockMandarin = withLongestFrom({
   rows: [
     ['我', '我', 'wo3', ['I', 'me', 'my']],
     ['學習', '学习', 'xue2 xi2', ['to learn', 'to study']],
@@ -27,12 +27,12 @@ const mockMandarin: CompactDictionary = {
     '文': 6,
     '孔子': 7,
   },
-};
+});
 
-const mockCantonese: CompactDictionary = {
+const mockCantonese = withLongestFrom({
   rows: [['我', '我', 'ngo5', ['I', 'me', 'myself']]],
   index: { '我': 0 },
-};
+});
 
 // Real SUBTLEX-CH ranks. 孔子 ranks 35,885th, past the 20,000 the build keeps.
 const mockFrequency = {

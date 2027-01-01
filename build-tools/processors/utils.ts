@@ -1,5 +1,6 @@
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { MAX_WORD_LENGTH } from '../../src/dictionary/dictionary.js';
 import type {
   CompactDictionary,
   CompactDictionaryEntry,
@@ -66,6 +67,18 @@ function addIndex(
   if (!existing.includes(row)) existing.push(row);
 }
 
+/** Words past `MAX_WORD_LENGTH` are left out, since no lookup reaches them. */
+export function withLongestFrom(dict: Omit<CompactDictionary, 'longestFrom'>): CompactDictionary {
+  const longestFrom: CompactDictionary['longestFrom'] = {};
+  for (const word of Object.keys(dict.index)) {
+    const characters = [...word];
+    const first = characters[0];
+    if (first === undefined || characters.length > MAX_WORD_LENGTH) continue;
+    longestFrom[first] = Math.max(longestFrom[first] ?? 0, characters.length);
+  }
+  return { ...dict, longestFrom };
+}
+
 /**
  * Collapse a dual-keyed dictionary so each unique entry is stored once.
  * Both script forms still resolve: they share a row index rather than a
@@ -91,5 +104,5 @@ export function compactDictionary(dict: Dictionary): CompactDictionary {
     }
   }
 
-  return { rows, index };
+  return withLongestFrom({ rows, index });
 }

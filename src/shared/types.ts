@@ -54,7 +54,9 @@ export type Dictionary = Record<string, DictionaryEntry[]>;
  * On-disk form of {@link Dictionary}. Each unique entry is stored once in
  * `rows`; `index` maps both the simplified and traditional forms to the row
  * (or rows) they share. A single hit is a number rather than a one-element
- * array, which is the common case.
+ * array, which is the common case. `longestFrom` gives, for each character, the
+ * length in characters of the longest word a lookup can reach that starts with
+ * it, so a scan need not try longer candidates.
  */
 export type CompactDictionaryEntry = [
   traditional: string,
@@ -66,6 +68,7 @@ export type CompactDictionaryEntry = [
 export interface CompactDictionary {
   rows: CompactDictionaryEntry[];
   index: Record<string, number | number[]>;
+  longestFrom: Record<string, number>;
 }
 
 /** Word → its rank in the SUBTLEX-CH corpus, 1 being the commonest. */

@@ -20,9 +20,9 @@ import { createSearcher, type Searcher } from './search.js';
 
 const CANTONESE_MARKER = '(cantonese)';
 /** The longest entry written in Chinese characters alone: 中央人民政府駐香港特別行政區聯絡辦公室. */
-const MAX_WORD_LENGTH = 19;
+export const MAX_WORD_LENGTH = 19;
 
-const EMPTY_DICT: CompactDictionary = { rows: [], index: {} };
+const EMPTY_DICT: CompactDictionary = { rows: [], index: {}, longestFrom: {} };
 
 let mandarinDict: CompactDictionary = EMPTY_DICT;
 let cantoneseDict: CompactDictionary = EMPTY_DICT;
@@ -430,6 +430,11 @@ export function hasValidDefinition(definition: DefinitionResult): boolean {
   return isDefinitionValid(definition.mandarin.entries) || isDefinitionValid(definition.cantonese.entries);
 }
 
+/** The length of the longest entry in either dictionary that starts with `character`. */
+function longestFrom(character: string): number {
+  return Math.max(mandarinDict.longestFrom[character] ?? 0, cantoneseDict.longestFrom[character] ?? 0);
+}
+
 /**
  * The longest dictionary word that *covers* the hovered character, rather than
  * one that merely starts there — hovering the middle of 中國人 should find
@@ -443,11 +448,16 @@ export function findWordCoveringOffset(
   const characters = [...run];
   if (offset < 0 || offset >= characters.length) return null;
 
-  for (let length = Math.min(MAX_WORD_LENGTH, characters.length); length >= 1; length--) {
+  const first = Math.max(0, offset - MAX_WORD_LENGTH + 1);
+  const longest = characters.slice(first, offset + 1).map(longestFrom);
+
+  for (let length = Math.min(Math.max(...longest), characters.length); length >= 1; length--) {
     const earliest = Math.max(0, offset - length + 1);
     const latest = Math.min(offset, characters.length - length);
 
     for (let start = latest; start >= earliest; start--) {
+      if (longest[start - first]! < length) continue;
+
       const candidate = characters.slice(start, start + length).join('');
       const definition = lookupEntries(candidate);
       if (hasValidDefinition(definition)) {
@@ -510,7 +520,7 @@ export function segmentRun(run: string): SegmentedWord[] {
   let offset = 0;
 
   while (position < characters.length) {
-    let length = Math.min(MAX_WORD_LENGTH, characters.length - position);
+    let length = Math.min(longestFrom(characters[position]!), characters.length - position);
 
     for (; length >= 1; length--) {
       const candidate = characters.slice(position, position + length).join('');

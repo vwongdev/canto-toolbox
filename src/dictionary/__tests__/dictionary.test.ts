@@ -10,9 +10,10 @@ import {
   findConfusables,
   searchDictionary,
 } from '../dictionary.js';
-import type { CompactDictionary, DictionaryEntry, DefinitionResult } from '../../shared/types.js';
+import { withLongestFrom } from '../../../build-tools/processors/utils.js';
+import type { DictionaryEntry, DefinitionResult } from '../../shared/types.js';
 
-const mockMandarin: CompactDictionary = {
+const mockMandarin = withLongestFrom({
   rows: [
     ['好', '好', 'hao3', ['good', 'well']],
     ['好', '好', 'hao4', ['to be fond of']],
@@ -47,9 +48,9 @@ const mockMandarin: CompactDictionary = {
     '中華人民共和國': 13,
     '中华人民共和国': 13,
   },
-};
+});
 
-const mockCantonese: CompactDictionary = {
+const mockCantonese = withLongestFrom({
   rows: [
     ['好', '好', 'hou2', ['good', 'well']],
     ['字', '字', 'zi6', ['character', 'letter']],
@@ -60,7 +61,7 @@ const mockCantonese: CompactDictionary = {
     '字': 1,
     '佢': 2,
   },
-};
+});
 
 const mockEtymology = {
   '好': { character: '好', decomposition: '⿰女子', radical: '女', etymologyType: 'ideographic', hint: 'woman with child' },
