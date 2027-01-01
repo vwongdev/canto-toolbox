@@ -40,7 +40,10 @@
   `SecurityError` falls back to `chrome.tabs.captureVisibleTab`, which sees
   composited pixels and is blind to nothing but DRM; the crop back to the
   video's rect derives its scale from the screenshot rather than trusting
-  `devicePixelRatio`, which lies on a zoomed page.
+  `devicePixelRatio`, which lies on a zoomed page. The frame is encoded as JPEG
+  at 0.92, since encoding blocks the page being read: over 20 synthetic 1080p
+  frames of text it misread 1 character in 1,420 more than PNG, in 12 ms
+  against 31 ms and a sixth of the bytes. WebP took over 200 ms.
 - Note that **captions a site renders as DOM text need none of this** — the
   popup already reads them. YouTube's own captions are `<span>` text nodes, so
   OCR is only for subtitles burned into the picture.
@@ -67,7 +70,10 @@
   `onnxruntime-web`. Models and the runtime are fetched from
   `chrome.runtime.getURL('ocr/…')`, so no network access is involved. It must
   *overwrite* `ort.env.wasm.wasmPaths` rather than fill it in, since the
-  library points it at a CDN from its own module body.
+  library points it at a CDN from its own module body. The image is decoded
+  once, into a canvas that gives its size and goes to `recognize` with
+  `noCache`: the library's cache keys a canvas on a few thousand sampled bytes,
+  so two frames differing only in their subtitle could share a result.
 - **Placement**: `overlay.ts` puts the *i*th character in the *i*th slot of its
   box rather than reproducing the image's typography — that is what the caret
   needs. For Chinese it is exact, since every glyph is full width. Overlays
