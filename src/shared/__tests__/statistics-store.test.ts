@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  CLEARED_AT_KEY,
   LEGACY_STATISTICS_KEY,
   SYNC_BUDGET_BYTES,
   StatisticsStore,
   syncSelection,
 } from '../statistics-store.js';
+import { CLEARED_AT_KEY } from '../stored-word.js';
 import { SYNC_QUOTAS, asItems, asLegacyItems, fakeArea } from '../../__tests__/fake-storage.js';
 import { applyWordStatus } from '../statistics-utils.js';
 import type { Statistics, WordStatistics } from '../types.js';

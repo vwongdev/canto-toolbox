@@ -21,6 +21,14 @@ export const WORD_KEY_PREFIX = 'w:';
 /** The prefix words were held under in plain JSON, read until rewritten. */
 export const LEGACY_WORD_KEY_PREFIX = 'word:';
 
+/**
+ * Epoch ms of the last time the reader cleared their statistics, kept in both
+ * areas. Removing the words is not enough: another device still holds them
+ * locally and would write them straight back to sync. With the time on
+ * record, every device drops what it holds from before it.
+ */
+export const CLEARED_AT_KEY = 'statisticsClearedAt';
+
 const RATINGS: readonly FlashcardRating[] = ['again', 'hard', 'good', 'easy'];
 
 const CARD_FIELDS = new Set(['reviews', 'correct', 'consecutiveCorrect', 'lastRating', 'lastReviewed', 'srs']);

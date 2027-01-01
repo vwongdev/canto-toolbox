@@ -1,5 +1,5 @@
 import { lastReviewedAt, mergeStatistics, reconcileStatistics } from './statistics-utils.js';
-import { LEGACY_WORD_KEY_PREFIX, WORD_KEY_PREFIX, encodeWord, isWordKey, storedWord, wordItems } from './stored-word.js';
+import { CLEARED_AT_KEY, LEGACY_WORD_KEY_PREFIX, WORD_KEY_PREFIX, encodeWord, isWordKey, storedWord, wordItems } from './stored-word.js';
 import type { Statistics, WordStatistics } from './types.js';
 
 /**
@@ -18,14 +18,6 @@ import type { Statistics, WordStatistics } from './types.js';
 
 /** The single item the whole record was held in before it was split per word. */
 export const LEGACY_STATISTICS_KEY = 'wordStatistics';
-
-/**
- * Epoch ms of the last time the reader cleared their statistics, kept in both
- * areas. Removing the words is not enough: another device still holds them
- * locally and would write them straight back to sync. With the time on
- * record, every device drops what it holds from before it.
- */
-export const CLEARED_AT_KEY = 'statisticsClearedAt';
 
 /**
  * How many words the record holds before the least valuable are evicted. Both
