@@ -76,6 +76,16 @@
   border-radius: t.$radius-md;
   border: 1px solid t.$color-border-muted;
   overflow: hidden;
+
+  // The box tells a compound's characters apart; one alone needs none.
+  &:only-child {
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    // Without padding, clipping would cut the chips' focus ring.
+    overflow: visible;
+  }
 }
 
 // Sized and centred in a fixed box so glyphs line up across chips regardless
