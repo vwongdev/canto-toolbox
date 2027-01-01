@@ -63,19 +63,28 @@ function engine(): Promise<PaddleOcrService> {
   return service;
 }
 
+async function decode(image: Blob): Promise<OffscreenCanvas> {
+  const bitmap = await createImageBitmap(image);
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+  // The engine reads the pixels back, which is slow from a canvas on the GPU.
+  canvas.getContext('2d', { willReadFrequently: true })!.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  return canvas;
+}
+
 export async function recognise(src: string): Promise<OcrResult> {
   const response = await fetch(src);
   if (!response.ok) {
     throw new Error(`Could not read the image (${response.status})`);
   }
 
-  const bytes = await response.arrayBuffer();
-  const bitmap = await createImageBitmap(new Blob([bytes]));
-  const { width, height } = bitmap;
-  bitmap.close();
+  const canvas = await decode(await response.blob());
+  const { width, height } = canvas;
 
   const ocr = await engine();
-  const recognised = await ocr.recognize(bytes, { flatten: true });
+  // The library's cache keys a canvas on a few thousand sampled bytes, which
+  // two frames differing only in their subtitle can share.
+  const recognised = await ocr.recognize(canvas, { flatten: true, noCache: true });
 
   const items: OcrItem[] = recognised.results
     .filter((result) => result.confidence >= MIN_CONFIDENCE && result.text.trim().length > 0)

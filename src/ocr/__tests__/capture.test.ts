@@ -87,12 +87,12 @@ describe('captureFrame', () => {
   });
 
   it('draws the element when the frame is ours to read', async () => {
-    stubCanvas(() => 'data:image/png;base64,AAAA');
+    stubCanvas(() => 'data:image/jpeg;base64,AAAA');
     const captureTab = vi.fn();
 
     const capture = await captureFrame(videoOf(1920, 1080), captureTab);
 
-    expect(capture).toEqual({ src: 'data:image/png;base64,AAAA', via: 'canvas' });
+    expect(capture).toEqual({ src: 'data:image/jpeg;base64,AAAA', via: 'canvas' });
     expect(captureTab).not.toHaveBeenCalled();
   });
 
@@ -101,7 +101,7 @@ describe('captureFrame', () => {
    * yields the stream's pixels, not the player's.
    */
   it('draws at the frame resolution rather than the size on screen', async () => {
-    const { drawCalls } = stubCanvas(() => 'data:image/png;base64,AAAA');
+    const { drawCalls } = stubCanvas(() => 'data:image/jpeg;base64,AAAA');
 
     await captureFrame(videoOf(1920, 1080), vi.fn());
 
@@ -109,7 +109,7 @@ describe('captureFrame', () => {
   });
 
   it('refuses a video with no frame yet', async () => {
-    stubCanvas(() => 'data:image/png;base64,AAAA');
+    stubCanvas(() => 'data:image/jpeg;base64,AAAA');
 
     await expect(captureFrame(videoOf(0, 0), vi.fn())).rejects.toThrow(/no frame/);
   });
@@ -131,7 +131,7 @@ describe('captureFrame', () => {
               first = false;
               return tainted();
             })
-          : () => 'data:image/png;base64,CROP') as HTMLCanvasElement['toDataURL'];
+          : () => 'data:image/jpeg;base64,CROP') as HTMLCanvasElement['toDataURL'];
       }
       return element;
     }) as typeof document.createElement);
@@ -146,7 +146,7 @@ describe('captureFrame', () => {
 
     expect(captureTab).toHaveBeenCalledTimes(1);
     expect(capture.via).toBe('tab');
-    expect(capture.src).toBe('data:image/png;base64,CROP');
+    expect(capture.src).toBe('data:image/jpeg;base64,CROP');
     // The video sits at 10,20 and is 640x360 in CSS pixels; at 2x that is the
     // region 20,40 640x720... in device pixels, which is what must be cut out.
     expect(draws.at(-1)?.slice(1, 5)).toEqual([20, 40, 1280, 720]);
