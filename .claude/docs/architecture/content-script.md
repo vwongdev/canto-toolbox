@@ -96,6 +96,10 @@
   lookalikes with the part that differs ("日 sun not 氵 water"), and each
   follows like a component. Under the senses, the words the reader mixed this
   one up with in review are listed and follow the same way.
+- **Words and characters with this one**: a second dropdown under the
+  breakdown, **Used in**, closed like it, lists the `containingWords` and
+  `containingCharacters` of the lookup, drawn in the script the headword leads with. Each follows like a component.
+  The stats and flashcard surfaces do not show them.
 - **Following a character**: the headword itself splits the same way. Each
   character of a compound the dictionaries hold an entry for
   (`charactersWithEntries`, added by the lookup) is a button in the popup's

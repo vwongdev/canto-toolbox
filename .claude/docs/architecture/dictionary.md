@@ -51,6 +51,18 @@
   never its lookalike, and a script-specific character keeps only lookalikes
   in its own script. Characters the decomposition cannot tell apart (己 已 巳,
   whose parts are unknown) have none.
+- **Containing words and characters** (`containing.ts`): the reverse of the
+  breakdown. `addContaining` adds `containingWords` (學 → 學校) and, for a single
+  character, `containingCharacters` (青 → 請), commonest first. Only a
+  `dict_lookup` sent `withContaining` pays for it, which the worker sets for
+  the popup's lookups (`withStatus`), the one surface that shows them. Both
+  dictionaries' rows are scanned per lookup (under 10 ms), since an index would
+  slow the first hover. Unranked words follow the ranked ones, as most
+  Cantonese words (喺度) have no rank; unranked characters are dropped. Each
+  result names its `written` form, the one holding the word looked up, so the
+  popup can keep to the page's script. Where both forms hold it, as with 青,
+  nothing says which script the page uses and `written` is the traditional.
+  Components match as written: 人 does not find the 亻 characters.
 - **Confusables**: `findConfusables` pairs a list of words through their
   characters' lookalikes, for the mix-ups a flashcard answer lists
   (`dict_confusables`).
