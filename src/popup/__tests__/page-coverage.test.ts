@@ -9,6 +9,7 @@ import {
   summariseCoverage,
   type SegmentClient,
 } from '../page-coverage.js';
+import { CLEARED_AT_KEY, encodeWord } from '../../shared/stored-word.js';
 import type { PageWord } from '../../shared/types.js';
 
 /** Matches the wait the manager gives a changing page. */
@@ -31,7 +32,7 @@ type StorageListener = (changes: Record<string, chrome.storage.StorageChange>, a
 function createClient(known: Set<string>): SegmentClient & { segment: ReturnType<typeof vi.fn> } {
   return {
     segment: vi.fn(async (runs: string[]): Promise<PageWord[][]> =>
-      runs.map(run => [...run].map((char, i) => ({ start: i, end: i + 1, known: known.has(char) })))),
+      runs.map(run => [...run].map((char, i) => ({ start: i, end: i + 1, knownAs: known.has(char) ? [char] : [] })))),
   };
 }
 
@@ -273,24 +274,74 @@ describe('PageCoverageManager', () => {
     expect(client.segment).not.toHaveBeenCalled();
   });
 
-  it('asks again when a word becomes known', async () => {
-    document.body.innerHTML = '<p>我學</p>';
-    const known = new Set<string>();
-    start(known);
-    await vi.runAllTimersAsync();
-    expect(markedText().sort()).toEqual(['學', '我'].sort());
+  const sighted = { count: 1, firstSeen: 1, lastSeen: 1 };
+  const retired = { ...sighted, suppressed: true };
 
-    known.add('我');
-    storageListener()({
-      'word:我': {
-        oldValue: { count: 1, firstSeen: 1, lastSeen: 1 },
-        newValue: { count: 1, firstSeen: 1, lastSeen: 1, suppressed: true },
-      },
-    }, 'local');
-    await vi.advanceTimersByTimeAsync(RESCAN_DELAY_MS);
+  it('unmarks a word that becomes known without asking again', async () => {
+    document.body.innerHTML = `<p>${PARAGRAPH}</p>`;
+    start();
+    await vi.runAllTimersAsync();
+    client.segment.mockClear();
+
+    storageListener()({ 'w:我': { oldValue: encodeWord(sighted), newValue: encodeWord(retired) } }, 'local');
+
+    expect(markedText()).not.toContain('我');
+    expect(markedText()).toContain('们');
+    expect(document.querySelector('.canto-coverage-chip')?.textContent).toContain('15% known · 7 new words');
+    await vi.runAllTimersAsync();
+    expect(client.segment).not.toHaveBeenCalled();
+  });
+
+  it('marks a word put back only once no form of it is known', async () => {
+    document.body.innerHTML = '<p>学</p>';
+    start();
+    client.segment.mockResolvedValue([[{ start: 0, end: 1, variants: ['學'], knownAs: ['学', '學'] }]]);
+    await vi.runAllTimersAsync();
+
+    const putBack = { oldValue: encodeWord(retired), newValue: encodeWord(sighted) };
+    storageListener()({ 'w:學': putBack }, 'local');
+    expect(markedText()).toEqual([]);
+
+    storageListener()({ 'w:学': putBack }, 'local');
+    expect(markedText()).toEqual(['学']);
+  });
+
+  it('applies a change made while the page was being read', async () => {
+    document.body.innerHTML = '<p>我學</p>';
+    let answer!: (words: PageWord[][]) => void;
+    start();
+    client.segment.mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+    await vi.runAllTimersAsync();
+
+    storageListener()({ 'w:我': { newValue: encodeWord(retired) } }, 'local');
+    answer([[{ start: 0, end: 1, knownAs: [] }, { start: 1, end: 2, knownAs: [] }]]);
     await vi.runAllTimersAsync();
 
     expect(markedText()).toEqual(['學']);
+  });
+
+  it('keeps a word known when it falls out of the share sync carries', async () => {
+    document.body.innerHTML = '<p>我學</p>';
+    start(new Set(['我']));
+    await vi.runAllTimersAsync();
+
+    storageListener()({ 'w:我': { oldValue: encodeWord(retired) } }, 'sync');
+    await vi.runAllTimersAsync();
+
+    expect(markedText()).toEqual(['學']);
+  });
+
+  it('asks about every word again after the record is cleared', async () => {
+    document.body.innerHTML = '<p>我學</p>';
+    const known = new Set(['我']);
+    start(known);
+    await vi.runAllTimersAsync();
+
+    known.clear();
+    storageListener()({ [CLEARED_AT_KEY]: { newValue: 5 } }, 'sync');
+    await vi.runAllTimersAsync();
+
+    expect(markedText().sort()).toEqual(['學', '我'].sort());
   });
 
   it('asks about every word again after a refresh that failed', async () => {
@@ -301,12 +352,7 @@ describe('PageCoverageManager', () => {
 
     known.add('我');
     client.segment.mockRejectedValueOnce(new Error('No answer'));
-    storageListener()({
-      'word:我': {
-        oldValue: { count: 1, firstSeen: 1, lastSeen: 1 },
-        newValue: { count: 1, firstSeen: 1, lastSeen: 1, suppressed: true },
-      },
-    }, 'local');
+    storageListener()({ [CLEARED_AT_KEY]: { newValue: 5 } }, 'local');
     await vi.runAllTimersAsync();
 
     document.body.insertAdjacentHTML('beforeend', '<p>中</p>');

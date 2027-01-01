@@ -364,8 +364,8 @@ describe('popup background-handler register()', () => {
       success: true,
       type: 'segment_text',
       words: [[
-        { start: 0, end: 1, known: false },
-        { start: 1, end: 3, known: true },
+        { start: 0, end: 1, knownAs: [] },
+        { start: 1, end: 3, variants: ['學習'], knownAs: ['學習'] },
       ]],
     });
   });

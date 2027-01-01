@@ -323,11 +323,17 @@ export interface SearchHit {
   rank?: number;
 }
 
-/** A word on the page, and whether the reader's record says they know it. */
+/**
+ * A word on the page, and the forms of it the reader's record says they know:
+ * none for an unknown word. The page keeps both lists, so it can tell what one
+ * form becoming known or unknown means for the word.
+ */
 export interface PageWord {
   start: number;
   end: number;
-  known: boolean;
+  /** Its other script forms. */
+  variants?: string[];
+  knownAs: string[];
 }
 
 /** The reader's own decisions about a word, as opposed to what was observed. */

@@ -1,8 +1,9 @@
 import { createElement } from '../shared/dom-element.js';
 import { request } from '../shared/message-manager.js';
 import type { Settings } from '../shared/settings.js';
+import { CLEARED_AT_KEY, LEGACY_WORD_KEY_PREFIX } from '../shared/stored-word.js';
 import type { PageWord } from '../shared/types.js';
-import { changesKnown } from './known-words.js';
+import { knownFlips } from './known-words.js';
 import { CHINESE_REGEX } from './page-text.js';
 import coverageStyles from './page-coverage.scss?inline';
 
@@ -59,6 +60,9 @@ export const MIN_WORDS_FOR_FIGURE = 20;
 const RESCAN_DELAY_MS = 1000;
 const IDLE_TIMEOUT_MS = 2000;
 
+/** More words than this changing at once is a restore, and the page is read again. */
+const MAX_FLIPS = 50;
+
 /**
  * Text that is not the page's prose — or not the page's at all. The popup and
  * the OCR overlay are the extension's own; the overlay's text is read out of a
@@ -109,7 +113,7 @@ export const segmentClient: SegmentClient = {
   segment: async (runs) => (await request({ type: 'segment_text', runs })).words,
 };
 
-interface MarkedWord {
+interface MarkedWord extends PageWord {
   text: string;
   known: boolean;
   range?: Range;
@@ -148,6 +152,8 @@ export class PageCoverageManager {
   private generation = 0;
   private running = false;
   private rescanRequested = false;
+  /** Words that flipped since the slice being waited on was sent, which its reply may not know of. */
+  private readonly flippedInFlight = new Map<string, boolean>();
   /** Every node's verdicts are out of date, not only the nodes that changed. */
   private stale = false;
   /**
@@ -162,7 +168,10 @@ export class PageCoverageManager {
    * new lines did.
    */
   private readonly changed = new Set<Node>();
-  private readonly boundStorageChange: (changes: Record<string, chrome.storage.StorageChange>) => void;
+  private readonly boundStorageChange: (
+    changes: Record<string, chrome.storage.StorageChange>,
+    area: string,
+  ) => void;
   private readonly boundNavigation: () => void;
 
   constructor(
@@ -170,9 +179,7 @@ export class PageCoverageManager {
     private readonly client: SegmentClient,
     private readonly schedule: Schedule = whenIdle,
   ) {
-    this.boundStorageChange = (changes) => {
-      if (changesKnown(changes)) this.requestRescan({ reclassify: true });
-    };
+    this.boundStorageChange = (changes, area) => this.followRecord(changes, area);
     this.boundNavigation = () => this.requestRescan();
   }
 
@@ -245,6 +252,50 @@ export class PageCoverageManager {
     return touched.length > 0 && touched.every(node => node instanceof Element && node.matches(OWN_UI));
   }
 
+  private followRecord(changes: Record<string, chrome.storage.StorageChange>, area: string): void {
+    // A word leaving sync has only fallen out of its budget: local still holds it.
+    const held = area === 'sync'
+      ? Object.fromEntries(Object.entries(changes).filter(([, change]) => change.newValue !== undefined))
+      : changes;
+    const flips = knownFlips(held);
+
+    // A word moved out of the legacy layout is written and removed under two
+    // keys, neither of which says alone whether it is still known.
+    const moved = flips.size > 0 && Object.keys(held).some(key => key.startsWith(LEGACY_WORD_KEY_PREFIX));
+    if (CLEARED_AT_KEY in held || moved || flips.size > MAX_FLIPS) {
+      this.requestRescan({ reclassify: true });
+    } else if (flips.size > 0) {
+      this.applyFlips(flips);
+    }
+  }
+
+  private applyFlips(flips: ReadonlyMap<string, boolean>): void {
+    for (const [form, known] of flips) this.flippedInFlight.set(form, known);
+
+    for (const [node, entry] of this.nodes) {
+      // Edited since it was read; the pass already on its way asks afresh.
+      if (node.data !== entry.data) continue;
+      for (const word of entry.words) this.updateWord(node, word, flips);
+    }
+    this.updateChip();
+  }
+
+  private updateWord(node: Text, word: MarkedWord, flips: ReadonlyMap<string, boolean>): void {
+    for (const [form, known] of flips) {
+      if (form !== word.text && !word.variants?.includes(form)) continue;
+      word.knownAs = word.knownAs.filter(other => other !== form);
+      if (known) word.knownAs.push(form);
+    }
+
+    word.known = word.knownAs.length > 0;
+    if (word.known && word.range) {
+      this.highlight?.delete(word.range);
+      delete word.range;
+    } else if (!word.known && !word.range && this.highlight) {
+      word.range = this.markRange(node, word.start, word.end);
+    }
+  }
+
   private requestRescan({ reclassify = false }: { reclassify?: boolean } = {}): void {
     if (!this.enabled) return;
 
@@ -306,6 +357,7 @@ export class PageCoverageManager {
         if (generation !== this.generation) return;
 
         const runs = slice.flatMap(({ runs }) => runs.map(run => run.text));
+        this.flippedInFlight.clear();
         const words = await this.client.segment(runs);
         if (generation !== this.generation) return;
 
@@ -451,11 +503,9 @@ export class PageCoverageManager {
         for (const word of runWords[i] ?? []) {
           const start = run.offset + word.start;
           const end = run.offset + word.end;
-          marked.push({
-            text: item.data.slice(start, end),
-            known: word.known,
-            ...(!word.known && this.highlight && { range: this.markRange(item.node, start, end) }),
-          });
+          const markedWord: MarkedWord = { ...word, start, end, text: item.data.slice(start, end), known: false };
+          this.updateWord(item.node, markedWord, this.flippedInFlight);
+          marked.push(markedWord);
         }
       });
 

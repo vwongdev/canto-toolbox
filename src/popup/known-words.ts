@@ -27,19 +27,21 @@ export function classifyWords(
       .map(({ start, end, variants }) => ({
         start,
         end,
-        known: known.has(run.slice(start, end)) || (variants ?? []).some(form => known.has(form)),
+        ...(variants && { variants }),
+        knownAs: [run.slice(start, end), ...(variants ?? [])].filter(form => known.has(form)),
       })),
   );
 }
 
 /**
- * Whether a storage change moved any word into or out of being known. Nearly
- * every write is a sighting — a count going up — which leaves every verdict
- * as it was, so both the worker's cache and the page's marks ignore those and
- * wait for a review, a retirement or a word being put back.
+ * The words a storage change moved into or out of being known, and which way.
+ * Nearly every write is a sighting — a count going up — which leaves every
+ * verdict as it was, so both the worker's cache and the page's marks ignore
+ * those and wait for a review, a retirement or a word being put back.
  */
-export function changesKnown(changes: Record<string, chrome.storage.StorageChange>): boolean {
+export function knownFlips(changes: Record<string, chrome.storage.StorageChange>): Map<string, boolean> {
   const now = new Date();
+  const flips = new Map<string, boolean>();
 
   for (const [key, change] of Object.entries(changes)) {
     const before = storedWord(key, change.oldValue);
@@ -47,10 +49,10 @@ export function changesKnown(changes: Record<string, chrome.storage.StorageChang
 
     const knownBefore = before ? isKnown(before[1], now) : false;
     const knownAfter = after ? isKnown(after[1], now) : false;
-    if (knownBefore !== knownAfter) return true;
+    if (knownBefore !== knownAfter) flips.set((after ?? before)![0], knownAfter);
   }
 
-  return false;
+  return flips;
 }
 
 /**
@@ -63,7 +65,7 @@ export class KnownWordsCache {
 
   constructor(private readonly read: () => Promise<Statistics>) {
     chrome.storage.onChanged.addListener((changes) => {
-      if (changesKnown(changes)) this.cached = null;
+      if (knownFlips(changes).size > 0) this.cached = null;
     });
   }
 

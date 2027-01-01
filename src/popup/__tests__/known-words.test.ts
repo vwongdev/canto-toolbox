@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { KnownWordsCache, changesKnown, classifyWords, knownWordsIn } from '../known-words.js';
+import { KnownWordsCache, classifyWords, knownFlips, knownWordsIn } from '../known-words.js';
 import type { FlashcardProgress, Statistics, WordStatistics } from '../../shared/types.js';
 
 const NOW = new Date('2026-09-27T12:00:00Z');
@@ -38,34 +38,34 @@ describe('knownWordsIn', () => {
 describe('classifyWords', () => {
   it('knows a word learnt in the other script', () => {
     const words = classifyWords(['学习'], [[{ start: 0, end: 2, variants: ['學習'] }]], new Set(['學習']));
-    expect(words).toEqual([[{ start: 0, end: 2, known: true }]]);
+    expect(words).toEqual([[{ start: 0, end: 2, variants: ['學習'], knownAs: ['學習'] }]]);
   });
 
   it('leaves names out altogether', () => {
     const words = classifyWords(['孔子說'], [[{ start: 0, end: 2, name: true }, { start: 2, end: 3 }]], new Set());
-    expect(words).toEqual([[{ start: 2, end: 3, known: false }]]);
+    expect(words).toEqual([[{ start: 2, end: 3, knownAs: [] }]]);
   });
 });
 
-describe('changesKnown', () => {
+describe('knownFlips', () => {
   it('ignores a sighting that leaves the verdict as it was', () => {
-    expect(changesKnown({
+    expect(knownFlips({
       'word:中文': { oldValue: word({ count: 3 }), newValue: word({ count: 4 }) },
-    })).toBe(false);
+    })).toEqual(new Map());
   });
 
   it('notices a word being retired', () => {
-    expect(changesKnown({
+    expect(knownFlips({
       'word:中文': { oldValue: word(), newValue: word({ suppressed: true }) },
-    })).toBe(true);
+    })).toEqual(new Map([['中文', true]]));
   });
 
   it('notices a known word being removed', () => {
-    expect(changesKnown({ 'word:我': { oldValue: word({ suppressed: true }) } })).toBe(true);
+    expect(knownFlips({ 'word:我': { oldValue: word({ suppressed: true }) } })).toEqual(new Map([['我', false]]));
   });
 
   it('ignores items that are not words', () => {
-    expect(changesKnown({ settings: { oldValue: {}, newValue: { maxCards: 5 } } })).toBe(false);
+    expect(knownFlips({ settings: { oldValue: {}, newValue: { maxCards: 5 } } })).toEqual(new Map());
   });
 });
 
