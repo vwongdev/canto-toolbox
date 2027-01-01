@@ -248,6 +248,10 @@ export interface DefinitionResult {
   charactersWithEntries?: string[];
   /** The Mandarin words a colloquial Cantonese word stands for (冇 → 沒有), added at lookup time. */
   mandarinEquivalents?: ScriptForms[];
+  /** Longer words that hold this one, commonest first, added at lookup time. */
+  containingWords?: ContainingForms[];
+  /** Characters built from this one, commonest first, added at lookup time. */
+  containingCharacters?: ContainingForms[];
   /**
    * Where the matched word sits in the run looked up, in characters, end
    * exclusive. The content script keeps the popup up without another lookup
@@ -257,6 +261,12 @@ export interface DefinitionResult {
 }
 
 export type ScriptForms = Pick<DictionaryEntry, 'traditional' | 'simplified'>;
+
+/** A word or character that contains the one looked up. */
+export interface ContainingForms extends ScriptForms {
+  /** The form that holds the word as it was looked up; the traditional one if both do. */
+  written: string;
+}
 
 /**
  * The run of Chinese text under the cursor and the hovered index within it.
@@ -460,6 +470,8 @@ interface Protocol {
        * Used when describing a tracked word: a missing rank is not a failed study.
        */
       allowMissing?: boolean;
+      /** Add the words and characters that contain this one, which takes a scan of both dictionaries. */
+      withContaining?: boolean;
     },
     { definition: DefinitionResult },
   ];

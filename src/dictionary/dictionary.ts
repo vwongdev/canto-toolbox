@@ -15,6 +15,7 @@ import type {
 import { parseComponents } from '../shared/decomposition.js';
 import { bandForRank } from '../shared/frequency.js';
 import { primaryGloss } from '../shared/gloss.js';
+import { findCharactersContaining, findWordsContaining } from './containing.js';
 import { buildLookalikeIndex, type LookalikeMatch } from './lookalikes.js';
 import { createSearcher, type Searcher } from './search.js';
 
@@ -201,14 +202,18 @@ const MAX_LOOKALIKES = 8;
 
 let lookalikeIndex: ((character: string) => LookalikeMatch[]) | null = null;
 
+function characterFrequency(character: string): WordFrequency | undefined {
+  const { mandarin, cantonese } = lookupEntries(character);
+  return lookupFrequency(character, [...mandarin.entries, ...cantonese.entries]);
+}
+
 /**
  * A character the corpus ranks, through its simplified form when it has one:
  * the corpus is keyed by simplified forms, and a traditional reader's
  * lookalikes should be traditional characters.
  */
 function isCommonCharacter(character: string): boolean {
-  const { mandarin, cantonese } = lookupEntries(character);
-  return lookupFrequency(character, [...mandarin.entries, ...cantonese.entries]) !== undefined;
+  return characterFrequency(character) !== undefined;
 }
 
 /** Built on first use, since most hovers never reach a single character's breakdown. */
@@ -417,6 +422,44 @@ function enrich(result: DefinitionResult): DefinitionResult {
   return result;
 }
 
+/** A row of each in the popup, which the reader scans rather than reads through. */
+const MAX_CONTAINING = 8;
+
+function rankOfForms(traditional: string, simplified: string): number | undefined {
+  return frequencyRanks[simplified] ?? frequencyRanks[traditional];
+}
+
+/**
+ * The reverse of the breakdown: what the word goes on to form. Kept out of
+ * {@link enrich}, since it scans both dictionaries and only the popup shows it.
+ */
+export function addContaining(result: DefinitionResult): DefinitionResult {
+  const words = findWordsContaining(
+    result.word,
+    [mandarinDict, cantoneseDict],
+    rankOfForms,
+    word => [...word].length <= MAX_WORD_LENGTH && hasValidDefinition(lookupEntries(word)),
+    MAX_CONTAINING,
+  );
+  if (words.length > 0) {
+    result.containingWords = words;
+  }
+
+  if ([...result.word].length === 1) {
+    const characters = findCharactersContaining(
+      result.word,
+      etymologyDict,
+      character => ({ rank: characterFrequency(character)?.rank, ...scriptOf(character) }),
+      MAX_CONTAINING,
+    );
+    if (characters.length > 0) {
+      result.containingCharacters = characters;
+    }
+  }
+
+  return result;
+}
+
 export function lookupWordInDictionaries(word: string): DefinitionResult {
   return enrich(lookupEntries(word));
 }
@@ -572,7 +615,7 @@ export function searchDictionary(query: string, seen: readonly string[] = []): S
   searcher ??= createSearcher(
     mandarinDict,
     cantoneseDict,
-    (traditional, simplified) => frequencyRanks[simplified] ?? frequencyRanks[traditional],
+    rankOfForms,
     MAX_WORD_LENGTH,
   );
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../dictionary.js', () => ({
+  addContaining: vi.fn((definition: object) => ({ ...definition, containingWords: [] })),
   initDictionaries: vi.fn(() => Promise.resolve()),
   lookupWordAt: vi.fn(),
   lookupWordInDictionaries: vi.fn(),
@@ -60,6 +61,17 @@ describe('dictionary offscreen-handler register()', () => {
       definition: DEFINITION,
     });
     expect(lookupWordAt).toHaveBeenCalledWith('好', undefined);
+  });
+
+  it('adds what contains the word only when asked', async () => {
+    vi.mocked(lookupWordAt).mockReturnValue(DEFINITION);
+    const listener = registerAndGetListener();
+    const sendResponse = vi.fn();
+
+    listener({ type: 'dict_lookup', word: '好', withContaining: true }, {}, sendResponse);
+
+    await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
+    expect(sendResponse.mock.calls[0]![0].definition).toEqual({ ...DEFINITION, containingWords: [] });
   });
 
   it('segments from the hovered run when one is supplied', async () => {

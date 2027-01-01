@@ -1,4 +1,5 @@
 import {
+  addContaining,
   findConfusables,
   lookupWordAt,
   lookupWordInDictionaries,
@@ -34,7 +35,11 @@ export function register(): void {
         ? lookupWordInDictionaries(msg.word)
         : lookupWordAt(msg.segment?.run ?? msg.word, msg.segment?.offset);
 
-      return { success: true, type: 'dict_lookup', definition };
+      return {
+        success: true,
+        type: 'dict_lookup',
+        definition: msg.withContaining ? addContaining(definition) : definition,
+      };
     },
     /**
      * This document has one thread, and a hover waits behind whatever it is

@@ -32,13 +32,14 @@ function wordsReported(matched: string, definition: DefinitionResult): string[] 
 
 async function lookupInOffscreen(
   word: string,
-  options: { segment?: HoverSegment; allowMissing?: boolean } = {},
+  options: { segment?: HoverSegment; allowMissing?: boolean; withContaining?: boolean } = {},
 ): Promise<DefinitionResult> {
   const { definition } = await requestOffscreen({
     type: 'dict_lookup',
     word,
     ...(options.segment && { segment: options.segment }),
     ...(options.allowMissing && { allowMissing: true }),
+    ...(options.withContaining && { withContaining: true }),
   });
   return definition;
 }
@@ -76,6 +77,7 @@ export function register(): void {
     lookup_word: async (msg) => {
       const definition = await lookupInOffscreen(msg.word, {
         ...(msg.segment && { segment: msg.segment }),
+        ...(msg.withStatus && { withContaining: true }),
       });
 
       if (!msg.withStatus) return { success: true, type: 'lookup_word', definition };

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChineseHoverPopupManager } from '../content.js';
 import type { PopupClient } from '../popup-client.js';
 import { popupRoot } from './popup-root.js';
+import { DEFAULT_SETTINGS } from '../../shared/settings.js';
 import type { DefinitionResult } from '../../shared/types.js';
 
 const WORD: DefinitionResult = {
@@ -255,5 +256,57 @@ describe('mix-ups in the popup', () => {
 
     expect(popupWord()).toBe('好');
     expect(backButton()).not.toBeNull();
+  });
+});
+
+describe('following a word that contains the one on screen', () => {
+  let client: PopupClient;
+  let manager: ChineseHoverPopupManager;
+
+  const links = () => [...popupRoot().querySelectorAll<HTMLButtonElement>('.popup-containing button')];
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    document.body.replaceChildren(document.createTextNode('学'));
+    client = createClient();
+    vi.mocked(client.lookupWord).mockResolvedValueOnce({
+      definition: {
+        ...CHARACTER,
+        word: '学',
+        containingWords: [{ traditional: '學校', simplified: '学校', written: '学校' }],
+      },
+    });
+    manager = new ChineseHoverPopupManager(document, client);
+    manager.init();
+  });
+
+  afterEach(() => {
+    manager.destroy();
+    vi.useRealTimers();
+  });
+
+  it('looks the word up with a way back', async () => {
+    hoverAt(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(links().map(link => link.textContent)).toEqual(['学校']);
+
+    const section = links()[0]!.closest('.popup-etymology-section')!;
+    expect(section.classList.contains('is-collapsed')).toBe(true);
+    section.querySelector<HTMLButtonElement>('.popup-etymology-toggle')!.click();
+    expect(section.classList.contains('is-collapsed')).toBe(false);
+
+    links()[0]!.click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(vi.mocked(client.lookupWord).mock.calls.at(-1)![0]).toBe('学校');
+    expect(backButton()).not.toBeNull();
+  });
+
+  it('draws the word in the script the reader leads with', async () => {
+    manager.applySettings({ ...DEFAULT_SETTINGS, script: 'traditional' });
+    hoverAt(0);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(links().map(link => link.textContent)).toEqual(['學校']);
   });
 });

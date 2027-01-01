@@ -1,4 +1,5 @@
 import type {
+  ContainingForms,
   DefinitionResult,
   HoverSegment,
   WordStatus,
@@ -7,7 +8,11 @@ import { createElement } from '../shared/dom-element.js';
 import { CHEVRON_SVG, createIcon } from '../shared/icons.js';
 import { popupClient, type PopupClient } from './popup-client.js';
 import popupStyles from './popup.scss?inline';
-import { createEtymologySection } from '../shared/etymology-section.js';
+import {
+  createComponentChip,
+  createDisclosureSection,
+  createEtymologySection,
+} from '../shared/etymology-section.js';
 import { createDefinitionSections, headwordFor } from '../shared/definition-section.js';
 import { DEFAULT_SETTINGS, watchSettings, type DisplaySettings } from '../shared/settings.js';
 import { mediaOcrManager } from '../ocr/media-controller.js';
@@ -108,7 +113,7 @@ export class ChineseHoverPopupManager {
   /** The cursor the popup was placed against, in page coordinates. */
   private popupCursor: { x: number; y: number } | null = null;
   /**
-   * Opening the character breakdown grows the popup after it is placed, which
+   * Opening a section under the senses grows the popup after it is placed, which
    * would push it past the edge of the screen unless it is placed again.
    */
   private readonly popupResizeObserver = new ResizeObserver(() => {
@@ -647,6 +652,19 @@ export class ChineseHoverPopupManager {
       }));
     }
 
+    const { containingWords, containingCharacters } = definition;
+    const containing = [
+      ...(containingWords?.length
+        ? [this.createContaining(`Words with ${headword}`, containingWords, follow)]
+        : []),
+      ...(containingCharacters?.length
+        ? [this.createContaining(`Characters with ${headword}`, containingCharacters, follow)]
+        : []),
+    ];
+    if (containing.length > 0) {
+      popup.appendChild(createDisclosureSection('Used in', containing));
+    }
+
     if (!this.popupHost.isConnected) this.document.body.appendChild(this.popupHost);
     this.popupRoot.appendChild(popup);
     this.currentPopup = popup;
@@ -673,6 +691,26 @@ export class ChineseHoverPopupManager {
             listeners: { click: () => follow(word) },
           }),
         ),
+      ],
+    });
+  }
+
+  /** What the word goes on to form, in the script the headword is drawn in. */
+  private createContaining(
+    label: string,
+    containing: ContainingForms[],
+    follow: (word: string) => void,
+  ): HTMLElement {
+    const { script } = this.display;
+
+    return createElement({
+      className: 'popup-containing',
+      children: [
+        createElement({ tag: 'span', className: 'popup-containing-label', textContent: label }),
+        ...containing.map(forms => {
+          const word = script === 'as-written' ? forms.written : forms[script];
+          return createComponentChip(word, undefined, undefined, () => follow(word));
+        }),
       ],
     });
   }
