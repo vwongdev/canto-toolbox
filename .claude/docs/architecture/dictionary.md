@@ -14,7 +14,10 @@
   imported/bundled, and not web-accessible: only the offscreen document, an
   extension page, reads it) and parses it **once**. Mandarin and Cantonese arrive as a
   compact `rows`+`index` form so each unique entry is stored once; both script
-  forms share a row. Etymology and frequency stay keyed maps.
+  forms share a row. `longestFrom` gives the longest word starting with each
+  character, so a scan tries no candidate longer than one that could exist; it
+  is built with the data, since deriving it on load took ~100 ms. Etymology and
+  frequency stay keyed maps.
 - **Lookup**: after the one-time async load, `lookupWordAt` is synchronous —
   the longest word covering the given offset (0 by default), over up to
   `MAX_WORD_LENGTH` (the longest entry in Chinese characters alone),
