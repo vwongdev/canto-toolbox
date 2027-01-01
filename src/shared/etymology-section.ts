@@ -59,7 +59,8 @@ function firstGloss(definition: string, maxChars = MAX_CHIP_GLOSS_CHARS): string
   return senses[0]!;
 }
 
-function createComponentChip(
+/** A glyph on a grey chip, which is a button when there is an entry to follow it to. */
+export function createComponentChip(
   glyph: string,
   definition: string | undefined,
   role: 'meaning' | 'sound' | undefined,
@@ -292,6 +293,48 @@ export interface EtymologySectionOptions {
 }
 
 /**
+ * A section whose label opens and closes it, ruled off from what comes before.
+ * The breakdown's look, for any extra that sits under a definition.
+ */
+export function createDisclosureSection(
+  label: string,
+  content: HTMLElement[],
+  expanded = false,
+): HTMLElement {
+  const toggle = createElement<HTMLButtonElement>({
+    tag: 'button',
+    className: 'popup-etymology-toggle',
+    attributes: { type: 'button', 'aria-expanded': String(expanded) },
+    children: [
+      createElement({
+        tag: 'span',
+        className: 'popup-etymology-label',
+        textContent: label,
+      }),
+    ],
+  });
+
+  toggle.appendChild(
+    createIcon(CHEVRON_SVG, { tag: 'span', className: 'popup-etymology-chevron' }),
+  );
+
+  const section = createElement({
+    className: expanded ? 'popup-etymology-section' : 'popup-etymology-section is-collapsed',
+    children: [toggle, ...content],
+  });
+
+  toggle.addEventListener('click', (event) => {
+    // Surfaces wrap this in clickable rows; opening the section must not
+    // also collapse the row it sits in.
+    event.stopPropagation();
+    const collapsed = section.classList.toggle('is-collapsed');
+    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  });
+
+  return section;
+}
+
+/**
  * The character breakdown, behind a disclosure and under the definition. It
  * starts closed because a reader who stopped on a word wants to know what the
  * word means: expanded, the breakdown pushed that answer most of a screen down
@@ -306,35 +349,5 @@ export function createEtymologySection(
     children: etymologies.map(etymology => createCharacterCard(etymology, onFollowComponent))
   });
 
-  const toggle = createElement<HTMLButtonElement>({
-    tag: 'button',
-    className: 'popup-etymology-toggle',
-    attributes: { type: 'button', 'aria-expanded': String(expanded) },
-    children: [
-      createElement({
-        tag: 'span',
-        className: 'popup-etymology-label',
-        textContent: 'Character Breakdown',
-      }),
-    ],
-  });
-
-  toggle.appendChild(
-    createIcon(CHEVRON_SVG, { tag: 'span', className: 'popup-etymology-chevron' }),
-  );
-
-  const section = createElement({
-    className: expanded ? 'popup-etymology-section' : 'popup-etymology-section is-collapsed',
-    children: [toggle, characters],
-  });
-
-  toggle.addEventListener('click', (event) => {
-    // Surfaces wrap this in clickable rows; opening the breakdown must not
-    // also collapse the row it sits in.
-    event.stopPropagation();
-    const collapsed = section.classList.toggle('is-collapsed');
-    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-  });
-
-  return section;
+  return createDisclosureSection('Character Breakdown', [characters], expanded);
 }

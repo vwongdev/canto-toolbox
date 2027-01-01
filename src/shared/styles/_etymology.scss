@@ -11,7 +11,7 @@
   padding-top: t.$space-3;
   border-top: 1px solid t.$color-border-bold;
 
-  &.is-collapsed .popup-etymology-characters {
+  &.is-collapsed > :not(.popup-etymology-toggle) {
     display: none;
   }
 
