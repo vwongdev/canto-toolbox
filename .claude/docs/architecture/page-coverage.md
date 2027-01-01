@@ -33,14 +33,23 @@
   visibility. The first pass, a navigation, a re-ask and the pass after one
   that failed walk the whole page. A URL change
   (seen on the next pass, or by `popstate` / `hashchange`) starts the page's
-  figure afresh. A statistics change re-asks every word, but only when
-  `changesKnown` says a verdict moved: a dwell's count going up changes none,
-  so reading does not trigger re-reads. Old marks stay until replaced.
+  figure afresh. Old marks stay until replaced.
+- **Following the record**: `knownFlips` picks out of a storage change the
+  words whose verdict moved (a dwell's count going up moves none), and only
+  their marks and the chip are updated, with nothing sent to the worker. Every
+  tab with marks on hears each review, so re-reading the page each time
+  queued slices from all of them ahead of a hover. Each marked word keeps its
+  offsets, its `variants` and the forms the record knows it by (`knownAs`),
+  since it stays known while any one form is. Flips that arrive while a slice
+  is out are applied to its reply too. A word leaving sync is ignored: it only
+  fell out of sync's budget, and local still holds it. The whole page is asked
+  about again after a clear, after more than `MAX_FLIPS` words flip at once (a
+  restore), and when a flip involves a legacy `word:` key.
 - **The join happens in the worker**: `segment_text` carries the runs; the
   worker forwards `dict_segment` to the offscreen document and judges each
   word against the record through `KnownWordsCache` (`known-words.ts`), which
-  reads the record once and drops it only when `changesKnown` fires. A tab thus
-  receives a verdict per word, never the record, and the worker already reads
+  reads the record once and drops it only when `knownFlips` finds any. A
+  tab thus receives a verdict per word, never the record, and the worker already reads
   the record for the popup's Known state.
 - **Known** is `isKnown` (`statistics-utils.ts`) — the rule the stats page's
   band coverage uses — checked against the word and its other script form,
