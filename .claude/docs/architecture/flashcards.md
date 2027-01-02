@@ -38,6 +38,11 @@
 - **Progress**: the counter follows the session's cards ("Card 10 of 10 · 2 to
   relearn"), and the bar the answers: given over given plus owed, so an
   "Again" still moves it. An undone answer puts both back.
+- **Finished screen**: focus goes to the heading, since the rating pressed last
+  is hidden. "Next review: tomorrow, 14 cards" comes from a fresh read of the
+  record made once every save has landed (`showNextReview`), and counts the
+  cards whose due time reads the same. A failed save holds the line back until
+  its retry lands.
 - **Fuzz and retention**: the scheduler is built with `enable_fuzz`, so words
   introduced together drift onto different days, and with the reader's
   `desiredRetention` (one cached `FSRS` per value). Fuzz is seeded from the
