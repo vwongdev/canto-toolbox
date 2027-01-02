@@ -52,11 +52,12 @@
   in its own script. Characters the decomposition cannot tell apart (己 已 巳,
   whose parts are unknown) have none.
 - **Containing words and characters** (`containing.ts`): the reverse of the
-  breakdown. `addContaining` adds `containingWords` (學 → 學校) and, for a single
-  character, `containingCharacters` (青 → 請), commonest first. Only a
-  `dict_lookup` sent `withContaining` pays for it, which the worker sets for
-  the popup's lookups (`withStatus`), the one surface that shows them. Both
-  dictionaries' rows are scanned per lookup (under 10 ms), since an index would
+  breakdown. `findContaining` returns `words` (學 → 學校) and, for a single
+  character, `characters` (青 → 請), commonest first. It answers a message of
+  its own (`lookup_containing`, forwarded as `dict_containing`), sent only when
+  the reader opens the popup's **Used in** section: scanning both dictionaries'
+  rows and every breakdown takes up to ~60 ms for a common character, which
+  would hold up every hover on the one thread, and an index would
   slow the first hover. Unranked words follow the ranked ones, as most
   Cantonese words (喺度) have no rank; unranked characters are dropped. Each
   result names its `written` form, the one holding the word looked up, so the

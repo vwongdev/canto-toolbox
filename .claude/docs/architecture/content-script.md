@@ -97,8 +97,11 @@
   follows like a component. Under the senses, the words the reader mixed this
   one up with in review are listed and follow the same way.
 - **Words and characters with this one**: a second dropdown under the
-  breakdown, **Used in**, closed like it, lists the `containingWords` and
-  `containingCharacters` of the lookup, drawn in the script the headword leads with. Each follows like a component.
+  breakdown, **Used in**, closed like it, lists the words and characters that
+  contain this one, drawn in the script the headword leads with. They are asked
+  for when it is first opened (`lookupContaining`), so the dropdown is always
+  there and says "None" when it turns out empty. A failed request is made again
+  on the next opening. Each follows like a component.
   The stats and flashcard surfaces do not show them.
 - **Following a character**: the headword itself splits the same way. Each
   character of a compound the dictionaries hold an entry for
