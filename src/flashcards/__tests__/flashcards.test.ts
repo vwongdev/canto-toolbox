@@ -543,6 +543,67 @@ describe('FlashcardManager undoing a retirement', () => {
   });
 });
 
+describe('FlashcardManager finished screen', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const word = { count: 5, firstSeen: 1, lastSeen: 2 };
+  const dueIn = (ms: number) => ({
+    ...word,
+    flashcard: {
+      reviews: 1,
+      consecutiveCorrect: 1,
+      srs: { due: Date.now() + ms, stability: 1, difficulty: 5, scheduledDays: 1, learningSteps: 0, lapses: 0, state: 2 },
+    },
+  });
+  let document: Document;
+
+  async function finish(client: FlashcardClient): Promise<void> {
+    new FlashcardManager(document, client).init();
+    await flush();
+    for (const key of [' ', '3']) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await flush();
+    }
+  }
+  const nextReview = () => document.getElementById('next-review')!.textContent;
+
+  beforeEach(() => {
+    document = new DOMParser().parseFromString(HTML, 'text/html');
+  });
+
+  it('takes focus to its heading', async () => {
+    await finish(createClient({ getStatistics: vi.fn(async () => ({ 好: word })) }));
+
+    expect(document.activeElement?.id).toBe('finished-heading');
+    expect(nextReview()).toBe('');
+  });
+
+  it('says when the next review is once the last answer is saved', async () => {
+    let land!: (undo: ReviewUndo) => void;
+    const getStatistics = vi.fn<FlashcardClient['getStatistics']>()
+      .mockResolvedValueOnce({ 好: word })
+      .mockImplementation(async () => ({ 好: dueIn(DAY_MS), 人: dueIn(DAY_MS), 大: dueIn(5 * DAY_MS) }));
+    await finish(createClient({
+      getStatistics,
+      updateFlashcard: vi.fn(() => new Promise<ReviewUndo>(resolve => { land = resolve; })),
+    }));
+    expect(getStatistics).toHaveBeenCalledTimes(1);
+    expect(nextReview()).toBe('');
+
+    land(UNDO);
+    await flush();
+    expect(nextReview()).toBe('Next review: tomorrow, 2 cards');
+  });
+
+  it('says so when more cards are already due', async () => {
+    const getStatistics = vi.fn<FlashcardClient['getStatistics']>()
+      .mockResolvedValueOnce({ 好: word })
+      .mockImplementation(async () => ({ 好: dueIn(DAY_MS), 人: dueIn(-DAY_MS) }));
+    await finish(createClient({ getStatistics }));
+
+    expect(nextReview()).toBe('Next review: now, 1 card');
+  });
+});
+
 describe('FlashcardManager undoing an answer', () => {
   let document: Document;
   let client: FlashcardClient;

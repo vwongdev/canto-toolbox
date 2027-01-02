@@ -20,6 +20,7 @@ export const ELEMENT_IDS = {
   knowBtn: 'know-btn',
   finishedHeading: 'finished-heading',
   resultSummary: 'result-summary',
+  nextReview: 'next-review',
   retiredNotice: 'retired-notice',
   retiredMessage: 'retired-message',
   undoRetireBtn: 'undo-retire-btn',
@@ -70,8 +71,15 @@ export function renderFinished(document: Document, correctCount: number, totalCo
   if (summaryEl) {
     summaryEl.textContent = `${correctCount} / ${totalCount} correct`;
   }
+  renderNextReview(document, '');
   // The button pressed last is hidden now, and focus would fall back to the page.
   document.getElementById(ELEMENT_IDS.finishedHeading)?.focus();
+}
+
+/** When the deck next has cards, on the finished screen; empty until that is known. */
+export function renderNextReview(document: Document, message: string): void {
+  const nextReviewEl = document.getElementById(ELEMENT_IDS.nextReview);
+  if (nextReviewEl) nextReviewEl.textContent = message;
 }
 
 /**

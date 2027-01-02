@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextReviewAt, partnersOf, selectSession, type SessionLimits } from '../session.js';
+import { partnersOf, reviewTimes, selectSession, type SessionLimits } from '../session.js';
 import { MIN_COUNT } from '../../shared/statistics-utils.js';
 import type { Statistics, WordStatistics } from '../../shared/types.js';
 
@@ -236,18 +236,18 @@ describe('partnersOf', () => {
   });
 });
 
-describe('nextReviewAt', () => {
-  it('takes the soonest review, retired words aside', () => {
+describe('reviewTimes', () => {
+  it('lists the soonest review first, retired words aside', () => {
     const stats: Statistics = {
       早: { ...scheduled(-HOUR_MS), suppressed: true },
       中: scheduled(2 * HOUR_MS),
       晚: scheduled(HOUR_MS),
       新: tracked(5),
     };
-    expect(nextReviewAt(stats)).toBe(NOW + HOUR_MS);
+    expect(reviewTimes(stats)).toEqual([NOW + HOUR_MS, NOW + 2 * HOUR_MS]);
   });
 
-  it('is undefined with nothing scheduled', () => {
-    expect(nextReviewAt({ 新: tracked(5) })).toBeUndefined();
+  it('is empty with nothing scheduled', () => {
+    expect(reviewTimes({ 新: tracked(5) })).toEqual([]);
   });
 });

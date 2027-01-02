@@ -193,6 +193,7 @@ test('Good on all cards shows finished screen with correct count', async () => {
   await expect(page.locator('#finished')).toBeVisible();
   await expect(page.locator('#result-summary')).toHaveText('2 / 2 correct');
   await expect(page.locator('#finished-heading')).toBeFocused();
+  await expect(page.locator('#next-review')).toHaveText(/^Next review: .+, \d+ cards?$/);
 
   await page.close();
 });

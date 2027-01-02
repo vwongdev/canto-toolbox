@@ -6,13 +6,14 @@ import type {
   Statistics,
 } from '../shared/types.js';
 import { flashcardClient, type FlashcardClient } from './flashcard-client.js';
-import { nextReviewAt, partnersOf, selectSession, type ReviewCard } from './session.js';
+import { partnersOf, reviewTimes, selectSession, type ReviewCard } from './session.js';
 import {
   ELEMENT_IDS,
   SCREEN_IDS,
   setScreen,
   renderEmptyState,
   renderFinished,
+  renderNextReview,
   updateProgress,
   getCurrentWord,
   renderFront,
@@ -113,10 +114,21 @@ function formatRelative(deltaMs: number): string {
 }
 
 function emptyStateMessage(statistics: Statistics, now: number): string {
-  const next = nextReviewAt(statistics);
+  const [next] = reviewTimes(statistics);
   if (next === undefined) return NOTHING_TRACKED;
 
   return `All caught up.\nYour next review is due ${formatRelative(next - now)}.`;
+}
+
+/** When reviews next fall due, and how many cards fall due by that same description. */
+function nextReviewMessage(statistics: Statistics, now: number): string {
+  const describe = (due: number): string => (due <= now ? 'now' : formatRelative(due - now));
+  const times = reviewTimes(statistics).map(describe);
+  const [next] = times;
+  if (next === undefined) return '';
+
+  const count = times.filter(time => time === next).length;
+  return `Next review: ${next}, ${count} ${count === 1 ? 'card' : 'cards'}`;
 }
 
 export class FlashcardManager {
@@ -257,6 +269,7 @@ export class FlashcardManager {
     const card = this.reviewQueue.shift();
     if (card === undefined) {
       renderFinished(this.document, this.correctCount, this.totalCount);
+      void this.showNextReview();
       this.onSessionDone();
       return;
     }
@@ -284,6 +297,23 @@ export class FlashcardManager {
     // Looked up now so the next front is drawn in the chosen script at once.
     const next = this.reviewQueue[0];
     if (next) void this.definitionOf(next.word);
+  }
+
+  /**
+   * The schedule this session's answers left, read once all of them have been
+   * saved: until then the record still holds the cards as due.
+   */
+  private async showNextReview(): Promise<void> {
+    const ready = (): boolean =>
+      this.writes.size === 0 && isScreenVisible(this.document, SCREEN_IDS.finished);
+    if (!ready()) return;
+
+    try {
+      const statistics = await this.client.getStatistics();
+      if (ready()) renderNextReview(this.document, nextReviewMessage(statistics, Date.now()));
+    } catch (error) {
+      console.error('[Flashcards] Failed to read the next review:', error);
+    }
   }
 
   private showSentence(): void {
@@ -598,7 +628,9 @@ export class FlashcardManager {
 
     void write().then(
       () => {
-        if (this.writes.get(key) === write) this.writes.delete(key);
+        if (this.writes.get(key) !== write) return;
+        this.writes.delete(key);
+        void this.showNextReview();
       },
       () => {
         if (this.writes.get(key) !== write) return;

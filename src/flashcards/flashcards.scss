@@ -372,8 +372,15 @@ body {
 .result-summary {
   font-size: t.$text-lg;
   color: t.$color-text-muted;
-  margin-bottom: t.$space-5;
+  margin-bottom: t.$space-2;
   font-variant-numeric: tabular-nums;
+}
+
+// Filled in once the last answer is saved, so its line is held until then.
+.next-review {
+  min-height: 1lh;
+  margin-bottom: t.$space-5;
+  color: t.$color-text-muted;
 }
 
 // Focused only to be read out: there is nothing on it to press.

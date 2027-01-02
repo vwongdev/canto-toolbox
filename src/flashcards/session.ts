@@ -136,17 +136,11 @@ export function selectSession(
   return [...reviews, ...fresh.slice(0, room).map(entry => entry.card)];
 }
 
-/** Epoch ms of the soonest scheduled review in the deck. */
-export function nextReviewAt(statistics: Statistics): number | undefined {
-  let soonest: number | undefined;
-
-  for (const stat of Object.values(statistics)) {
-    if (stat.suppressed) continue;
-
-    const due = stat.flashcard?.srs?.due;
-    if (due === undefined) continue;
-    if (soonest === undefined || due < soonest) soonest = due;
-  }
-
-  return soonest;
+/** Epoch ms of every review scheduled in the deck, soonest first. */
+export function reviewTimes(statistics: Statistics): number[] {
+  return Object.values(statistics)
+    .filter(stat => !stat.suppressed)
+    .map(stat => stat.flashcard?.srs?.due)
+    .filter(due => due !== undefined)
+    .sort((a, b) => a - b);
 }
