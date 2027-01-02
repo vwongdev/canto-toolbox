@@ -17,8 +17,8 @@ function formsOf({ traditional, simplified, written }: Ranked): ContainingForms 
 
 /**
  * The longer words that hold `word`, commonest first, then the ones the corpus
- * does not rank, shortest first. Rows are scanned on every call: that takes
- * under 10 ms, and an index would cost the first hover far more.
+ * does not rank, shortest first. Rows are scanned on every call, which only a
+ * reader who asks for the list waits on; an index would cost the first hover.
  */
 export function findWordsContaining(
   word: string,

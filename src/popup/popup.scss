@@ -212,6 +212,12 @@
   color: t.$color-text-subtle;
 }
 
+.popup-containing-note {
+  margin-top: t.$space-2;
+  font-size: t.$text-xs;
+  color: t.$color-text-muted;
+}
+
 .popup-mixup {
   padding: 0 t.$space-1;
   border: none;

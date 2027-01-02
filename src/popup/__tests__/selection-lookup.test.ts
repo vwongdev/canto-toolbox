@@ -49,6 +49,7 @@ describe('selection lookup without a mouse', () => {
     document.body.replaceChildren(paragraph);
     client = {
       lookupWord: vi.fn(async () => ({ definition: DEFINITION })),
+      lookupContaining: vi.fn(async () => ({ words: [], characters: [] })),
       trackWord: vi.fn(async () => {}),
       pinWord: vi.fn(async () => {}),
       markKnown: vi.fn(async () => {}),

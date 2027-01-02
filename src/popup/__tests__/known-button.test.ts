@@ -21,6 +21,7 @@ const DEFINITION: DefinitionResult = {
 function createClient(status?: WordStatus): PopupClient {
   return {
     lookupWord: vi.fn(async () => ({ definition: DEFINITION, ...(status && { status }) })),
+    lookupContaining: vi.fn(async () => ({ words: [], characters: [] })),
     trackWord: vi.fn(async () => {}),
     pinWord: vi.fn(async () => {}),
     markKnown: vi.fn(async () => {}),

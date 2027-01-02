@@ -1,5 +1,6 @@
 import { request } from '../shared/message-manager.js';
 import type {
+  Containing,
   ContextSource,
   DefinitionResult,
   HoverSegment,
@@ -12,6 +13,8 @@ export interface PopupClient {
     word: string,
     segment?: HoverSegment,
   ): Promise<{ definition: DefinitionResult; status?: WordStatus; confusedWith?: string[] }>;
+  /** The words and characters that contain `word`. */
+  lookupContaining(word: string): Promise<Containing>;
   trackWord(word: string, context?: string): Promise<void>;
   /** Track the word and add it to the deck outright, skipping the exposure gate. */
   pinWord(word: string, context?: string): Promise<void>;
@@ -29,6 +32,7 @@ export const popupClient: PopupClient = {
     });
     return { definition, ...(status && { status }), ...(confusedWith && { confusedWith }) };
   },
+  lookupContaining: async (word) => (await request({ type: 'lookup_containing', word })).containing,
   trackWord: async (word, context) => {
     await request({ type: 'track_word', word, ...sentence(context) });
   },

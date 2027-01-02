@@ -299,7 +299,7 @@ export interface EtymologySectionOptions {
 export function createDisclosureSection(
   label: string,
   content: HTMLElement[],
-  expanded = false,
+  { expanded = false, onOpen }: { expanded?: boolean; onOpen?: () => void } = {},
 ): HTMLElement {
   const toggle = createElement<HTMLButtonElement>({
     tag: 'button',
@@ -329,6 +329,7 @@ export function createDisclosureSection(
     event.stopPropagation();
     const collapsed = section.classList.toggle('is-collapsed');
     toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (!collapsed) onOpen?.();
   });
 
   return section;
@@ -349,5 +350,5 @@ export function createEtymologySection(
     children: etymologies.map(etymology => createCharacterCard(etymology, onFollowComponent))
   });
 
-  return createDisclosureSection('Character Breakdown', [characters], expanded);
+  return createDisclosureSection('Character Breakdown', [characters], { expanded });
 }

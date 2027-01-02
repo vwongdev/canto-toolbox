@@ -71,6 +71,21 @@ test('hovering Chinese text shows the definition popup', async () => {
   await page.close();
 });
 
+test('opening Used in lists words that contain the one on screen', async () => {
+  const page = await context.newPage();
+  await page.goto(baseUrl);
+
+  const box = (await page.locator('#zh').boundingBox())!;
+  await page.mouse.move(box.x + 8, box.y + box.height / 2);
+  await page.mouse.move(box.x + 12, box.y + box.height / 2);
+
+  const popup = page.locator('#chinese-hover-popup');
+  await popup.getByRole('button', { name: 'Used in' }).click({ timeout: 15000 });
+  await expect(popup.locator('.popup-containing button').first()).toBeVisible();
+
+  await page.close();
+});
+
 test("the page's styles do not reach the popup", async () => {
   const page = await context.newPage();
   await page.goto(baseUrl);

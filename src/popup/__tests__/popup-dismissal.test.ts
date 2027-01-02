@@ -23,6 +23,7 @@ const PARAGRAPH_RECT = { left: 0, top: 0, right: 300, bottom: 100 };
 function createClient(): PopupClient {
   return {
     lookupWord: vi.fn(async () => ({ definition: DEFINITION })),
+    lookupContaining: vi.fn(async () => ({ words: [], characters: [] })),
     trackWord: vi.fn(async () => {}),
     pinWord: vi.fn(async () => {}),
     markKnown: vi.fn(async () => {}),

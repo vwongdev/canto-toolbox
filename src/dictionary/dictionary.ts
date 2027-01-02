@@ -1,6 +1,7 @@
 import type {
   CompactDictionary,
   CompactDictionaryEntry,
+  Containing,
   DictionaryEntry,
   DefinitionResult,
   EtymologyDictionary,
@@ -431,33 +432,27 @@ function rankOfForms(traditional: string, simplified: string): number | undefine
 
 /**
  * The reverse of the breakdown: what the word goes on to form. Kept out of
- * {@link enrich}, since it scans both dictionaries and only the popup shows it.
+ * {@link enrich}, since scanning both dictionaries and the breakdowns takes
+ * tens of milliseconds, which would hold up every hover.
  */
-export function addContaining(result: DefinitionResult): DefinitionResult {
-  const words = findWordsContaining(
-    result.word,
-    [mandarinDict, cantoneseDict],
-    rankOfForms,
-    word => [...word].length <= MAX_WORD_LENGTH && hasValidDefinition(lookupEntries(word)),
-    MAX_CONTAINING,
-  );
-  if (words.length > 0) {
-    result.containingWords = words;
-  }
-
-  if ([...result.word].length === 1) {
-    const characters = findCharactersContaining(
-      result.word,
-      etymologyDict,
-      character => ({ rank: characterFrequency(character)?.rank, ...scriptOf(character) }),
+export function findContaining(word: string): Containing {
+  return {
+    words: findWordsContaining(
+      word,
+      [mandarinDict, cantoneseDict],
+      rankOfForms,
+      candidate => [...candidate].length <= MAX_WORD_LENGTH && hasValidDefinition(lookupEntries(candidate)),
       MAX_CONTAINING,
-    );
-    if (characters.length > 0) {
-      result.containingCharacters = characters;
-    }
-  }
-
-  return result;
+    ),
+    characters: [...word].length === 1
+      ? findCharactersContaining(
+        word,
+        etymologyDict,
+        character => ({ rank: characterFrequency(character)?.rank, ...scriptOf(character) }),
+        MAX_CONTAINING,
+      )
+      : [],
+  };
 }
 
 export function lookupWordInDictionaries(word: string): DefinitionResult {

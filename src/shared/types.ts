@@ -248,10 +248,6 @@ export interface DefinitionResult {
   charactersWithEntries?: string[];
   /** The Mandarin words a colloquial Cantonese word stands for (冇 → 沒有), added at lookup time. */
   mandarinEquivalents?: ScriptForms[];
-  /** Longer words that hold this one, commonest first, added at lookup time. */
-  containingWords?: ContainingForms[];
-  /** Characters built from this one, commonest first, added at lookup time. */
-  containingCharacters?: ContainingForms[];
   /**
    * Where the matched word sits in the run looked up, in characters, end
    * exclusive. The content script keeps the popup up without another lookup
@@ -266,6 +262,13 @@ export type ScriptForms = Pick<DictionaryEntry, 'traditional' | 'simplified'>;
 export interface ContainingForms extends ScriptForms {
   /** The form that holds the word as it was looked up; the traditional one if both do. */
   written: string;
+}
+
+/** What a word goes on to form, each list commonest first. */
+export interface Containing {
+  words: ContainingForms[];
+  /** Characters built from a single character; empty for a longer word. */
+  characters: ContainingForms[];
 }
 
 /**
@@ -379,6 +382,8 @@ interface Protocol {
       confusedWith?: string[];
     },
   ];
+  /** The words and characters that contain `word`, asked for once the reader wants them. */
+  lookup_containing: [{ word: string }, { containing: Containing }];
   /** The reader mistook `word` for `other` in review, or with `undo` takes that back. */
   record_confusion: [{ word: string; other: string; undo?: boolean }, object];
   track_word: [
@@ -470,11 +475,11 @@ interface Protocol {
        * Used when describing a tracked word: a missing rank is not a failed study.
        */
       allowMissing?: boolean;
-      /** Add the words and characters that contain this one, which takes a scan of both dictionaries. */
-      withContaining?: boolean;
     },
     { definition: DefinitionResult },
   ];
+  /** The worker's hop to the offscreen document for `lookup_containing`. */
+  dict_containing: [{ word: string }, { containing: Containing }];
   /**
    * The worker's hop to the offscreen document to split runs of Chinese into
    * words. Many runs travel together, so a page costs a few round trips rather

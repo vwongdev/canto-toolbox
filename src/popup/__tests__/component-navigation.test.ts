@@ -54,6 +54,7 @@ const DEFINITIONS: Record<string, DefinitionResult> = {
 function createClient(): PopupClient {
   return {
     lookupWord: vi.fn(async (word) => ({ definition: DEFINITIONS[word] ?? WORD })),
+    lookupContaining: vi.fn(async () => ({ words: [], characters: [] })),
     trackWord: vi.fn(async () => {}),
     pinWord: vi.fn(async () => {}),
     markKnown: vi.fn(async () => {}),
@@ -259,22 +260,30 @@ describe('mix-ups in the popup', () => {
   });
 });
 
-describe('following a word that contains the one on screen', () => {
+describe('words that contain the one on screen', () => {
   let client: PopupClient;
   let manager: ChineseHoverPopupManager;
 
-  const links = () => [...popupRoot().querySelectorAll<HTMLButtonElement>('.popup-containing button')];
+  const section = () => [...popupRoot().querySelectorAll('.popup-etymology-section')]
+    .find(el => el.querySelector('.popup-etymology-label')?.textContent === 'Used in')!;
+  const links = () => [...section().querySelectorAll<HTMLButtonElement>('.popup-containing button')];
+  const toggle = async () => {
+    section().querySelector<HTMLButtonElement>('.popup-etymology-toggle')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const hover = async () => {
+    hoverAt(0);
+    await vi.advanceTimersByTimeAsync(0);
+  };
 
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.useFakeTimers();
     document.body.replaceChildren(document.createTextNode('学'));
     client = createClient();
-    vi.mocked(client.lookupWord).mockResolvedValueOnce({
-      definition: {
-        ...CHARACTER,
-        word: '学',
-        containingWords: [{ traditional: '學校', simplified: '学校', written: '学校' }],
-      },
+    vi.mocked(client.lookupWord).mockResolvedValueOnce({ definition: { ...CHARACTER, word: '学' } });
+    vi.mocked(client.lookupContaining).mockResolvedValue({
+      words: [{ traditional: '學校', simplified: '学校', written: '学校' }],
+      characters: [],
     });
     manager = new ChineseHoverPopupManager(document, client);
     manager.init();
@@ -285,16 +294,21 @@ describe('following a word that contains the one on screen', () => {
     vi.useRealTimers();
   });
 
-  it('looks the word up with a way back', async () => {
-    hoverAt(0);
-    await vi.advanceTimersByTimeAsync(0);
+  it('are looked up once, when the section is first opened', async () => {
+    await hover();
+    expect(client.lookupContaining).not.toHaveBeenCalled();
+
+    await toggle();
+    await toggle();
+    await toggle();
+
+    expect(vi.mocked(client.lookupContaining).mock.calls).toEqual([['学']]);
     expect(links().map(link => link.textContent)).toEqual(['学校']);
+  });
 
-    const section = links()[0]!.closest('.popup-etymology-section')!;
-    expect(section.classList.contains('is-collapsed')).toBe(true);
-    section.querySelector<HTMLButtonElement>('.popup-etymology-toggle')!.click();
-    expect(section.classList.contains('is-collapsed')).toBe(false);
-
+  it('are followed with a way back', async () => {
+    await hover();
+    await toggle();
     links()[0]!.click();
     await vi.advanceTimersByTimeAsync(0);
 
@@ -302,11 +316,31 @@ describe('following a word that contains the one on screen', () => {
     expect(backButton()).not.toBeNull();
   });
 
-  it('draws the word in the script the reader leads with', async () => {
+  it('are drawn in the script the reader leads with', async () => {
     manager.applySettings({ ...DEFAULT_SETTINGS, script: 'traditional' });
-    hoverAt(0);
-    await vi.advanceTimersByTimeAsync(0);
+    await hover();
+    await toggle();
 
     expect(links().map(link => link.textContent)).toEqual(['學校']);
+  });
+
+  it('says so when there are none', async () => {
+    vi.mocked(client.lookupContaining).mockResolvedValue({ words: [], characters: [] });
+    await hover();
+    await toggle();
+
+    expect(section().textContent).toContain('None');
+  });
+
+  it('are asked for again on the next opening after a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(client.lookupContaining).mockRejectedValueOnce(new Error('asleep'));
+    await hover();
+    await toggle();
+    expect(section().textContent).toContain('Could not be loaded');
+
+    await toggle();
+    await toggle();
+    expect(links()).toHaveLength(1);
   });
 });

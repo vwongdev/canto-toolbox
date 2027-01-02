@@ -652,18 +652,7 @@ export class ChineseHoverPopupManager {
       }));
     }
 
-    const { containingWords, containingCharacters } = definition;
-    const containing = [
-      ...(containingWords?.length
-        ? [this.createContaining(`Words with ${headword}`, containingWords, follow)]
-        : []),
-      ...(containingCharacters?.length
-        ? [this.createContaining(`Characters with ${headword}`, containingCharacters, follow)]
-        : []),
-    ];
-    if (containing.length > 0) {
-      popup.appendChild(createDisclosureSection('Used in', containing));
-    }
+    popup.appendChild(this.createUsedIn(definition.word || word, headword, follow));
 
     if (!this.popupHost.isConnected) this.document.body.appendChild(this.popupHost);
     this.popupRoot.appendChild(popup);
@@ -692,6 +681,43 @@ export class ChineseHoverPopupManager {
           }),
         ),
       ],
+    });
+  }
+
+  /**
+   * What the word goes on to form. Finding it takes a scan of the dictionaries
+   * and most readers never open the section, so it is asked for on opening,
+   * and again on a later opening if it could not be had.
+   */
+  private createUsedIn(word: string, headword: string, follow: (word: string) => void): HTMLElement {
+    const note = (text: string): HTMLElement =>
+      createElement({ className: 'popup-containing-note', textContent: text });
+    const content = createElement({ attributes: { 'aria-live': 'polite' } });
+    let requested = false;
+
+    return createDisclosureSection('Used in', [content], {
+      onOpen: () => {
+        if (requested) return;
+        requested = true;
+        content.replaceChildren(note('Loading…'));
+
+        this.client.lookupContaining(word).then(
+          ({ words, characters }) => {
+            const lists = [
+              ...(words.length > 0 ? [this.createContaining(`Words with ${headword}`, words, follow)] : []),
+              ...(characters.length > 0
+                ? [this.createContaining(`Characters with ${headword}`, characters, follow)]
+                : []),
+            ];
+            content.replaceChildren(...(lists.length > 0 ? lists : [note('None')]));
+          },
+          (error: unknown) => {
+            console.error('[Content] Containing lookup failed:', error);
+            requested = false;
+            content.replaceChildren(note('Could not be loaded'));
+          },
+        );
+      },
     });
   }
 

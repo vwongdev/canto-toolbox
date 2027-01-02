@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('../dictionary.js', () => ({
-  addContaining: vi.fn((definition: object) => ({ ...definition, containingWords: [] })),
+  findContaining: vi.fn(),
   initDictionaries: vi.fn(() => Promise.resolve()),
   lookupWordAt: vi.fn(),
   lookupWordInDictionaries: vi.fn(),
@@ -11,6 +11,7 @@ vi.mock('../dictionary.js', () => ({
 
 import { register } from '../offscreen-handler.js';
 import {
+  findContaining,
   initDictionaries,
   lookupWordAt,
   lookupWordInDictionaries,
@@ -63,15 +64,17 @@ describe('dictionary offscreen-handler register()', () => {
     expect(lookupWordAt).toHaveBeenCalledWith('好', undefined);
   });
 
-  it('adds what contains the word only when asked', async () => {
-    vi.mocked(lookupWordAt).mockReturnValue(DEFINITION);
+  it('answers a dict_containing message', async () => {
+    const containing = { words: [{ traditional: '好人', simplified: '好人', written: '好人' }], characters: [] };
+    vi.mocked(findContaining).mockReturnValue(containing);
     const listener = registerAndGetListener();
     const sendResponse = vi.fn();
 
-    listener({ type: 'dict_lookup', word: '好', withContaining: true }, {}, sendResponse);
+    listener({ type: 'dict_containing', word: '好' }, {}, sendResponse);
 
     await vi.waitFor(() => expect(sendResponse).toHaveBeenCalled());
-    expect(sendResponse.mock.calls[0]![0].definition).toEqual({ ...DEFINITION, containingWords: [] });
+    expect(findContaining).toHaveBeenCalledWith('好');
+    expect(sendResponse).toHaveBeenCalledWith({ success: true, type: 'dict_containing', containing });
   });
 
   it('segments from the hovered run when one is supplied', async () => {
