@@ -57,9 +57,10 @@
   </div>
 
   <div id="finished" class="screen" style="display: none;">
-    <div class="finished-icon">✓</div>
-    <h1>Session Complete</h1>
-    <p id="result-summary" class="result-summary"></p>
+    <div class="finished-icon" aria-hidden="true">✓</div>
+    <!-- Takes focus when the session ends, since the button pressed last is hidden. -->
+    <h1 id="finished-heading" tabindex="-1">Session Complete</h1>
+    <p id="result-summary" class="result-summary" role="status"></p>
     <div class="finished-actions">
       <button id="review-again-btn" class="btn btn-primary">Review Again<kbd class="key-hint">Enter</kbd></button>
       <button class="btn btn-secondary undo-rating-btn" type="button" style="display: none;">Undo last answer<kbd class="key-hint">Z</kbd></button>

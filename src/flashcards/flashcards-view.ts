@@ -18,6 +18,7 @@ export const ELEMENT_IDS = {
   showSentenceBtn: 'show-sentence-btn',
   reviewAgainBtn: 'review-again-btn',
   knowBtn: 'know-btn',
+  finishedHeading: 'finished-heading',
   resultSummary: 'result-summary',
   retiredNotice: 'retired-notice',
   retiredMessage: 'retired-message',
@@ -69,6 +70,8 @@ export function renderFinished(document: Document, correctCount: number, totalCo
   if (summaryEl) {
     summaryEl.textContent = `${correctCount} / ${totalCount} correct`;
   }
+  // The button pressed last is hidden now, and focus would fall back to the page.
+  document.getElementById(ELEMENT_IDS.finishedHeading)?.focus();
 }
 
 /**

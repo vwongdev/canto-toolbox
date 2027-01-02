@@ -376,6 +376,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+// Focused only to be read out: there is nothing on it to press.
+#finished-heading:focus {
+  outline: none;
+}
+
 .flashcard-error {
   padding: t.$space-5;
   color: t.$color-danger;
