@@ -153,6 +153,7 @@ test('Again re-queues word so it re-appears later', async () => {
   await page.click('[data-rating="again"]');
 
   // Second card should be different
+  await expect(page.locator('#counter')).toHaveText('Card 2 of 2 · 1 to relearn');
   await expect(page.locator('.card-characters')).not.toHaveText(firstWord!);
   const secondWord = await page.locator('.card-characters').textContent();
   expect(secondWord).not.toBe(firstWord);
@@ -273,13 +274,13 @@ test('Enter and Space press the control tabbed to', async () => {
   await expect(page.locator('[data-rating="again"]')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#show-answer-btn')).toBeVisible();
-  await expect(page.locator('#counter')).toHaveText('Card 1 of 2');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 
   // Clicked with the mouse, a control keeps focus but not the keys.
   await page.keyboard.press('Space');
   await page.locator('.popup-etymology-toggle').click();
   await page.keyboard.press('Space');
-  await expect(page.locator('#counter')).toHaveText('Card 2 of 2');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
   await page.close();
 });
 

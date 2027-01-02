@@ -71,6 +71,8 @@ interface RetiredWord {
   queued: ReviewCard[];
   session: ReviewCard[];
   totalCount: number;
+  /** Whether it was waiting to be relearnt. */
+  relearning: boolean;
 }
 
 /** The session as it stood before the last answer, so undoing returns to it. */
@@ -79,6 +81,8 @@ interface RatedCard {
   /** The cards that were to follow it. */
   queue: ReviewCard[];
   correctCount: number;
+  answeredCount: number;
+  relearning: ReadonlySet<string>;
   sentenceHinted: boolean;
   /** Takes the review back off the record; absent for a drill, which never reached it. */
   revoke?: Write;
@@ -126,6 +130,10 @@ export class FlashcardManager {
   private confusables: Confusables = {};
   private correctCount = 0;
   private totalCount = 0;
+  /** Answers given this round, redos included. */
+  private answeredCount = 0;
+  /** Words answered Again this round and not yet passed. */
+  private relearning = new Set<string>();
   /** Definitions already fetched this session, keyed by word. */
   private readonly definitions = new Map<string, DefinitionResult>();
   /**
@@ -238,6 +246,8 @@ export class FlashcardManager {
     this.sessionCards = session;
     this.reviewQueue = [...session];
     this.correctCount = 0;
+    this.answeredCount = 0;
+    this.relearning.clear();
     this.totalCount = session.length;
     setScreen(this.document, SCREEN_IDS.review);
     this.showNextCard();
@@ -251,9 +261,14 @@ export class FlashcardManager {
       return;
     }
 
-    const queued = this.reviewQueue.length;
-    const done = this.totalCount - queued - 1;
-    updateProgress(this.document, done, this.totalCount);
+    const unseen = this.reviewQueue.filter(queued => !this.relearning.has(queued.word)).length;
+    updateProgress(this.document, {
+      seen: this.totalCount - unseen,
+      total: this.totalCount,
+      relearning: this.relearning.size,
+      answered: this.answeredCount,
+      left: this.reviewQueue.length + 1,
+    });
 
     this.sentenceHinted = false;
     const { script } = this.settings;
@@ -493,13 +508,18 @@ export class FlashcardManager {
       card,
       queue: [...this.reviewQueue],
       correctCount: this.correctCount,
+      answeredCount: this.answeredCount,
+      relearning: new Set(this.relearning),
       sentenceHinted: this.sentenceHinted,
       ...(undoConfusion && { undoConfusion }),
     };
 
+    this.answeredCount++;
     if (rating === 'again') {
       this.reviewQueue.push(card);
+      this.relearning.add(card.word);
     } else {
+      this.relearning.delete(card.word);
       this.correctCount++;
     }
 
@@ -558,6 +578,8 @@ export class FlashcardManager {
 
     this.reviewQueue = [rated.card, ...rated.queue];
     this.correctCount = rated.correctCount;
+    this.answeredCount = rated.answeredCount;
+    this.relearning = new Set(rated.relearning);
     setScreen(this.document, SCREEN_IDS.review);
     this.showNextCard();
     // The reader has still seen the sentence, so the answer still offers Hard.
@@ -621,6 +643,7 @@ export class FlashcardManager {
       queued: this.reviewQueue.filter(queued => queued.word === card.word),
       session: this.sessionCards.filter(queued => queued.word === card.word),
       totalCount: this.totalCount,
+      relearning: this.relearning.delete(card.word),
       card,
     };
     this.reviewQueue = this.reviewQueue.filter(queued => queued.word !== card.word);
@@ -652,6 +675,7 @@ export class FlashcardManager {
 
     this.sessionCards = [...this.sessionCards, ...retired.session];
     this.totalCount = retired.totalCount;
+    if (retired.relearning) this.relearning.add(retired.word);
     this.reviewQueue = [
       retired.card,
       ...retired.queued.filter(queued => queued !== retired.card),
@@ -679,6 +703,8 @@ export class FlashcardManager {
     this.offerUndo(undefined);
     this.reviewQueue = fisherYatesShuffle(this.sessionCards);
     this.correctCount = 0;
+    this.answeredCount = 0;
+    this.relearning.clear();
     this.totalCount = this.sessionCards.length;
     setScreen(this.document, SCREEN_IDS.review);
     this.showNextCard();

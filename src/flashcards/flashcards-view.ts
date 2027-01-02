@@ -7,6 +7,7 @@ import type { ReviewCard } from './session.js';
 
 export const ELEMENT_IDS = {
   progress: 'progress',
+  progressTrack: 'progress-track',
   counter: 'counter',
   cardFront: 'card-front',
   cardBack: 'card-back',
@@ -107,14 +108,37 @@ export function hideSaveNotice(document: Document): void {
   setShown(document, ELEMENT_IDS.saveNotice, false);
 }
 
-export function updateProgress(document: Document, done: number, total: number): void {
+export interface Progress {
+  /** How many of the session's cards have come up, the one on screen included. */
+  seen: number;
+  total: number;
+  /** Cards answered Again and not yet passed. */
+  relearning: number;
+  /** Answers given, redos included. */
+  answered: number;
+  /** Answers still owed, the card on screen included. */
+  left: number;
+}
+
+/**
+ * The counter follows the session's cards, and the bar the answers, so a card
+ * answered Again still moves the bar while the counter says it is owed a redo.
+ */
+export function updateProgress(
+  document: Document,
+  { seen, total, relearning, answered, left }: Progress,
+): void {
   const progressEl = document.getElementById(ELEMENT_IDS.progress);
+  const trackEl = document.getElementById(ELEMENT_IDS.progressTrack);
   const counterEl = document.getElementById(ELEMENT_IDS.counter);
+  const answers = answered + left;
   if (progressEl) {
-    progressEl.style.width = total > 0 ? `${(done / total) * 100}%` : '0%';
+    progressEl.style.width = `${(answered / answers) * 100}%`;
   }
+  trackEl?.setAttribute('aria-valuenow', String(answered));
+  trackEl?.setAttribute('aria-valuemax', String(answers));
   if (counterEl) {
-    counterEl.textContent = `Card ${done + 1} of ${total}`;
+    counterEl.textContent = `Card ${seen} of ${total}${relearning > 0 ? ` · ${relearning} to relearn` : ''}`;
   }
 }
 

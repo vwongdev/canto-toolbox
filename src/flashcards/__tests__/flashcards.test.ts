@@ -256,6 +256,28 @@ describe('FlashcardManager keyboard shortcuts', () => {
     expect(document.getElementById('result-summary')!.textContent).toBe('2 / 2 correct');
   });
 
+  it('counts the cards to relearn and moves the bar with every answer', async () => {
+    await start();
+    const track = document.getElementById('progress-track')!;
+    const progress = () => [
+      document.getElementById('counter')!.textContent,
+      `${track.getAttribute('aria-valuenow')}/${track.getAttribute('aria-valuemax')}`,
+    ];
+    expect(progress()).toEqual(['Card 1 of 2', '0/2']);
+
+    await press(' ');
+    await press('1');
+    expect(progress()).toEqual(['Card 2 of 2 · 1 to relearn', '1/3']);
+
+    await press(' ');
+    await press('1');
+    expect(progress()).toEqual(['Card 2 of 2 · 2 to relearn', '2/4']);
+
+    await press(' ');
+    await press('3');
+    expect(progress()).toEqual(['Card 2 of 2 · 1 to relearn', '3/4']);
+  });
+
   it('moves on from a card rated Hard and counts it correct', async () => {
     await start();
 
@@ -569,6 +591,15 @@ describe('FlashcardManager undoing an answer', () => {
     // The requeued appearance went with the Again that made it.
     await press(' ', '3');
     expect(document.getElementById('result-summary')!.textContent).toBe('2 / 2 correct');
+  });
+
+  it('takes back the card an Again left to relearn', async () => {
+    await start();
+    await press(' ', '1');
+    expect(counter()).toBe('Card 2 of 2 · 1 to relearn');
+
+    await press('z');
+    expect(counter()).toBe('Card 1 of 2');
   });
 
   it('returns to the review from a session the answer finished', async () => {
