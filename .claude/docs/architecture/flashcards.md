@@ -35,6 +35,9 @@
   and rating it again would have FSRS recompute stability over an interval of
   roughly zero. A drill's rating buttons show no intervals, since nothing is
   rescheduled. "I know this" (or `K`) retires the word outright.
+- **Progress**: the counter follows the session's cards ("Card 10 of 10 · 2 to
+  relearn"), and the bar the answers: given over given plus owed, so an
+  "Again" still moves it. An undone answer puts both back.
 - **Fuzz and retention**: the scheduler is built with `enable_fuzz`, so words
   introduced together drift onto different days, and with the reader's
   `desiredRetention` (one cached `FSRS` per value). Fuzz is seeded from the
