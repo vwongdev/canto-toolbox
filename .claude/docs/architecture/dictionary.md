@@ -58,7 +58,7 @@
   the reader opens the popup's **Used in** section: scanning both dictionaries'
   rows and every breakdown takes up to ~60 ms for a common character, which
   would hold up every hover on the one thread, and an index would
-  slow the first hover. Unranked words follow the ranked ones, as most
+  slow the first hover. Each carries a `gloss` for its chip. Unranked words follow the ranked ones, as most
   Cantonese words (喺度) have no rank; unranked characters are dropped. Each
   result names its `written` form, the one holding the word looked up, so the
   popup can keep to the page's script. Where both forms hold it, as with 青,
