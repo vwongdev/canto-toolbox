@@ -282,7 +282,7 @@ describe('words that contain the one on screen', () => {
     client = createClient();
     vi.mocked(client.lookupWord).mockResolvedValueOnce({ definition: { ...CHARACTER, word: '学' } });
     vi.mocked(client.lookupContaining).mockResolvedValue({
-      words: [{ traditional: '學校', simplified: '学校', written: '学校' }],
+      words: [{ traditional: '學校', simplified: '学校', written: '学校', gloss: 'school' }],
       characters: [],
     });
     manager = new ChineseHoverPopupManager(document, client);
@@ -303,7 +303,7 @@ describe('words that contain the one on screen', () => {
     await toggle();
 
     expect(vi.mocked(client.lookupContaining).mock.calls).toEqual([['学']]);
-    expect(links().map(link => link.textContent)).toEqual(['学校']);
+    expect(links().map(link => link.textContent)).toEqual(['学校school']);
   });
 
   it('are followed with a way back', async () => {
@@ -321,7 +321,7 @@ describe('words that contain the one on screen', () => {
     await hover();
     await toggle();
 
-    expect(links().map(link => link.textContent)).toEqual(['學校']);
+    expect(links().map(link => link.textContent)).toEqual(['學校school']);
   });
 
   it('says so when there are none', async () => {

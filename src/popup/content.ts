@@ -735,7 +735,7 @@ export class ChineseHoverPopupManager {
         createElement({ tag: 'span', className: 'popup-containing-label', textContent: label }),
         ...containing.map(forms => {
           const word = script === 'as-written' ? forms.written : forms[script];
-          return createComponentChip(word, undefined, undefined, () => follow(word));
+          return createComponentChip(word, forms.gloss, undefined, () => follow(word));
         }),
       ],
     });

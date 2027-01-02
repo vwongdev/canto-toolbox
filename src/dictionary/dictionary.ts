@@ -2,6 +2,7 @@ import type {
   CompactDictionary,
   CompactDictionaryEntry,
   Containing,
+  ContainingForms,
   DictionaryEntry,
   DefinitionResult,
   EtymologyDictionary,
@@ -436,6 +437,11 @@ function rankOfForms(traditional: string, simplified: string): number | undefine
  * tens of milliseconds, which would hold up every hover.
  */
 export function findContaining(word: string): Containing {
+  const withGloss = (forms: ContainingForms): ContainingForms => {
+    const gloss = primaryGloss(lookupEntries(forms.written));
+    return gloss ? { ...forms, gloss } : forms;
+  };
+
   return {
     words: findWordsContaining(
       word,
@@ -443,14 +449,14 @@ export function findContaining(word: string): Containing {
       rankOfForms,
       candidate => [...candidate].length <= MAX_WORD_LENGTH && hasValidDefinition(lookupEntries(candidate)),
       MAX_CONTAINING,
-    ),
+    ).map(withGloss),
     characters: [...word].length === 1
       ? findCharactersContaining(
         word,
         etymologyDict,
         character => ({ rank: characterFrequency(character)?.rank, ...scriptOf(character) }),
         MAX_CONTAINING,
-      )
+      ).map(withGloss)
       : [],
   };
 }

@@ -262,6 +262,8 @@ export type ScriptForms = Pick<DictionaryEntry, 'traditional' | 'simplified'>;
 export interface ContainingForms extends ScriptForms {
   /** The form that holds the word as it was looked up; the traditional one if both do. */
   written: string;
+  /** Absent for a character the dictionaries give no sense for. */
+  gloss?: string;
 }
 
 /** What a word goes on to form, each list commonest first. */

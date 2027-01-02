@@ -8,6 +8,7 @@ import {
   lookupWordAt,
   lookupEtymology,
   findConfusables,
+  findContaining,
   searchDictionary,
 } from '../dictionary.js';
 import { withLongestFrom } from '../../../build-tools/processors/utils.js';
@@ -384,5 +385,16 @@ describe('searchDictionary', () => {
       jyutping: ['hou2'],
       gloss: 'good; well; to be fond of',
     });
+  });
+});
+
+describe('findContaining', () => {
+  it('glosses each word and character it lists', () => {
+    const { words, characters } = findContaining('字');
+    expect(words.map(({ written, gloss }) => [written, gloss])).toEqual([['好字', 'good handwriting']]);
+    expect(characters).toEqual([]);
+
+    expect(findContaining('女').characters.map(({ written, gloss }) => [written, gloss]))
+      .toEqual([['好', 'good; well; to be fond of']]);
   });
 });

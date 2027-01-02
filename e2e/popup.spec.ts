@@ -81,7 +81,8 @@ test('opening Used in lists words that contain the one on screen', async () => {
 
   const popup = page.locator('#chinese-hover-popup');
   await popup.getByRole('button', { name: 'Used in' }).click({ timeout: 15000 });
-  await expect(popup.locator('.popup-containing button').first()).toBeVisible();
+  const chip = popup.locator('.popup-containing button').first();
+  await expect(chip.locator('.popup-etymology-component-def')).toHaveText(/\S/);
 
   await page.close();
 });
